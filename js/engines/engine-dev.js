@@ -1,0 +1,562 @@
+/**
+ * Developer Tools Engine (All 91 Jellykit Developer Tools + Bonus Pro Dev Tools)
+ */
+(function () {
+  const { esc, mountTextTransformTool, copyText, setLastResult, canvasToBlob } = window.KitUI;
+  const C = window.KitCrypto;
+  const P = window.KitParsers;
+
+  const MORSE = {
+    A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',
+    M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',
+    Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....',
+    '6':'-....','7':'--...','8':'---..','9':'----.',' ':'/'
+  };
+  const REV_MORSE = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+
+  function uuidv7() {
+    const ms = BigInt(Date.now());
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[0] = Number((ms >> 40n) & 0xffn); b[1] = Number((ms >> 32n) & 0xffn);
+    b[2] = Number((ms >> 24n) & 0xffn); b[3] = Number((ms >> 16n) & 0xffn);
+    b[4] = Number((ms >> 8n) & 0xffn);  b[5] = Number(ms & 0xffn);
+    b[6] = (b[6] & 0x0f) | 0x70;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = C.bytesToHex(b);
+    return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+  }
+
+  function ipToInt(ip) {
+    const p = ip.trim().split('.').map(Number);
+    if (p.length !== 4 || p.some(n => Number.isNaN(n) || n < 0 || n > 255)) throw new Error('Invalid IPv4 address');
+    return (((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0);
+  }
+  function intToIp(n) {
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  }
+  function expandIpv6(ip) {
+    let s = ip.trim();
+    if (s.includes('::')) {
+      const [l, r] = s.split('::');
+      const lp = l ? l.split(':') : [], rp = r ? r.split(':') : [];
+      const fill = new Array(8 - lp.length - rp.length).fill('0000');
+      s = [...lp, ...fill, ...rp].join(':');
+    }
+    return s.split(':').map(g => g.padStart(4, '0')).join(':');
+  }
+
+  function nextCronRuns(expr, count = 5) {
+    const parts = expr.trim().split(/\s+/);
+    if (parts.length !== 5) throw new Error('Cron must have 5 fields: min hour dom month dow');
+    const [mSpec, hSpec] = parts;
+    const matchField = (spec, val, max) => {
+      if (spec === '*') return true;
+      return spec.split(',').some(tok => {
+        if (tok.startsWith('*/')) return val % Math.max(1, parseInt(tok.slice(2), 10)) === 0;
+        if (tok.includes('-')) { const [a, b] = tok.split('-').map(Number); return val >= a && val <= b; }
+        return parseInt(tok, 10) === val;
+      });
+    };
+    const runs = [];
+    const cur = new Date(); cur.setSeconds(0, 0); cur.setMinutes(cur.getMinutes() + 1);
+    for (let step = 0; step < 60 * 24 * 14 && runs.length < count; step++) {
+      if (matchField(mSpec, cur.getMinutes(), 59) && matchField(hSpec, cur.getHours(), 23)) {
+        runs.push(cur.toISOString());
+      }
+      cur.setMinutes(cur.getMinutes() + 1);
+    }
+    return runs;
+  }
+
+  const MOCK_FIRST = ['Aarav', 'Maya', 'Zara', 'Liam', 'Kai', 'Nia', 'Rohan', 'Elena', 'Dev', 'Chloe'];
+  const MOCK_LAST = ['Patel', 'Chen', 'Kim', 'Sharma', 'Vance', 'Singh', 'Reyes', 'Okafor', 'Diaz', 'Nair'];
+  function makeMockRows(n = 8) {
+    return Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      name: `${MOCK_FIRST[i % MOCK_FIRST.length]} ${MOCK_LAST[(i * 3) % MOCK_LAST.length]}`,
+      email: `user${i + 1}@pdfzen.dev`,
+      role: i % 3 === 0 ? 'admin' : 'member',
+      amount: Number((49.5 + i * 27.35).toFixed(2)),
+      active: i % 4 !== 0
+    }));
+  }
+
+  function mountDevTool(tool, container) {
+    const id = tool.id;
+
+    // Sandboxed Code Playgrounds (HTML / CSS / JS)
+    if (id === 'html-playground' || id === 'css-playground' || id === 'javascript-playground') {
+      const def = id === 'javascript-playground'
+        ? "console.log('Running safely in sandbox!');\nconsole.log('2^10 =', 2 ** 10);\nreturn 'Computed OK';"
+        : id === 'css-playground'
+        ? ".card { padding: 20px; background: #D71921; color: #fff; border-radius: 16px; font-family: monospace; font-weight: bold; }"
+        : "<div class=\"card\">Hello from PDFZen Sandbox ⚡</div>\n<style>.card { padding: 18px; background: #a3e635; color: #000; border: 3px solid #000; border-radius: 14px; font-weight: 900; }</style>\n<script>console.log('Sandbox booted');</script>";
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="boxy-card p-4 space-y-3" style="background:var(--card-bg)">
+            <div class="flex justify-between items-center"><span class="text-xs font-black uppercase font-dotmatrix">${esc(tool.name)} Editor</span><button type="button" id="k-pg-run" class="btn-boxy px-4 py-1.5 bg-brand-yellow text-black text-xs">▶ Run</button></div>
+            <textarea id="k-pg-code" rows="11" class="w-full p-3 rounded-xl border-2 border-black bg-black/20 font-mono text-xs">${esc(def)}</textarea>
+          </div>
+          <div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)">
+            <span class="text-xs font-black uppercase font-dotmatrix">Sandboxed Output</span>
+            <iframe id="k-pg-frame" sandbox="allow-scripts" class="w-full h-44 rounded-xl border-2 border-black bg-white"></iframe>
+            <pre id="k-pg-log" class="p-3 rounded-xl bg-black/30 font-mono text-xs h-24 overflow-auto"></pre>
+          </div>
+        </div>`;
+      const runPg = () => {
+        const code = container.querySelector('#k-pg-code').value;
+        const logEl = container.querySelector('#k-pg-log');
+        const frame = container.querySelector('#k-pg-frame');
+        if (id === 'javascript-playground') {
+          const logs = [];
+          try {
+            const fn = new Function('console', code);
+            const ret = fn({ log: (...a) => logs.push(a.map(String).join(' ')), warn: (...a) => logs.push('WARN: ' + a.join(' ')) });
+            if (ret !== undefined) logs.push('=> ' + JSON.stringify(ret));
+          } catch (e) { logs.push('Error: ' + e.message); }
+          const out = logs.join('\n');
+          logEl.innerText = out;
+          window.processedBlob = new Blob([out], { type: 'text/plain' });
+          window.processedFilename = 'sandbox_console.txt';
+        } else {
+          const docHtml = id === 'css-playground'
+            ? `<!DOCTYPE html><html><head><style>${code}</style></head><body><div class="card">CSS Live Target Box • .card</div></body></html>`
+            : code;
+          frame.srcdoc = docHtml;
+          logEl.innerText = 'Rendered in isolated iframe sandbox.';
+          window.processedBlob = new Blob([docHtml], { type: 'text/html' });
+          window.processedFilename = 'sandbox.html';
+        }
+      };
+      container.querySelector('#k-pg-run').onclick = runPg;
+      window.kitExecuteCurrent = runPg;
+      runPg();
+      return;
+    }
+
+    // Interactive Keyboard Inspector
+    if (id === 'keyboard-tester') {
+      container.innerHTML = `
+        <div class="boxy-card p-6 text-center space-y-4" style="background:var(--card-bg)">
+          <div class="text-xs font-black uppercase font-dotmatrix">Press Any Key on Your Keyboard</div>
+          <div id="k-key-big" class="text-4xl font-black font-dotmatrix py-6 px-4 rounded-2xl border-2 border-black bg-black/20">Space / Enter / A</div>
+          <div id="k-key-meta" class="font-mono text-xs opacity-80">key: " " | code: "Space" | modifiers: none</div>
+        </div>`;
+      const handler = (e) => {
+        const el = document.getElementById('k-key-big');
+        if (!el) { window.removeEventListener('keydown', handler); return; }
+        el.innerText = e.key === ' ' ? 'SPACEBAR' : e.key.toUpperCase();
+        document.getElementById('k-key-meta').innerText = `key: "${e.key}" | code: "${e.code}" | keyCode: ${e.keyCode} | ctrl:${e.ctrlKey} shift:${e.shiftKey} alt:${e.altKey}`;
+      };
+      window.addEventListener('keydown', handler);
+      window.kitExecuteCurrent = () => {
+        const info = document.getElementById('k-key-meta')?.innerText || 'Keyboard tester active';
+        window.processedBlob = new Blob([info], { type: 'text/plain' });
+        window.processedFilename = 'keyboard_event.txt';
+      };
+      window.kitExecuteCurrent();
+      return;
+    }
+
+    // Live HTTP Client
+    if (id === 'http-client') {
+      container.innerHTML = `
+        <div class="boxy-card p-5 space-y-4" style="background:var(--card-bg)">
+          <div class="flex flex-wrap gap-2">
+            <select id="k-hc-m" class="px-3 py-2 rounded-xl border-2 border-black bg-black/20 font-black text-xs"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+            <input id="k-hc-u" value="/index.html" class="flex-1 px-3 py-2 rounded-xl border-2 border-black bg-black/20 font-mono text-xs"/>
+            <button type="button" id="k-hc-send" class="btn-boxy px-6 py-2 bg-brand-yellow text-black text-xs">Send Request</button>
+          </div>
+          <textarea id="k-hc-body" rows="3" placeholder='{"hello":"world"}' class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs"></textarea>
+          <pre id="k-hc-out" class="p-4 rounded-xl bg-black/30 font-mono text-xs max-h-72 overflow-auto">Click Send Request to test...</pre>
+        </div>`;
+      const send = async () => {
+        const method = container.querySelector('#k-hc-m').value;
+        const url = container.querySelector('#k-hc-u').value;
+        const body = container.querySelector('#k-hc-body').value;
+        const out = container.querySelector('#k-hc-out');
+        const t0 = performance.now();
+        try {
+          const resp = await fetch(url, { method, body: method !== 'GET' && body ? body : undefined });
+          const txt = await resp.text();
+          const dt = Math.round(performance.now() - t0);
+          const report = `HTTP ${resp.status} ${resp.statusText} (${dt} ms)\n\n${txt.slice(0, 1500)}`;
+          out.innerText = report;
+          window.processedBlob = new Blob([report], { type: 'text/plain' });
+          window.processedFilename = 'http_response.txt';
+        } catch (err) {
+          out.innerText = `Fetch blocked or CORS error: ${err.message}`;
+        }
+      };
+      container.querySelector('#k-hc-send').onclick = send;
+      window.kitExecuteCurrent = send;
+      return;
+    }
+
+    // Code to Image Studio
+    if (id === 'code-to-image') {
+      mountTextTransformTool(container, {
+        inputLabel: 'Source Code Snippet',
+        outputLabel: 'Code Card Render Info',
+        defaultInput: "function pdfzenTurbo(files) {\n  return files.map(f => ({\n    name: f.name,\n    privacy: '100% Client RAM'\n  }));\n}",
+        actionLabel: 'Render PNG Code Shot',
+        outputFilename: 'code_snippet.png',
+        controlsHtml: `<div class="flex gap-3 text-xs font-bold"><label>Background: <input id="k-ci-bg" type="color" value="#1e1b4b"/></label><label>Title: <input id="k-ci-ttl" value="snippet.js" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`,
+        transformFn: async (code) => {
+          const bg = document.getElementById('k-ci-bg')?.value || '#1e1b4b';
+          const title = document.getElementById('k-ci-ttl')?.value || 'snippet.js';
+          const lines = code.split('\n').slice(0, 30);
+          const c = document.createElement('canvas'); c.width = 760; c.height = Math.max(220, lines.length * 22 + 120);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.roundRect(40, 40, c.width - 80, c.height - 80, 16); ctx.fill();
+          ['#ff5f56','#ffbd2e','#27c93f'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(68 + i * 20, 66, 6, 0, Math.PI * 2); ctx.fill(); });
+          ctx.fillStyle = '#a1a1aa'; ctx.font = 'bold 12px monospace'; ctx.fillText(title, c.width / 2 - 30, 70);
+          ctx.fillStyle = '#a3e635'; ctx.font = '14px monospace';
+          lines.forEach((ln, i) => ctx.fillText(ln.slice(0, 74), 60, 108 + i * 22));
+          const blob = await canvasToBlob(c, 'image/png');
+          return { text: `Rendered PNG (${c.width}×${c.height}px, ${blob.size} bytes).`, blob, filename: 'code_shot.png' };
+        }
+      });
+      return;
+    }
+
+    // All Remaining Text/Transform-Based Developer Tools Unified Cleanly!
+    const DEFAULTS = {
+      'regex-tester': ['Hello user@pdfzen.dev and admin@jellykit.site!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
+      'regex-library': ['Email', ''],
+      'base64-decode': ['SGVsbG8gUERGWmVuISAxMDAlIExvY2FsICYgUHJpdmF0ZS4=', ''],
+      'url-decoder': ['https%3A%2F%2Fpdfzen.local%2F%3Ftool%3Dmerge%26fast%3Dtrue', ''],
+      'timestamp-converter': ['1794000000', ''],
+      'hex-decoder': ['50 44 46 5a 65 6e 20 52 41 4d', ''],
+      'json-minifier': ['{\n  "name": "PDFZen",\n  "tools": 572,\n  "offline": true\n}', ''],
+      'json-sort-keys': ['{"z":1,"a":{"d":4,"b":2},"m":3}', ''],
+      'json-flatten': ['{"user":{"name":"Arlo","meta":{"role":"dev","active":true}}}', ''],
+      'json-unflatten': ['{"user.name":"Arlo","user.meta.role":"dev"}', ''],
+      'json-to-typescript': ['{"id":1,"name":"PDFZen","tags":["pdf","nothing"],"active":true}', ''],
+      'json-to-pydantic-zod': ['{"id":1,"name":"PDFZen","price":0,"active":true}', ''],
+      'url-parser': ['https://pdfzen.local/docs?tool=merge&theme=nothing#top', ''],
+      'url-cleaner': ['https://pdfzen.local/docs?utm_source=x&utm_campaign=launch&fbclid=12345&id=42', ''],
+      'utm-cleaner': ['https://pdfzen.local/?utm_source=twitter&utm_medium=social&ref=abc&page=2', ''],
+      'query-string-builder': ['theme=nothing\ncount=572\nmode=local', ''],
+      'query-string-parser': ['?theme=nothing&count=572&mode=local', ''],
+      'utm-builder': ['https://pdfzen.local/', ''],
+      'github-url-parser': ['https://github.com/GovindTripathi22/PDF-MErger', ''],
+      'diff-checker': ['line one\nline two\nline three', 'line one\nline TWO updated\nline four'],
+      'jwt-decoder': ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlBERlplbiBVc2VyIiwiaWF0IjoxNzAwMDAwMDAwfQ.dummy', 'my-secret-key'],
+      'jwt-generator': ['{"sub":"user_123","role":"admin","exp":1900000000}', 'super-secret-256'],
+      'json-diff': ['{"a":1,"b":[2,3],"c":"old"}', '{"b":[2,3],"a":1,"c":"new","d":4}'],
+      'json-path': ['{"store":{"book":[{"title":"PDFZen","price":0},{"title":"Nothing","price":29}]}}', '$.store.book[*].title'],
+      'yaml-formatter': ['name: pdfzen\nversion: 3.0\nfeatures:\n  - nothing-os\n  - offline-wasm', ''],
+      'yaml-json': ['name: pdfzen\nmode: local\ncount: 575', ''],
+      'sql-formatter': ['select id, name, email from users where active = 1 and role = "admin" order by created_at desc limit 25', ''],
+      'sql-minifier': ['SELECT id, name\nFROM users\nWHERE active = 1;', ''],
+      'xml-formatter': ['<root><tool id="1"><name>PDFZen</name><local>true</local></tool></root>', ''],
+      'xml-validator': ['<root><item status="ok">Valid XML</item></root>', ''],
+      'html-formatter': ['<div><h1>Title</h1><p>Content</p></div>', ''],
+      'html-minifier': ['<div>\n  <!-- comment -->\n  <h1>Hello   World</h1>\n</div>', ''],
+      'css-formatter': ['.btn{background:#f43f5e;color:#fff;padding:12px 20px;}', ''],
+      'css-minifier': ['/* card */\n.btn {\n  background: #f43f5e;\n  color: #fff;\n}', ''],
+      'curl-converter': ['curl -X POST https://api.pdfzen.dev/v1/convert -H "Content-Type: application/json" -d \'{"format":"pdf"}\'', ''],
+      'curl-generator': ['https://api.pdfzen.dev/v1/status', 'POST'],
+      'fetch-generator': ['https://api.pdfzen.dev/v1/items', 'GET'],
+      'axios-generator': ['https://api.pdfzen.dev/v1/items', 'POST'],
+      'httpie-generator': ['https://api.pdfzen.dev/v1/items', 'POST'],
+      'csv-to-sql': ['id,name,plan\n1,Alice,pro\n2,Bob,free', 'users'],
+      'json-to-sql': ['[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]', 'users'],
+      'sql-insert-generator': ['1,Alice\n2,Bob', 'accounts(id,name)'],
+      'sql-in-clause': ['alpha\nbeta\ngamma', ''],
+      'subnet-calculator': ['192.168.1.42/24', ''],
+      'cidr-splitter': ['10.0.0.0/24', '26'],
+      'ip-range-to-cidr': ['192.168.1.0 - 192.168.1.255', ''],
+      'ipv6-calculator': ['2001:db8::1', ''],
+      'ip-converter': ['192.168.1.1', ''],
+      'cidr-ip-lookup': ['10.24.0.15', ''],
+      'chmod-calculator': ['755', ''],
+      'cron-helper': ['*/15 9-17 * * 1-5', ''],
+      'crontab-builder': ['0 9 * * 1', ''],
+      'toml-to-json': ['title = "PDFZen Config"\nport = 3000\n[theme]\nmode = "nothing-colorful"', ''],
+      'env-to-json': ['PORT=3000\nNODE_ENV=production\nAPP_NAME="PDFZen Pro"', '']
+    };
+
+    const [defA, defB] = DEFAULTS[id] || ['Hello PDFZen! 100% Local & Private.', ''];
+    const needsB = ['regex-tester', 'regex-splitter', 'regex-match-extractor', 'diff-checker', 'jwt-decoder', 'jwt-generator', 'json-diff', 'json-path', 'curl-generator', 'fetch-generator', 'axios-generator', 'httpie-generator', 'csv-to-sql', 'json-to-sql', 'sql-insert-generator', 'cidr-splitter'].includes(id);
+
+    mountTextTransformTool(container, {
+      inputLabel: needsB ? 'Primary Input / Source' : 'Input Data',
+      secondaryLabel: needsB ? (id.startsWith('regex') ? 'Pattern / Delimiter' : id.includes('jwt') ? 'Secret Key (HMAC)' : 'Secondary Input / Parameter') : null,
+      defaultInput: defA,
+      defaultSecondary: defB,
+      outputLabel: 'Output Result',
+      actionLabel: `Execute ${tool.name}`,
+      outputFilename: `${id}.txt`,
+      transformFn: async (a, b) => {
+        switch (id) {
+          case 'regex-tester': {
+            const re = new RegExp(b || '\\w+', 'g');
+            const matches = Array.from(a.matchAll(re));
+            return `Matches (${matches.length}):\n` + matches.map((m, i) => `[${i}] "${m[0]}" at index ${m.index}${m.length > 1 ? ` groups:${JSON.stringify(m.slice(1))}` : ''}`).join('\n');
+          }
+          case 'regex-library': {
+            const list = [
+              ['Email', '^[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$'],
+              ['URL (HTTPS)', '^https?:\\/\\/[^\\s/$.?#].[^\\s]*$'],
+              ['IPv4', '^(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)(?:\\.(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)){3}$'],
+              ['UUID v4', '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'],
+              ['ISO Date', '^\\d{4}-\\d{2}-\\d{2}$'],
+              ['Hex Color', '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'],
+              ['SemVer', '^\\d+\\.\\d+\\.\\d+(?:-[\\w.-]+)?$']
+            ];
+            const filtered = list.filter(r => !a.trim() || r.join(' ').toLowerCase().includes(a.trim().toLowerCase()));
+            return (filtered.length ? filtered : list).map(r => `${r[0].padEnd(16)} : ${r[1]}`).join('\n');
+          }
+          case 'regex-escape': return a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          case 'regex-splitter': return JSON.stringify(a.split(new RegExp(b || '[,;\\s]+')), null, 2);
+          case 'regex-match-extractor': return Array.from(a.matchAll(new RegExp(b || '\\S+', 'g'))).map(m => m[1] || m[0]).join('\n');
+          case 'diff-checker': {
+            const l1 = a.split('\n'), l2 = (b || '').split('\n');
+            const max = Math.max(l1.length, l2.length);
+            const lines = [];
+            for (let i = 0; i < max; i++) {
+              if (l1[i] === l2[i]) lines.push(`  ${l1[i] ?? ''}`);
+              else {
+                if (l1[i] !== undefined) lines.push(`- ${l1[i]}`);
+                if (l2[i] !== undefined) lines.push(`+ ${l2[i]}`);
+              }
+            }
+            return lines.join('\n');
+          }
+          case 'jwt-decoder': return JSON.stringify(await C.decodeAndVerifyJwt(a, b), null, 2);
+          case 'jwt-generator': {
+            const payload = JSON.parse(a || '{"sub":"123"}');
+            const res = await C.signJwt(payload, b || 'secret', 'HS256');
+            return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
+          }
+          case 'base64': return C.bytesToBase64(new TextEncoder().encode(a));
+          case 'base64-decode': return new TextDecoder().decode(C.base64ToBytes(a));
+          case 'url-encoder': return encodeURIComponent(a);
+          case 'url-decoder': return decodeURIComponent(a);
+          case 'html-entities': return P.escapeHtml(a).replace(/'/g, '&#39;');
+          case 'html-decode': {
+            const ta = document.createElement('textarea'); ta.innerHTML = a; return ta.value;
+          }
+          case 'hash-generator': {
+            const algos = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
+            const rows = await Promise.all(algos.map(async al => `${al.padEnd(8)}: ${await C.hashData(al, a)}`));
+            return rows.join('\n');
+          }
+          case 'uuid-generator': return `UUID v4: ${crypto.randomUUID()}\nUUID v7: ${uuidv7()}\nUUID v4: ${crypto.randomUUID()}`;
+          case 'nanoid-generator': {
+            const alph = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-';
+            return Array.from({ length: 5 }, () => Array.from({ length: 21 }, () => alph[C.secureRandomInt(0, alph.length - 1)]).join('')).join('\n');
+          }
+          case 'timestamp-converter': {
+            const n = Number(a.trim());
+            const d = Number.isFinite(n) && a.trim() ? new Date(n > 1e11 ? n : n * 1000) : new Date(a.trim() || Date.now());
+            return `Unix (sec) : ${Math.floor(d.getTime() / 1000)}\nUnix (ms)  : ${d.getTime()}\nISO 8601   : ${d.toISOString()}\nUTC String : ${d.toUTCString()}\nLocal      : ${d.toString()}`;
+          }
+          case 'sql-formatter': return P.formatSql(a, true);
+          case 'sql-minifier': return P.minifySql(a);
+          case 'yaml-formatter': return P.jsonToYaml(P.yamlToJson(a));
+          case 'yaml-json': {
+            const t = a.trim();
+            return (t.startsWith('{') || t.startsWith('[')) ? P.jsonToYaml(JSON.parse(t)) : JSON.stringify(P.yamlToJson(t), null, 2);
+          }
+          case 'xml-formatter': {
+            const doc = new DOMParser().parseFromString(a, 'application/xml');
+            if (doc.querySelector('parsererror')) throw new Error(doc.querySelector('parsererror').textContent);
+            return a.replace(/>\s*</g, '><').replace(/(<[^/][^>]*>)(<[^/])/g, '$1\n  $2');
+          }
+          case 'xml-validator': {
+            const doc = new DOMParser().parseFromString(a, 'application/xml');
+            const err = doc.querySelector('parsererror');
+            return err ? `INVALID XML: ${err.textContent}` : `VALID XML ✓ Root element: <${doc.documentElement.nodeName}>`;
+          }
+          case 'cron-helper':
+          case 'crontab-builder': {
+            const runs = nextCronRuns(a, 5);
+            return `Expression: ${a.trim()}\nNext 5 scheduled UTC triggers:\n` + runs.map((r, i) => `${i + 1}. ${r}`).join('\n');
+          }
+          case 'http-status': return '200 OK • 201 Created • 204 No Content\n301 Moved Permanently • 304 Not Modified\n400 Bad Request • 401 Unauthorized • 403 Forbidden • 404 Not Found • 429 Too Many Requests\n500 Internal Server Error • 502 Bad Gateway • 503 Service Unavailable';
+          case 'mime-lookup': {
+            const MAP = { pdf:'application/pdf', png:'image/png', jpg:'image/jpeg', webp:'image/webp', svg:'image/svg+xml', json:'application/json', csv:'text/csv', html:'text/html', wasm:'application/wasm', mp4:'video/mp4', wav:'audio/wav', zip:'application/zip', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+            const k = a.trim().toLowerCase().replace(/^\./, '');
+            return MAP[k] ? `.${k} -> ${MAP[k]}` : Object.entries(MAP).map(([e, m]) => `.${e.padEnd(5)} -> ${m}`).join('\n');
+          }
+          case 'user-agent':
+          case 'browser-info':
+          case 'browser-storage-inspector':
+            return `UserAgent: ${navigator.userAgent}\nPlatform: ${navigator.platform}\nScreen: ${window.screen.width}x${window.screen.height} @ ${window.devicePixelRatio}x\nCores: ${navigator.hardwareConcurrency || 'n/a'}\nLocalStorage Keys: ${Object.keys(localStorage).length}`;
+          case 'hex-encoder': return C.bytesToHex(new TextEncoder().encode(a)).replace(/(.{2})/g, '$1 ').trim();
+          case 'hex-decoder': return new TextDecoder().decode(C.hexToBytes(a));
+          case 'binary-converter': return Array.from(new TextEncoder().encode(a), b => b.toString(2).padStart(8, '0')).join(' ');
+          case 'ascii-converter': return Array.from(a, c => c.charCodeAt(0)).join(' ');
+          case 'octal-converter': return Array.from(new TextEncoder().encode(a), b => b.toString(8).padStart(3, '0')).join(' ');
+          case 'unicode-converter': return Array.from(a, c => '\\u' + c.codePointAt(0).toString(16).padStart(4, '0')).join('');
+          case 'code-point-converter': return Array.from(a, c => `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`).join(' ');
+          case 'base32-encoder': return C.base32Encode(new TextEncoder().encode(a));
+          case 'rot13': return a.replace(/[a-zA-Z]/g, c => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c = c.charCodeAt(0) + 13) ? c : c - 26));
+          case 'morse-code': {
+            const t = a.trim();
+            return /^[.\-\/\s]+$/.test(t)
+              ? t.split(' ').map(c => REV_MORSE[c] || '?').join('')
+              : t.toUpperCase().split('').map(c => MORSE[c] || c).join(' ');
+          }
+          case 'unicode-inspector': return Array.from(a).slice(0, 64).map(c => `'${c}'  U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')}  UTF-8:[${Array.from(new TextEncoder().encode(c), x => x.toString(16)).join(' ')}]`).join('\n');
+          case 'json-minifier': {
+            const obj = JSON.parse(a || '{}'); const min = JSON.stringify(obj);
+            return min;
+          }
+          case 'json-sort-keys': return JSON.stringify(P.sortJsonKeys(JSON.parse(a || '{}')), null, 2);
+          case 'json-flatten': return JSON.stringify(P.flattenJson(JSON.parse(a || '{}')), null, 2);
+          case 'json-unflatten': return JSON.stringify(P.unflattenJson(JSON.parse(a || '{}')), null, 2);
+          case 'json-escape': return JSON.stringify(a);
+          case 'json-unescape': return JSON.parse(a.trim().startsWith('"') ? a : JSON.stringify(a));
+          case 'json-diff': {
+            const o1 = JSON.parse(a || '{}'), o2 = JSON.parse(b || '{}');
+            const f1 = P.flattenJson(o1), f2 = P.flattenJson(o2);
+            const keys = new Set([...Object.keys(f1), ...Object.keys(f2)]);
+            const diffs = [];
+            keys.forEach(k => { if (JSON.stringify(f1[k]) !== JSON.stringify(f2[k])) diffs.push(`${k}: ${JSON.stringify(f1[k])} -> ${JSON.stringify(f2[k])}`); });
+            return diffs.length ? diffs.join('\n') : 'Identical JSON objects ✓';
+          }
+          case 'json-path': return JSON.stringify(P.evaluateJsonPath(JSON.parse(a || '{}'), b || '$'), null, 2);
+          case 'json-to-typescript': return P.jsonToTypeScript(JSON.parse(a || '{}'));
+          case 'json-to-pydantic-zod': {
+            const obj = JSON.parse(a || '{}');
+            const entries = Object.entries(Array.isArray(obj) ? (obj[0] || {}) : obj);
+            const zod = `import { z } from "zod";\nexport const Schema = z.object({\n${entries.map(([k, v]) => `  ${k}: z.${typeof v === 'number' ? 'number' : typeof v === 'boolean' ? 'boolean' : 'string'}(),`).join('\n')}\n});`;
+            const pyd = `from pydantic import BaseModel\nclass Model(BaseModel):\n${entries.map(([k, v]) => `    ${k}: ${typeof v === 'number' ? 'float' : typeof v === 'boolean' ? 'bool' : 'str'}`).join('\n')}`;
+            return `${zod}\n\n# Python Pydantic v2\n${pyd}`;
+          }
+          case 'toml-to-json': {
+            const out = {}; let section = out;
+            a.split('\n').forEach(l => {
+              const s = l.replace(/#.*$/, '').trim();
+              if (!s) return;
+              const sm = s.match(/^\[(.+)\]$/);
+              if (sm) { out[sm[1]] = out[sm[1]] || {}; section = out[sm[1]]; return; }
+              const kv = s.match(/^([^=]+)=(.+)$/);
+              if (kv) section[kv[1].trim()] = P.yamlToJson(kv[2].trim()) ?? kv[2].trim().replace(/^["']|["']$/g, '');
+            });
+            return JSON.stringify(out, null, 2);
+          }
+          case 'env-to-json': {
+            const out = {};
+            a.split('\n').forEach(l => {
+              const t = l.trim(); if (!t || t.startsWith('#')) return;
+              const idx = t.indexOf('=');
+              if (idx > 0) out[t.slice(0, idx).trim()] = t.slice(idx + 1).trim().replace(/^["']|["']$/g, '');
+            });
+            return JSON.stringify(out, null, 2);
+          }
+          case 'url-parser': {
+            const u = new URL(a.trim().startsWith('http') ? a.trim() : `https://example.com/${a.trim()}`);
+            return JSON.stringify({ href: u.href, protocol: u.protocol, host: u.host, pathname: u.pathname, params: Object.fromEntries(u.searchParams.entries()), hash: u.hash }, null, 2);
+          }
+          case 'url-cleaner':
+          case 'utm-cleaner': {
+            const u = new URL(a.trim().startsWith('http') ? a.trim() : `https://${a.trim()}`);
+            ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','mc_eid','ref'].forEach(p => u.searchParams.delete(p));
+            return u.toString();
+          }
+          case 'query-string-builder': return '?' + new URLSearchParams(Object.fromEntries(a.split('\n').filter(Boolean).map(l => l.split('=')))).toString();
+          case 'query-string-parser': {
+            const q = a.includes('?') ? a.split('?')[1] : a;
+            return JSON.stringify(Object.fromEntries(new URLSearchParams(q).entries()), null, 2);
+          }
+          case 'utm-builder': {
+            const base = (a.trim().startsWith('http') ? a.trim() : 'https://pdfzen.local/');
+            const u = new URL(base); u.searchParams.set('utm_source', 'newsletter'); u.searchParams.set('utm_medium', 'email'); u.searchParams.set('utm_campaign', 'launch_2026');
+            return u.toString();
+          }
+          case 'curl-converter': {
+            const p = P.parseCurl(a);
+            return `// fetch()\nfetch("${p.url}", {\n  method: "${p.method}",\n  headers: ${JSON.stringify(p.headers, null, 2)},\n  ${p.body ? `body: ${JSON.stringify(p.body)}` : ''}\n});\n\n# Python requests\nimport requests\nrequests.${p.method.toLowerCase()}("${p.url}", headers=${JSON.stringify(p.headers)})`;
+          }
+          case 'curl-generator': return `curl -X ${b || 'GET'} "${a.trim()}" -H "Accept: application/json"`;
+          case 'fetch-generator': return `const res = await fetch("${a.trim()}", { method: "${b || 'GET'}" });\nconst data = await res.json();`;
+          case 'axios-generator': return `const { data } = await axios({ method: "${(b || 'GET').toLowerCase()}", url: "${a.trim()}" });`;
+          case 'httpie-generator': return `http ${b || 'GET'} "${a.trim()}" Accept:application/json`;
+          case 'http-headers-reference': return 'Content-Type: Media type of payload\nAuthorization: Bearer/Basic credentials\nCache-Control: Caching policy (no-store, max-age=3600)\nAccess-Control-Allow-Origin: CORS origin permission';
+          case 'git-commands': return 'git status\ngit add -A && git commit -m "feat: update"\ngit reset --soft HEAD~1  # Undo last commit keep changes\ngit reflog               # Recover lost commits';
+          case 'ascii-table': return Array.from({ length: 95 }, (_, i) => { const c = i + 32; return `${c} (0x${c.toString(16).toUpperCase()}) : ${String.fromCharCode(c)}`; }).join('   |   ');
+          case 'gitignore-generator': return `node_modules/\ndist/\n.env\n.env.local\n__pycache__/\n*.pyc\n.DS_Store\nThumbs.db\n${a.includes('py') ? 'venv/\n' : ''}`;
+          case 'conventional-commit': return `feat(core): ${a.trim().replace(/\n/g, ' ')}\n\nBREAKING CHANGE: details here`;
+          case 'git-branch-name': return 'feat/' + a.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+          case 'semver-calculator':
+          case 'semver-parser': {
+            const m = a.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))?(?:\+([\w.]+))?$/);
+            const ma = parseInt(m?.[1] || '1', 10), mi = parseInt(m?.[2] || '0', 10), pa = parseInt(m?.[3] || '0', 10);
+            return `Major: ${ma}, Minor: ${mi}, Patch: ${pa}\nNext Patch: ${ma}.${mi}.${pa + 1}\nNext Minor: ${ma}.${mi + 1}.0\nNext Major: ${ma + 1}.0.0`;
+          }
+          case 'github-url-parser': {
+            const m = a.match(/github\.com\/([^/]+)\/([^/]+)(?:\/(?:blob|tree)\/([^/]+)\/(.*))?/);
+            if (!m) return 'Paste a GitHub URL (e.g. https://github.com/owner/repo)';
+            return `Owner: ${m[1]}\nRepo: ${m[2]}\nClone: https://github.com/${m[1]}/${m[2]}.git\nZIP: https://github.com/${m[1]}/${m[2]}/archive/HEAD.zip`;
+          }
+          case 'csv-to-sql': {
+            const rows = P.parseCsv(a); if (rows.length < 2) return 'Need header + >=1 row';
+            const tbl = b || 'table_name', cols = rows[0].join(', ');
+            return rows.slice(1).map(r => `INSERT INTO ${tbl} (${cols}) VALUES (${r.map(v => `'${String(v).replace(/'/g, "''")}'`).join(', ')});`).join('\n');
+          }
+          case 'json-to-sql': {
+            const arr = JSON.parse(a || '[]'); const tbl = b || 'table_name';
+            return (Array.isArray(arr) ? arr : [arr]).map(o => `INSERT INTO ${tbl} (${Object.keys(o).join(', ')}) VALUES (${Object.values(o).map(v => typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`).join(', ')});`).join('\n');
+          }
+          case 'sql-insert-generator': {
+            const rows = P.parseCsv(a);
+            return rows.map(r => `INSERT INTO ${b || 'records'} VALUES (${r.map(v => `'${v}'`).join(', ')});`).join('\n');
+          }
+          case 'sql-in-clause': return `IN (${a.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(v => /^\d+$/.test(v) ? v : `'${v.replace(/'/g, "''")}'`).join(', ')})`;
+          case 'mock-data-generator':
+          case 'mock-json': return JSON.stringify(makeMockRows(6), null, 2);
+          case 'mock-csv': {
+            const rows = makeMockRows(6); const cols = Object.keys(rows[0]);
+            return P.serializeCsv([cols, ...rows.map(r => cols.map(c => r[c]))]);
+          }
+          case 'html-formatter': return a.replace(/>\s*</g, '>\n<');
+          case 'html-minifier': return a.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+          case 'css-formatter': return a.replace(/\{\s*/g, ' {\n  ').replace(/;\s*/g, ';\n  ').replace(/\s*\}/g, '\n}');
+          case 'css-minifier': return a.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*([{}:;,])\s*/g, '$1').replace(/;}/g, '}').trim();
+          case 'subnet-calculator':
+          case 'cidr-ip-lookup': {
+            const [ipStr, prefixStr] = a.trim().split('/');
+            const ip = ipToInt(ipStr), pfx = Math.min(32, Math.max(0, parseInt(prefixStr || '24', 10)));
+            const mask = pfx === 0 ? 0 : (0xffffffff << (32 - pfx)) >>> 0;
+            const net = (ip & mask) >>> 0, bcast = (net | (~mask)) >>> 0;
+            const hosts = pfx >= 31 ? (pfx === 32 ? 1 : 2) : Math.pow(2, 32 - pfx) - 2;
+            const scope = ipStr.startsWith('10.') || ipStr.startsWith('192.168.') ? 'RFC 1918 Private' : ipStr.startsWith('127.') ? 'Loopback' : 'Public / Routable';
+            return `IP: ${ipStr}/${pfx} (${scope})\nNetwork   : ${intToIp(net)}\nBroadcast : ${intToIp(bcast)}\nNetmask   : ${intToIp(mask)}\nRange     : ${intToIp(net + (pfx < 31 ? 1 : 0))} - ${intToIp(bcast - (pfx < 31 ? 1 : 0))}\nUsable    : ${hosts.toLocaleString()}`;
+          }
+          case 'cidr-splitter': {
+            const [ipStr, oldPfxStr] = a.trim().split('/');
+            const oldPfx = parseInt(oldPfxStr || '24', 10), newPfx = Math.min(30, Math.max(oldPfx, parseInt(b || '26', 10)));
+            const base = ipToInt(ipStr) & (0xffffffff << (32 - oldPfx));
+            const count = Math.min(16, Math.pow(2, newPfx - oldPfx)), step = Math.pow(2, 32 - newPfx);
+            return Array.from({ length: count }, (_, i) => `${intToIp((base + i * step) >>> 0)}/${newPfx}`).join('\n');
+          }
+          case 'ip-range-to-cidr': {
+            const [sIp, eIp] = a.split('-').map(x => ipToInt(x.trim()));
+            const diff = (eIp - sIp + 1);
+            const pfx = Math.max(0, 32 - Math.floor(Math.log2(Math.max(1, diff))));
+            return `${intToIp(sIp)}/${pfx} (${diff} addresses)`;
+          }
+          case 'ipv6-calculator': return `Expanded: ${expandIpv6(a)}\nCompressed: ${a.trim().toLowerCase()}`;
+          case 'ip-converter': {
+            const ip = ipToInt(a.trim());
+            return `Integer: ${ip}\nHex: 0x${ip.toString(16).padStart(8,'0')}\nBinary: ${ip.toString(2).padStart(32,'0')}\nIPv4-Mapped IPv6: ::ffff:${a.trim()}`;
+          }
+          case 'chmod-calculator': {
+            const m = a.trim().replace(/\D/g, '').padStart(3, '0').slice(0, 3);
+            const sym = (d) => `${(d & 4) ? 'r' : '-'}${(d & 2) ? 'w' : '-'}${(d & 1) ? 'x' : '-'}`;
+            return `Octal: ${m}\nSymbolic: ${m.split('').map(Number).map(sym).join('')}\nCommand: chmod ${m} file`;
+          }
+          default: return a;
+        }
+      }
+    });
+  }
+
+  window.KitDevEngine = { mount: mountDevTool };
+})();

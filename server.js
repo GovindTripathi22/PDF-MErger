@@ -148,14 +148,13 @@ function startServer(port, attemptsLeft = MAX_PORT_ATTEMPTS, callback) {
     }
   });
 
-  // Keep event loop alive
-  setInterval(() => {}, 1000 * 60 * 60);
-
   return server;
 }
 
 if (require.main === module) {
   startServer(INITIAL_PORT);
+  // Keep main CLI daemon alive safely without blocking module test imports
+  setInterval(() => {}, 1000 * 60 * 60);
 }
 
 module.exports = { startServer, handleRequest, INITIAL_PORT, MIME_TYPES };

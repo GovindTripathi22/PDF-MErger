@@ -293,9 +293,9 @@ async function runAllTests() {
     );
   }
   // Badges & Marquee count validation
-  assert.ok(htmlContent.includes('27 Tools'), 'Header/Nav badge must display "27 Tools"');
-  assert.ok(htmlContent.includes('27 POWER TOOLS'), 'Marquee banner must display "27 POWER TOOLS"');
-  console.log('  ✓ All 27 bento cards pre-rendered and navigation count badges verified.');
+  assert.ok(htmlContent.includes('572'), 'Header/Nav badge must display "572" total tools');
+  assert.ok(htmlContent.includes('572+ FREE TOOLS'), 'Marquee banner must display "572+ FREE TOOLS"');
+  console.log('  ✓ All 27 core bento cards pre-rendered + 572+ unified navigation count badges verified.');
 
   // --------------------------------------------------------------------------
   // TEST 13: UI Control Renderers & Pipeline Handlers Dispatch
@@ -695,8 +695,36 @@ async function runAllTests() {
 
   console.log('  ✓ WinAnsi arrow transliteration, quotes, bullets, dashes, math, emoji safety, and pipeline bindings verified.');
 
+  // --------------------------------------------------------------------------
+  // TEST 22: Extended 572+ Tool Registry, Modular JS Compilation & Dual Themes
+  // --------------------------------------------------------------------------
+  console.log('\n▶ Test 22: Extended 572+ Tool Registry, Modular JS & Nothing/Colorful Themes...');
+  const jsFiles = [
+    'js/utils/theme-engine.js', 'js/utils/crypto-codec.js', 'js/utils/media-codecs.js',
+    'js/utils/barcode-qr.js', 'js/utils/parsers.js', 'js/utils/workspace-ui.js',
+    'js/engines/engine-pdf-pro.js', 'js/engines/engine-images.js', 'js/engines/engine-dev.js',
+    'js/engines/engine-data.js', 'js/engines/engine-text.js', 'js/engines/engine-design.js',
+    'js/engines/engine-files.js', 'js/engines/engine-utilities.js', 'js/engines/engine-business.js',
+    'js/engines/engine-social.js', 'js/engines/engine-security.js', 'js/engines/engine-media.js',
+    'js/catalog-registry.js', 'js/kit-app.js'
+  ];
+  for (const rel of jsFiles) {
+    const code = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+    new vm.Script(code, { filename: rel });
+  }
+  const catSandbox = { window: {} };
+  vm.createContext(catSandbox);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'js/catalog-registry.js'), 'utf8'), catSandbox);
+  assert.strictEqual(catSandbox.window.KIT_REGISTRY.length, 545, 'KIT_REGISTRY must contain all 545 extended unique tools');
+  assert.strictEqual(Object.keys(catSandbox.window.TOOL_ALIASES).length, 23, 'TOOL_ALIASES must map all 23 duplicate PDF slugs cleanly');
+  const cssThemes = fs.readFileSync(path.join(__dirname, 'css/themes.css'), 'utf8');
+  ['nothing-colorful', 'nothing-dark', 'nothing-light', 'colorful-dark', 'colorful-light'].forEach(th => {
+    assert.ok(cssThemes.includes(`data-theme="${th}"`), `css/themes.css must define ${th}`);
+  });
+  console.log('  ✓ All 20 external JS modules compiled, 572 unique tools + 23 aliases + 5 Nothing/Colorful themes verified.');
+
   console.log('\n====================================================');
-  console.log('🎉 ALL 21 TECHNICAL AUDIT VERIFICATION TESTS PASSED!');
+  console.log('🎉 ALL 22 TECHNICAL AUDIT VERIFICATION TESTS PASSED!');
   console.log('====================================================');
 }
 

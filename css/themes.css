@@ -1,0 +1,336 @@
+/* ============================================================================
+   PDFZen × JellyKit Unified Design System
+   Supports 5 Live Themes:
+   1. nothing-colorful : Nothing OS Dark OLED Dot-Matrix + Original Colorful Accents
+   2. nothing-dark     : Pure Nothing OS Dark Monochrome + Iconic Red (#D71921)
+   3. nothing-light    : Pure Nothing OS Ceramic Light + Iconic Red (#D71921)
+   4. colorful-dark    : Original PDFZen Boxy Gen Z Multi-Color Dark
+   5. colorful-light   : Original PDFZen Boxy Gen Z Multi-Color Light
+   ============================================================================ */
+
+:root,
+html[data-theme="nothing-colorful"] {
+  --bg: #050507;
+  --fg: #f5f5f7;
+  --muted: #a1a1aa;
+  --card-bg: #101014;
+  --card-bg-alt: #17171d;
+  --border-color: #27272e;
+  --border-dark: #000000;
+  --nothing-red: #D71921;
+  --dot-color: rgba(255, 255, 255, 0.10);
+  --font-display: 'DotGothic16', 'Space Grotesk', monospace;
+  --card-radius: 20px;
+  --card-border-width: 2px;
+  --offset-shadow: 5px 5px 0px #000000;
+}
+
+html[data-theme="nothing-dark"] {
+  --bg: #000000;
+  --fg: #ffffff;
+  --muted: #9a9aa0;
+  --card-bg: #111114;
+  --card-bg-alt: #1a1a1e;
+  --border-color: #2a2a30;
+  --border-dark: #2a2a30;
+  --nothing-red: #D71921;
+  --dot-color: rgba(255, 255, 255, 0.12);
+  --font-display: 'DotGothic16', 'Space Mono', monospace;
+  --card-radius: 22px;
+  --card-border-width: 1.5px;
+  --offset-shadow: 0px 0px 0px transparent;
+}
+
+html[data-theme="nothing-light"] {
+  --bg: #f0f0f2;
+  --fg: #09090b;
+  --muted: #52525b;
+  --card-bg: #ffffff;
+  --card-bg-alt: #f7f7f9;
+  --border-color: #d4d4d8;
+  --border-dark: #18181b;
+  --nothing-red: #D71921;
+  --dot-color: rgba(9, 9, 11, 0.09);
+  --font-display: 'DotGothic16', 'Space Mono', monospace;
+  --card-radius: 22px;
+  --card-border-width: 1.5px;
+  --offset-shadow: 0px 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="colorful-dark"] {
+  --bg: #0d0f17;
+  --fg: #f8fafc;
+  --muted: #cbd5e1;
+  --card-bg: #141724;
+  --card-bg-alt: #1b1f30;
+  --border-color: #2a2e45;
+  --border-dark: #000000;
+  --nothing-red: #f43f5e;
+  --dot-color: rgba(255, 255, 255, 0.08);
+  --font-display: 'Space Grotesk', sans-serif;
+  --card-radius: 20px;
+  --card-border-width: 3px;
+  --offset-shadow: 6px 6px 0px #000000;
+}
+
+html[data-theme="colorful-light"] {
+  --bg: #faf5ee;
+  --fg: #0f172a;
+  --muted: #475569;
+  --card-bg: #ffffff;
+  --card-bg-alt: #f8fafc;
+  --border-color: #0f172a;
+  --border-dark: #0f172a;
+  --nothing-red: #f43f5e;
+  --dot-color: rgba(15, 23, 42, 0.08);
+  --font-display: 'Space Grotesk', sans-serif;
+  --card-radius: 20px;
+  --card-border-width: 3px;
+  --offset-shadow: 6px 6px 0px #0f172a;
+}
+
+/* Dot-Matrix Display Accent Typography (Nothing OS Signature) */
+.font-dotmatrix {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.nothing-dot-led {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--nothing-red, #D71921);
+  box-shadow: 0 0 8px rgba(215, 25, 33, 0.75);
+}
+
+/* Body Dot Matrix Background synced with theme tokens */
+body {
+  background-color: var(--bg) !important;
+  color: var(--fg) !important;
+  background-image: radial-gradient(var(--dot-color) 1.5px, transparent 1.5px) !important;
+  background-size: 20px 20px !important;
+}
+
+/* Pure Nothing Monochrome overrides for cards when in nothing-dark or nothing-light */
+html[data-theme="nothing-dark"] .boxy-card,
+html[data-theme="nothing-light"] .boxy-card {
+  background: var(--card-bg) !important;
+  border: var(--card-border-width) solid var(--border-color) !important;
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--offset-shadow) !important;
+}
+
+html[data-theme="nothing-dark"] .boxy-card:hover,
+html[data-theme="nothing-light"] .boxy-card:hover {
+  border-color: var(--nothing-red) !important;
+  transform: translateY(-3px) !important;
+  box-shadow: 0 10px 25px rgba(215, 25, 33, 0.14) !important;
+}
+
+html[data-theme="nothing-dark"] .card-theme-lime,
+html[data-theme="nothing-dark"] .card-theme-pink,
+html[data-theme="nothing-dark"] .card-theme-cyan,
+html[data-theme="nothing-dark"] .card-theme-yellow,
+html[data-theme="nothing-dark"] .card-theme-orange,
+html[data-theme="nothing-dark"] .card-theme-purple {
+  background: #111114 !important;
+  border-color: #2a2a30 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="nothing-light"] .card-theme-lime,
+html[data-theme="nothing-light"] .card-theme-pink,
+html[data-theme="nothing-light"] .card-theme-cyan,
+html[data-theme="nothing-light"] .card-theme-yellow,
+html[data-theme="nothing-light"] .card-theme-orange,
+html[data-theme="nothing-light"] .card-theme-purple {
+  background: #ffffff !important;
+  border-color: #d4d4d8 !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+}
+
+html[data-theme="nothing-dark"] .tool-icon-pill,
+html[data-theme="nothing-light"] .tool-icon-pill {
+  background: var(--card-bg-alt) !important;
+  color: var(--fg) !important;
+  border: 1.5px dashed var(--border-color) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="nothing-dark"] .tool-item-card:hover .tool-icon-pill,
+html[data-theme="nothing-light"] .tool-item-card:hover .tool-icon-pill {
+  background: var(--nothing-red) !important;
+  color: #ffffff !important;
+  border-color: var(--nothing-red) !important;
+}
+
+html[data-theme="nothing-dark"] .sticker-badge {
+  background: #1f1f24 !important;
+  color: #ffffff !important;
+  border: 1px solid #3f3f46 !important;
+  box-shadow: none !important;
+}
+html[data-theme="nothing-light"] .sticker-badge {
+  background: #f4f4f5 !important;
+  color: #18181b !important;
+  border: 1px solid #d4d4d8 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="nothing-light"] .text-neutral-300,
+html[data-theme="nothing-light"] .text-neutral-400,
+html[data-theme="colorful-light"] .text-neutral-300,
+html[data-theme="colorful-light"] .text-neutral-400 {
+  color: var(--muted) !important;
+}
+
+html[data-theme="nothing-dark"] .btn-boxy,
+html[data-theme="nothing-light"] .btn-boxy {
+  border: 1.5px solid var(--border-color) !important;
+  box-shadow: none !important;
+  border-radius: 9999px !important;
+  background-color: var(--card-bg) !important;
+  color: var(--fg) !important;
+}
+html[data-theme="nothing-dark"] .btn-primary-nothing,
+html[data-theme="nothing-light"] .btn-primary-nothing,
+html[data-theme="nothing-dark"] #execute-btn,
+html[data-theme="nothing-light"] #execute-btn {
+  background: var(--nothing-red) !important;
+  color: #ffffff !important;
+  border-color: var(--nothing-red) !important;
+}
+
+/* Pure Nothing Monochrome Hero & Chrome styling */
+html[data-theme="nothing-dark"] .hero-title span,
+html[data-theme="nothing-light"] .hero-title span {
+  background: var(--card-bg) !important;
+  color: var(--fg) !important;
+  border-color: var(--border-color) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html[data-theme="nothing-dark"] .hero-title span:first-of-type {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+html[data-theme="nothing-light"] .hero-title span:first-of-type {
+  background: #09090b !important;
+  color: #ffffff !important;
+}
+html[data-theme="nothing-dark"] .hero-title span:last-of-type,
+html[data-theme="nothing-light"] .hero-title span:last-of-type {
+  background: #D71921 !important;
+  color: #ffffff !important;
+  border-color: #D71921 !important;
+}
+html[data-theme="nothing-dark"] .bg-brand-yellow.border-b-4,
+html[data-theme="nothing-light"] .bg-brand-yellow.border-b-4 {
+  background: var(--card-bg) !important;
+  color: var(--fg) !important;
+  border-bottom: 1.5px solid var(--border-color) !important;
+}
+
+/* Light-Mode Contrast Safety across all themes */
+html.light .card-theme-pink h3,
+html.light .card-theme-pink p,
+html.light .card-theme-lime h3,
+html.light .card-theme-cyan h3,
+html.light .card-theme-yellow h3,
+html.light .card-theme-orange h3,
+html.light .card-theme-purple h3 {
+  color: #0f172a !important;
+}
+html.light .theme-pill-btn {
+  background-color: var(--card-bg) !important;
+  color: var(--fg) !important;
+  border-color: var(--border-dark) !important;
+}
+html.light #kit-sidebar .bg-black\/30 {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+html.light .bg-black\/15,
+html.light .bg-black\/20,
+html.light .bg-black\/30 {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+html.light .cat-pill:not(.bg-brand-yellow):not(.bg-brand-pink) {
+  color: #0f172a !important;
+}
+
+/* Nothing × Colorful Fusion Mode (Best of Both Worlds!) */
+html[data-theme="nothing-colorful"] .card-theme-lime {
+  background: linear-gradient(145deg, #10190f 0%, #14171c 100%) !important;
+  border: 2px solid #a3e635 !important;
+  box-shadow: 5px 5px 0px #000, 0 0 0 1px rgba(163, 230, 53, 0.25) !important;
+}
+html[data-theme="nothing-colorful"] .card-theme-pink {
+  background: linear-gradient(145deg, #1d0f17 0%, #141418 100%) !important;
+  border: 2px solid #f43f5e !important;
+  box-shadow: 5px 5px 0px #000, 0 0 0 1px rgba(244, 63, 94, 0.25) !important;
+}
+html[data-theme="nothing-colorful"] .card-theme-cyan {
+  background: linear-gradient(145deg, #0d1d24 0%, #141418 100%) !important;
+  border: 2px solid #06b6d4 !important;
+  box-shadow: 5px 5px 0px #000, 0 0 0 1px rgba(6, 182, 212, 0.25) !important;
+}
+html[data-theme="nothing-colorful"] .card-theme-yellow {
+  background: linear-gradient(145deg, #1e1a0c 0%, #141418 100%) !important;
+  border: 2px solid #facc15 !important;
+  box-shadow: 5px 5px 0px #000, 0 0 0 1px rgba(250, 204, 21, 0.25) !important;
+}
+html[data-theme="nothing-colorful"] .card-theme-orange {
+  background: linear-gradient(145deg, #1f140d 0%, #141418 100%) !important;
+  border: 2px solid #fb923c !important;
+  box-shadow: 5px 5px 0px #000, 0 0 0 1px rgba(251, 146, 60, 0.25) !important;
+}
+html[data-theme="nothing-colorful"] .card-theme-purple {
+  background: linear-gradient(145deg, #191024 0%, #141418 100%) !important;
+  border: 2px solid #c084fc !important;
+  box-shadow: 5px 5px 0px #000, 0 0 0 1px rgba(192, 132, 252, 0.25) !important;
+}
+
+/* Performance Optimization for 575+ Bento Cards */
+.tool-item-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 230px;
+}
+
+/* Nothing OS Hardware Corner Screw Dot accent on cards */
+.nothing-corner-dots::before {
+  content: '• •';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+/* Persistent Sidebar Shell */
+.kit-sidebar {
+  background-color: var(--card-bg);
+  border-right: var(--card-border-width, 2px) solid var(--border-color);
+  transition: width 0.22s ease, transform 0.25s ease;
+}
+.kit-sidebar.collapsed {
+  width: 68px !important;
+}
+.kit-sidebar.collapsed .sidebar-label,
+.kit-sidebar.collapsed .sidebar-count,
+.kit-sidebar.collapsed .sidebar-section-title {
+  display: none !important;
+}
+
+/* Theme Swatches Pill Bar */
+.theme-pill-btn {
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.theme-pill-btn.active-theme-pill {
+  outline: 2px solid var(--nothing-red, #D71921);
+  outline-offset: 2px;
+  transform: scale(1.06);
+}

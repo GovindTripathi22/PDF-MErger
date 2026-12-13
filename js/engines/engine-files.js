@@ -1,0 +1,138 @@
+/**
+ * File Tools Engine (All 12 Jellykit File Tools)
+ * Magic-Byte Type Detector, Hex+ASCII Inspector, ZIP Browser/Extractor/Creator,
+ * SHA-256 Duplicate File Finder, Byte-for-Byte Compare, Folder Overview & Batch Rename.
+ */
+(function () {
+  const { esc, readFileAsBytes, setLastResult, mountFileTool, loadImageFromFile, canvasToBlob } = window.KitUI;
+  const C = window.KitCrypto;
+
+  const MAGIC_SIGS = [
+    { name: 'PDF Document (.pdf)', match: b => b[0]===0x25 && b[1]===0x50 && b[2]===0x44 && b[3]===0x46 },
+    { name: 'PNG Image (.png)', match: b => b[0]===0x89 && b[1]===0x50 && b[2]===0x4E && b[3]===0x47 },
+    { name: 'JPEG Image (.jpg)', match: b => b[0]===0xFF && b[1]===0xD8 && b[2]===0xFF },
+    { name: 'GIF Image (.gif)', match: b => b[0]===0x47 && b[1]===0x49 && b[2]===0x46 && b[3]===0x38 },
+    { name: 'ZIP / Office OpenXML (.zip/.docx/.xlsx/.pptx)', match: b => b[0]===0x50 && b[1]===0x4B && (b[2]===0x03 || b[2]===0x05) },
+    { name: 'RIFF WAV / WebP / AVI', match: b => b[0]===0x52 && b[1]===0x49 && b[2]===0x46 && b[3]===0x46 },
+    { name: 'GZIP Archive (.gz)', match: b => b[0]===0x1F && b[1]===0x8B },
+    { name: 'WebAssembly Binary (.wasm)', match: b => b[0]===0x00 && b[1]===0x61 && b[2]===0x73 && b[3]===0x6D },
+    { name: 'WebM / Matroska (.webm/.mkv)', match: b => b[0]===0x1A && b[1]===0x45 && b[2]===0xDF && b[3]===0xA3 },
+    { name: 'MP3 Audio (.mp3)', match: b => (b[0]===0x49 && b[1]===0x44 && b[2]===0x33) || (b[0]===0xFF && (b[1] & 0xE0)===0xE0) },
+    { name: 'Windows Executable (.exe/.dll)', match: b => b[0]===0x4D && b[1]===0x5A },
+    { name: 'ELF Binary', match: b => b[0]===0x7F && b[1]===0x45 && b[2]===0x4C && b[3]===0x46 }
+  ];
+
+  function detectMagic(bytes, filename = '') {
+    for (const s of MAGIC_SIGS) if (bytes.length >= 4 && s.match(bytes)) return s.name;
+    const head = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 128)).trim();
+    if (head.startsWith('<svg') || head.includes('<svg ')) return 'SVG Vector Graphic (.svg)';
+    if (head.startsWith('{') || head.startsWith('[')) return 'JSON / Text Data';
+    if (head.startsWith('<')) return 'HTML / XML Markup';
+    if (/^[\x09\x0A\x0D\x20-\x7E]*$/.test(head)) return 'Plain UTF-8 / ASCII Text';
+    return `Binary Data (${filename.split('.').pop() || 'unknown'})`;
+  }
+
+  function formatHexDump(bytes, maxBytes = 1024) {
+    const slice = bytes.subarray(0, maxBytes);
+    const lines = [];
+    for (let i = 0; i < slice.length; i += 16) {
+      const row = slice.subarray(i, i + 16);
+      const hex = Array.from(row, b => b.toString(16).padStart(2, '0')).join(' ').padEnd(47, ' ');
+      const asc = Array.from(row, b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.').join('');
+      lines.push(`${i.toString(16).padStart(8, '0')}  ${hex}  |${asc}|`);
+    }
+    return lines.join('\n');
+  }
+
+  function mountFilesTool(tool, container) {
+    const id = tool.id;
+    const multi = ['zip-create', 'duplicate-files', 'file-compare', 'file-size-analyzer', 'folder-inspector', 'batch-rename', 'batch-images'].includes(id);
+
+    let controlsHtml = '';
+    if (id === 'batch-rename') {
+      controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Prefix: <input id="k-br-pre" value="file_" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start Index: <input id="k-br-idx" type="number" value="1" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
+    } else if (id === 'batch-images') {
+      controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Max Width: <input id="k-bi-w" type="number" value="800" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Format: <select id="k-bi-f" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/webp">WebP</option><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label></div>`;
+    }
+
+    mountFileTool(container, {
+      accept: id === 'batch-images' ? 'image/*' : (id === 'zip-tool' || id === 'zip-browser' ? '.zip' : '*/*'),
+      multiple: multi,
+      buttonLabel: `Run ${tool.name}`,
+      controlsHtml,
+      onFilesReady: async (files, outEl) => {
+        if (id === 'zip-create' || id === 'batch-rename') {
+          const zip = new JSZip();
+          const pre = document.getElementById('k-br-pre')?.value || 'renamed_';
+          let idx = parseInt(document.getElementById('k-br-idx')?.value || '1', 10);
+          for (const f of files) {
+            const ext = f.name.includes('.') ? '.' + f.name.split('.').pop() : '';
+            const outName = id === 'batch-rename' ? `${pre}${idx++}${ext}` : f.name;
+            zip.file(outName, await readFileAsBytes(f));
+          }
+          setLastResult(await zip.generateAsync({ type: 'blob' }), id === 'batch-rename' ? 'renamed_bundle.zip' : 'archive.zip', outEl);
+          return;
+        }
+        if (id === 'zip-tool' || id === 'zip-browser') {
+          const raw = await readFileAsBytes(files[0]);
+          const zip = await JSZip.loadAsync(raw);
+          const entries = Object.values(zip.files).filter(e => !e.dir);
+          const summary = entries.map(e => `${e.name}`).join('\n');
+          outEl.innerHTML = `<div class="boxy-card p-4 text-xs font-mono space-y-2" style="background:var(--card-bg)"><div class="font-black">Archive Contents (${entries.length} files):</div><pre>${esc(summary)}</pre></div>`;
+          if (entries.length) {
+            const firstBlob = await entries[0].async('blob');
+            setLastResult(firstBlob, entries[0].name.split('/').pop(), outEl.appendChild(document.createElement('div')));
+          }
+          return;
+        }
+        if (id === 'batch-images') {
+          const zip = new JSZip();
+          const maxW = parseInt(document.getElementById('k-bi-w')?.value || '800', 10);
+          const mime = document.getElementById('k-bi-f')?.value || 'image/webp';
+          const ext = mime.split('/')[1].replace('jpeg', 'jpg');
+          for (const f of files) {
+            const img = await loadImageFromFile(f);
+            const sc = Math.min(1, maxW / img.width);
+            const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const b = await canvasToBlob(c, mime, 0.85);
+            zip.file(`${f.name.replace(/\.[^.]+$/, '')}.${ext}`, new Uint8Array(await b.arrayBuffer()));
+          }
+          setLastResult(await zip.generateAsync({ type: 'blob' }), 'batch_processed_images.zip', outEl);
+          return;
+        }
+        if (id === 'duplicate-files' || id === 'file-compare') {
+          const hashes = [];
+          for (const f of files) {
+            const b = await readFileAsBytes(f);
+            hashes.push({ name: f.name, size: b.length, sha256: await C.hashData('SHA-256', b) });
+          }
+          const same = hashes.length >= 2 && hashes[0].sha256 === hashes[1].sha256;
+          const report = id === 'file-compare'
+            ? `Byte-for-Byte Comparison:\n${hashes.map(h => `${h.name}: ${h.size}B | SHA-256 ${h.sha256}`).join('\n')}\n\nResult: ${same ? 'IDENTICAL BYTES ✓' : 'DIFFERENT FILES ✕'}`
+            : `Scanned ${hashes.length} file(s):\n${hashes.map(h => `${h.name} (${h.size} B) -> ${h.sha256.slice(0, 16)}...`).join('\n')}`;
+          outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(report)}</pre>`;
+          setLastResult(new Blob([report], { type: 'text/plain' }), `${id}_report.txt`, outEl.appendChild(document.createElement('div')));
+          return;
+        }
+
+        // File Inspector / Type Detector / Hex Viewer / Folder & Size Analyzer
+        const rows = [];
+        for (const f of files) {
+          const b = await readFileAsBytes(f);
+          rows.push({
+            name: f.name, size: b.length, magic: detectMagic(b, f.name),
+            sha256: await C.hashData('SHA-256', b), hex: formatHexDump(b, 512)
+          });
+        }
+        const outTxt = id === 'hex-viewer'
+          ? rows[0].hex
+          : rows.map(r => `File: ${r.name}\nMagic Type: ${r.magic}\nSize: ${r.size.toLocaleString()} bytes\nSHA-256: ${r.sha256}\nHead Hex:\n${r.hex.split('\n').slice(0, 8).join('\n')}`).join('\n\n---\n\n');
+        outEl.innerHTML = `<pre class="boxy-card p-4 text-[11px] font-mono overflow-auto max-h-80" style="background:var(--card-bg)">${esc(outTxt)}</pre>`;
+        setLastResult(new Blob([outTxt], { type: 'text/plain' }), `${files[0].name}_${id}.txt`, outEl.appendChild(document.createElement('div')));
+      }
+    });
+  }
+
+  window.KitFilesEngine = { mount: mountFilesTool };
+})();

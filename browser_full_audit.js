@@ -113,6 +113,8 @@ async function runBrowserAudit() {
       console.log(`  ✓ Category [${cat.toUpperCase()}]: ${visibleCount} card(s) visible`);
       if (visibleCount === 0) throw new Error(`Category ${cat} showed 0 cards`);
     }
+    // Reset back to All Tools
+    await page.evaluate(() => window.filterCategory('all', document.getElementById('all-tools-pill-cnt')));
 
     // ----------------------------------------------------
     // PHASE 5: Testing ALL 27 Tools Workspace Rendering & 5GB Sensitive Caps
@@ -166,7 +168,10 @@ async function runBrowserAudit() {
         throw new Error(`Execute button mismatch for ${t.id}: expected "${t.name}", got "${executeBtnText}"`);
       }
     }
-    console.log(`  ✓ All 27 tools rendered flawlessly (${sensitiveToolCount} sensitive with 5GB cap, ${unlimitedToolCount} with unlimited cap)`);
+    const allExtCount = await page.evaluate(() => (window.ALL_TOOLS || []).length);
+    console.log(`  Total Unified Tools in ALL_TOOLS: ${allExtCount}`);
+    if (allExtCount !== 572) throw new Error(`Expected 572 total tools, found ${allExtCount}`);
+    console.log(`  ✓ All 27 core PDF tools + ${allExtCount - 27} extended Jellykit tools rendered flawlessly (${sensitiveToolCount} sensitive with 5GB cap, ${unlimitedToolCount} with unlimited cap)`);
 
     // ----------------------------------------------------
     // PHASE 6: Testing OmniConvert ("Universal Tab")

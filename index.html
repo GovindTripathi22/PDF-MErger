@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html class="dark" lang="en" data-theme="nothing-colorful">
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" name="viewport"/>
-  <title>PDFZen — Boxy Gen Z Multi-Color PDF Suite</title>
+  <title>PDFZen × JellyKit — 572+ Free Browser Tools (Nothing &amp; Colorful Edition)</title>
   
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/themes.css"/>
 
   <!-- External CDNs for PDF Processing & Interactions -->
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
@@ -539,29 +540,23 @@
       <span>•</span>
       <span>🔒 ZERO SERVER UPLOADS</span>
       <span>•</span>
-      <span>🚀 27 POWER TOOLS</span>
+      <span class="font-dotmatrix">🚀 572+ FREE TOOLS</span>
       <span>•</span>
-      <span>✨ CLIENT-SIDE WASM ACCELERATION</span>
+      <span>✨ NOTHING OS + BOXY COLORFUL</span>
       <span>•</span>
       <span>💸 100% FREE FOREVER</span>
       <span>•</span>
       <span>🛡️ MILITARY-GRADE PRIVACY</span>
       <span>•</span>
-      <span>📦 BOXY MULTI-COLOR GEN Z SUITE</span>
+      <span>📦 ALL-IN-ONE LOCAL SUITE</span>
       <span>•</span>
       <span>⚡ 100% IN-BROWSER</span>
       <span>•</span>
       <span>🔒 ZERO SERVER UPLOADS</span>
       <span>•</span>
-      <span>🚀 27 POWER TOOLS</span>
+      <span class="font-dotmatrix">🚀 572+ FREE TOOLS</span>
       <span>•</span>
-      <span>✨ CLIENT-SIDE WASM ACCELERATION</span>
-      <span>•</span>
-      <span>💸 100% FREE FOREVER</span>
-      <span>•</span>
-      <span>🛡️ MILITARY-GRADE PRIVACY</span>
-      <span>•</span>
-      <span>📦 BOXY MULTI-COLOR GEN Z SUITE</span>
+      <span>✨ NOTHING OS + BOXY COLORFUL</span>
     </div>
   </div>
 
@@ -583,18 +578,23 @@
       </a>
 
       <!-- Navigation Links -->
-      <nav class="hidden md:flex items-center gap-5 font-bold text-sm" aria-label="Main Navigation">
+      <nav class="hidden md:flex items-center gap-4 font-bold text-sm" aria-label="Main Navigation">
         <a href="#universal" onclick="router.navigate('universal'); return false;" class="px-4 py-2 rounded-xl bg-brand-pink text-white hover:bg-brand-yellow hover:text-black font-extrabold border-2 border-black boxy-shadow transition-all flex items-center gap-1.5">
           <span class="material-symbols-outlined text-base font-black">transform</span>
           <span>Universal Tab ⚡</span>
         </a>
-        <a href="#tools" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-4 py-2 rounded-xl hover:bg-brand-lime hover:text-black transition-all">Tools (27)</a>
-        <a href="#features" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-4 py-2 rounded-xl hover:bg-brand-cyan hover:text-black transition-all">Why Client-Side?</a>
-        <a href="#faq" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('faq')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-4 py-2 rounded-xl hover:bg-brand-yellow hover:text-black transition-all">FAQ</a>
+        <a href="#tools" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" id="nav-tools-count" class="px-3.5 py-2 rounded-xl hover:bg-brand-lime hover:text-black transition-all font-dotmatrix">Tools (572)</a>
+        <a href="#features" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-3.5 py-2 rounded-xl hover:bg-brand-cyan hover:text-black transition-all">Privacy</a>
       </nav>
 
       <!-- Action cluster (Theme toggle & Quick Actions) -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
+        <!-- Theme Cycle Pill (Nothing OS / Colorful) -->
+        <button id="theme-cycle-btn" onclick="cycleTheme()" title="Switch between Nothing OS &amp; Original Colorful Themes" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card-bg border-2 border-black text-xs font-black hover:border-brand-yellow transition-colors" style="background-color: var(--card-bg)">
+          <span class="nothing-dot-led"></span>
+          <span id="active-theme-label" class="font-dotmatrix">Fusion</span>
+        </button>
+
         <!-- Quick Search Button -->
         <button id="quick-search-btn" onclick="openSearchModal()" aria-label="Search tools" class="w-11 h-11 rounded-xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center text-xl hover:bg-brand-yellow hover:text-black transition-colors" style="background-color: var(--card-bg)">
           <span class="material-symbols-outlined font-black">search</span>
@@ -641,8 +641,38 @@
     </div>
   </div>
 
-  <!-- MAIN APP CONTAINER -->
-  <main id="main-content" class="relative z-10 min-h-[calc(100vh-220px)]">
+  <!-- UNIFIED APP SHELL: COLLAPSIBLE NOTHING SIDEBAR + MAIN WORKSPACE -->
+  <div class="flex items-start relative z-10">
+    <!-- Persistent Collapsible Left Rail (Desktop lg+) -->
+    <aside id="kit-sidebar" class="kit-sidebar hidden lg:flex flex-col w-64 sticky top-20 h-[calc(100vh-5rem)] p-3 shrink-0 overflow-y-auto">
+      <div class="flex items-center justify-between px-2 pb-3 mb-2 border-b border-black/25">
+        <span class="sidebar-section-title text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 font-dotmatrix">
+          <span class="nothing-dot-led"></span> KIT EXPLORER
+        </span>
+        <button type="button" onclick="toggleKitSidebar()" title="Collapse sidebar" class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center">
+          <span class="material-symbols-outlined text-base">dock_to_right</span>
+        </button>
+      </div>
+      <div class="space-y-1 mb-3">
+        <button type="button" onclick="router.navigate('home')" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black hover:bg-white/10 text-left">
+          <span class="material-symbols-outlined text-base">dashboard</span>
+          <span class="sidebar-label">Dashboard</span>
+        </button>
+        <button type="button" onclick="router.navigate('universal')" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black bg-brand-pink/20 text-brand-pink hover:bg-brand-pink hover:text-white text-left">
+          <span class="material-symbols-outlined text-base">all_inclusive</span>
+          <span class="sidebar-label">OmniConvert Any➔Any</span>
+        </button>
+        <button type="button" onclick="window.filterAndScrollCategory('favorites')" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black hover:bg-white/10 text-left">
+          <span class="material-symbols-outlined text-base text-brand-yellow">star</span>
+          <span class="sidebar-label">Favorites</span>
+        </button>
+      </div>
+      <div class="sidebar-section-title text-[10px] font-mono uppercase opacity-60 px-2 pb-1">12 Categories</div>
+      <div id="kit-sidebar-cats" class="space-y-0.5 flex-1"></div>
+    </aside>
+
+    <!-- MAIN APP CONTAINER -->
+    <main id="main-content" class="flex-1 min-w-0 relative z-10 min-h-[calc(100vh-220px)]">
 
     <!-- VIEW: HOMEPAGE -->
     <div id="view-home" class="view-panel view-enter">
@@ -662,29 +692,40 @@
           </span>
         </div>
 
+        <!-- Theme Mode Picker (Nothing OS × Original Colorful) -->
+        <div class="flex items-center justify-center gap-2 flex-wrap mb-6">
+          <span class="text-[10px] font-mono uppercase tracking-wider opacity-75 mr-1 flex items-center gap-1.5">
+            <span class="nothing-dot-led"></span> THEME:
+          </span>
+          <div id="theme-switcher-pills" class="flex items-center justify-center gap-2 flex-wrap"></div>
+        </div>
+
         <!-- Big Punchy Boxy Headline -->
-        <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 max-w-5xl mx-auto leading-none uppercase">
-          <span class="inline-block px-3 py-1 bg-brand-lime text-black border-4 border-black boxy-shadow -rotate-1 mb-2">EVERY PDF TOOL</span><br/>
-          <span class="inline-block px-3 py-1 bg-brand-pink text-white border-4 border-black boxy-shadow rotate-1 mt-1">YOU ACTUALLY NEED.</span>
+        <h1 class="hero-title text-4xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 max-w-5xl mx-auto leading-none uppercase">
+          <span class="inline-block px-3 py-1 bg-brand-lime text-black border-4 border-black boxy-shadow -rotate-1 mb-2 font-dotmatrix">572+ LOCAL TOOLS</span><br/>
+          <span class="inline-block px-3 py-1 bg-brand-pink text-white border-4 border-black boxy-shadow rotate-1 mt-1">PDF, IMAGE, DEV &amp; MORE.</span>
         </h1>
 
         <!-- Subtitle -->
-        <p class="text-base sm:text-xl text-neutral-300 max-w-2xl mx-auto mb-10 font-bold leading-relaxed">
-          Zero uploads to third-party servers. Your bank records, contracts, and IDs stay locked in your browser RAM. 
-          Hardware-accelerated, playful, and multi-color.
+        <p class="text-base sm:text-xl text-neutral-300 max-w-2xl mx-auto mb-8 font-bold leading-relaxed">
+          Every PDF, Image, Data, Dev, Text, Design, Business, Security, and Audio/Video utility running 100% locally in browser RAM.
+          Nothing OS dot-matrix precision meets vibrant multi-color craft.
         </p>
 
         <!-- Big Dual CTA Buttons -->
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
-          <a href="#tools" class="btn-boxy w-full sm:w-auto px-8 py-4 bg-brand-yellow text-black text-base sm:text-lg font-black flex items-center justify-center gap-3">
-            <span>BROWSE ALL 27 TOOLS</span>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+          <a href="#tools" class="btn-boxy btn-primary-nothing w-full sm:w-auto px-8 py-4 bg-brand-yellow text-black text-base sm:text-lg font-black flex items-center justify-center gap-3">
+            <span id="hero-browse-count" class="font-dotmatrix">BROWSE ALL 572 TOOLS</span>
             <span class="material-symbols-outlined font-black">arrow_downward</span>
           </a>
-          <button onclick="router.navigate('merge')" class="btn-boxy w-full sm:w-auto px-8 py-4 bg-brand-cyan text-black text-base sm:text-lg font-black flex items-center justify-center gap-2">
-            <span class="material-symbols-outlined font-black">call_merge</span>
-            <span>QUICK MERGE</span>
+          <button onclick="openSearchModal()" class="btn-boxy w-full sm:w-auto px-8 py-4 bg-brand-cyan text-black text-base sm:text-lg font-black flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined font-black">search</span>
+            <span>QUICK SEARCH (CTRL+K)</span>
           </button>
         </div>
+
+        <!-- Favorites & Recent Workspace Strip -->
+        <div id="kit-recent-strip" class="hidden max-w-4xl mx-auto mb-6 text-left"></div>
 
         <!-- Trust Badges Row -->
         <div class="inline-grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto w-full">
@@ -726,26 +767,39 @@
       </section>
 
       <!-- TOOLS CATEGORY FILTER BAR -->
-      <section class="max-w-7xl mx-auto px-6 mb-10">
-        <div class="flex items-center justify-between flex-wrap gap-4 pb-6 border-b-4 border-black">
+      <section class="max-w-7xl mx-auto px-6 mb-8 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-4 pb-4 border-b-4 border-black">
           <div>
-            <span class="sticker-badge px-2.5 py-1 rounded bg-brand-orange text-black text-xs font-black">POWER SUITE</span>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight uppercase mt-2">Pick Your Weapon</h2>
+            <span class="sticker-badge px-2.5 py-1 rounded bg-brand-orange text-black text-xs font-black font-dotmatrix">572+ TOOLS SUITE</span>
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight uppercase mt-2">Pick Your Tool</h2>
           </div>
 
-          <!-- Chunky Boxy Filter Pills with Mobile Momentum Scroll -->
-          <div class="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none max-w-full scroll-touch px-1" role="tablist" aria-label="Tool Categories">
-            <button onclick="router.navigate('universal')" class="cat-pill btn-boxy px-4 py-2 bg-brand-pink text-white text-xs font-black flex items-center gap-1.5 hover:bg-brand-yellow hover:text-black transition-colors whitespace-nowrap shrink-0" role="tab">
-              <span class="material-symbols-outlined text-sm font-black">transform</span>
-              <span>Universal (Any ➔ Any)</span>
-            </button>
-            <button onclick="filterCategory('all', this)" class="cat-pill btn-boxy px-4 py-2 bg-brand-yellow text-black text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="true">All Tools (27)</button>
-            <button onclick="filterCategory('organize', this)" class="cat-pill btn-boxy px-4 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-lime text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Organize</button>
-            <button onclick="filterCategory('optimize', this)" class="cat-pill btn-boxy px-4 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-pink text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Optimize</button>
-            <button onclick="filterCategory('convert', this)" class="cat-pill btn-boxy px-4 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-cyan text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Convert</button>
-            <button onclick="filterCategory('edit', this)" class="cat-pill btn-boxy px-4 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-purple text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Edit & Sign</button>
-            <button onclick="filterCategory('secure', this)" class="cat-pill btn-boxy px-4 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-orange text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Security</button>
+          <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div class="relative flex-1 md:w-72">
+              <span class="material-symbols-outlined text-base absolute left-3 top-1/2 -translate-y-1/2 opacity-60">search</span>
+              <input id="grid-search-input" type="text" oninput="filterGridByQuery()" placeholder="Filter 572+ tools instantly..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl border-2 border-black bg-card-bg text-xs font-bold outline-none" style="background-color: var(--card-bg); color: var(--fg);"/>
+            </div>
+            <span id="grid-shown-count" class="text-xs font-mono font-bold opacity-80">Showing 572 tools</span>
           </div>
+        </div>
+
+        <!-- Extended 12-Category Strip (Nothing + Colorful Pills) -->
+        <div id="extended-cat-pills" class="flex items-center gap-2 overflow-x-auto pb-2 scroll-touch px-1"></div>
+
+        <!-- Legacy Core PDF Quick Sub-Filters -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 scroll-touch px-1" role="tablist" aria-label="Tool Categories">
+          <span class="text-[10px] font-mono uppercase opacity-65 shrink-0 mr-1">PDF Quick Filter:</span>
+          <button onclick="router.navigate('universal')" class="cat-pill btn-boxy px-3.5 py-1.5 bg-brand-pink text-white text-xs font-black flex items-center gap-1.5 hover:bg-brand-yellow hover:text-black transition-colors whitespace-nowrap shrink-0" role="tab">
+            <span class="material-symbols-outlined text-sm font-black">transform</span>
+            <span>Universal (Any ➔ Any)</span>
+          </button>
+          <button onclick="filterCategory('all', this)" id="all-tools-pill-cnt" class="cat-pill btn-boxy px-3.5 py-1.5 bg-brand-yellow text-black text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="true">All Tools (572)</button>
+          <button onclick="filterCategory('organize', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-lime text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Organize</button>
+          <button onclick="filterCategory('optimize', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-pink text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Optimize</button>
+          <button onclick="filterCategory('convert', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-cyan text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Convert</button>
+          <button onclick="filterCategory('edit', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-purple text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Edit & Sign</button>
+          <button onclick="filterCategory('secure', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-orange text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Security</button>
         </div>
       </section>
 
@@ -1841,7 +1895,46 @@
 
       </div>
     </div>
+
+    <!-- VIEW: EXTENDED JELLYKIT × PDFZEN WORKSPACE (545+ Tools) -->
+    <div id="view-kit-tool" class="view-panel hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <button onclick="router.navigate('home')" class="btn-boxy px-5 py-2.5 bg-card-bg text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
+          <span class="material-symbols-outlined text-base group-hover:-translate-x-1 transition-transform font-black">arrow_back</span>
+          <span>ALL 572+ TOOLS</span>
+        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-3 py-1 rounded-full border border-black/40 bg-black/30 text-[11px] font-mono font-bold flex items-center gap-1.5">
+            <span class="nothing-dot-led"></span> Local · Nothing Uploaded
+          </span>
+          <button type="button" id="kit-tool-fav-btn" class="btn-boxy px-3.5 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1" style="background-color: var(--card-bg);">
+            <span class="material-symbols-outlined text-base">star_outline</span><span>Favorite</span>
+          </button>
+          <span id="kit-tool-badge" class="sticker-badge px-3 py-1.5 rounded-lg bg-brand-yellow text-black text-xs font-black">TOOL</span>
+        </div>
+      </div>
+
+      <div class="boxy-card nothing-corner-dots p-6 mb-6 flex flex-col sm:flex-row items-center gap-5" style="background-color: var(--card-bg);">
+        <div class="w-16 h-16 rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center shrink-0">
+          <span id="kit-tool-icon" class="material-symbols-outlined text-4xl font-black">bolt</span>
+        </div>
+        <div class="text-center sm:text-left min-w-0 flex-1">
+          <h1 id="kit-tool-title" class="text-2xl sm:text-3xl font-black uppercase font-dotmatrix truncate">Tool Title</h1>
+          <p id="kit-tool-desc" class="text-neutral-300 text-xs sm:text-sm mt-1 font-bold">Description</p>
+        </div>
+      </div>
+
+      <div id="kit-tool-stage" class="space-y-6"></div>
+
+      <div class="mt-10 pt-6 border-t border-black/30">
+        <div class="text-xs font-black uppercase font-dotmatrix mb-3 flex items-center gap-2">
+          <span class="nothing-dot-led"></span> Related Tools in Category
+        </div>
+        <div id="kit-related-tools" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
   </main>
+  </div>
 
   <!-- FOOTER -->
   <footer class="border-t-4 border-black bg-card-bg py-12 text-sm" style="background-color: var(--card-bg)">
@@ -1850,12 +1943,12 @@
         <div class="w-10 h-10 rounded-xl bg-brand-pink border-2 border-black boxy-shadow flex items-center justify-center text-white">
           <span class="material-symbols-outlined text-xl font-black">picture_as_pdf</span>
         </div>
-        <span class="font-black text-xl uppercase">PDFZen</span>
-        <span class="sticker-badge px-2 py-0.5 rounded bg-brand-lime text-black text-[10px]">BOXY EDITION</span>
+        <span class="font-black text-xl uppercase font-dotmatrix">PDFZen</span>
+        <span class="sticker-badge px-2 py-0.5 rounded bg-brand-lime text-black text-[10px]">NOTHING + BOXY v3</span>
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-bold text-neutral-400">
-        <a href="#tools" onclick="router.navigate('home'); return false;" class="hover:text-brand-yellow transition-colors">All 27 Tools</a>
+        <a href="#tools" onclick="router.navigate('home'); return false;" class="hover:text-brand-yellow transition-colors">All 572 Tools</a>
         <a href="#features" onclick="router.navigate('home'); return false;" class="hover:text-brand-pink transition-colors">Client-Side Architecture</a>
         <a href="#" onclick="showPrivacyModal(); return false;" class="hover:text-brand-cyan transition-colors">Zero-Log Guarantee</a>
         <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener" class="hover:text-brand-lime transition-colors">pdf-lib &amp; PDF.js Powered</a>
@@ -9127,5 +9220,27 @@ ${rowsXml}  </sheetData>
       return await doc.save();
     }
   </script>
+
+  <!-- Modular Theme, Codec, Registry & 545+ Extended Engine Scripts -->
+  <script src="js/utils/theme-engine.js"></script>
+  <script src="js/utils/crypto-codec.js"></script>
+  <script src="js/utils/media-codecs.js"></script>
+  <script src="js/utils/barcode-qr.js"></script>
+  <script src="js/utils/parsers.js"></script>
+  <script src="js/utils/workspace-ui.js"></script>
+  <script src="js/engines/engine-pdf-pro.js"></script>
+  <script src="js/engines/engine-images.js"></script>
+  <script src="js/engines/engine-dev.js"></script>
+  <script src="js/engines/engine-data.js"></script>
+  <script src="js/engines/engine-text.js"></script>
+  <script src="js/engines/engine-design.js"></script>
+  <script src="js/engines/engine-files.js"></script>
+  <script src="js/engines/engine-utilities.js"></script>
+  <script src="js/engines/engine-business.js"></script>
+  <script src="js/engines/engine-social.js"></script>
+  <script src="js/engines/engine-security.js"></script>
+  <script src="js/engines/engine-media.js"></script>
+  <script src="js/catalog-registry.js"></script>
+  <script src="js/kit-app.js"></script>
 </body>
 </html>
