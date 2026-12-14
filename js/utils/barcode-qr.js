@@ -422,7 +422,8 @@
         bars += `<rect x="${(padX + i * barW).toFixed(2)}" y="14" width="${Math.max(1, barW).toFixed(2)}" height="${height - 42}"/>`;
       }
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${bg}"/><g fill="${fg}">${bars}</g><text x="${width / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${fg}">${label.replace(/&/g, '&amp;')}</text></svg>`;
+    const safeLabel = String(label || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${bg}"/><g fill="${fg}">${bars}</g><text x="${width / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${fg}">${safeLabel}</text></svg>`;
   }
 
   window.KitBarcodeQR = {

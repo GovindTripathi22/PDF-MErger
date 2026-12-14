@@ -1,10 +1,109 @@
 /**
  * Shared Interactive Workspace UI Helpers for Kit Engines
- * Eliminates boilerplate while maintaining Nothing OS + Original Colorful Boxy styling.
+ * Provides rich inline live previews (Image, Audio, Video, PDF, Text, ZIP),
+ * drag-over bounce feedback, and clear error recovery across all 5 themes.
  */
 (function () {
   function esc(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '0 B';
+    const k = 1024;
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.min(Math.floor(Math.log(n) / Math.log(k)), units.length - 1);
+    return `${parseFloat((n / Math.pow(k, i)).toFixed(i === 0 ? 0 : 1))} ${units[i]}`;
+  }
+
+  function revokePreviewUrl(el) {
+    if (el && el._kitPreviewUrl) {
+      const oldUrl = el._kitPreviewUrl;
+      el._kitPreviewUrl = null;
+      el.querySelectorAll?.('img, audio, video').forEach(m => {
+        try { m.pause?.(); m.removeAttribute('src'); } catch (e) {}
+      });
+      setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
+    }
+  }
+
+  function detectPreviewKind(blob, filename) {
+    const type = String(blob?.type || '').toLowerCase();
+    const fname = String(filename || '').toLowerCase();
+    if (/^image\//.test(type) || /\.(png|jpe?g|webp|gif|svg|bmp|ico|avif)$/.test(fname)) return 'image';
+    if (/^audio\//.test(type) || /\.(wav|mp3|ogg|m4a|flac|aac|opus)$/.test(fname)) return 'audio';
+    if (/^video\//.test(type) || /\.(webm|mp4|mov|mkv|ogv)$/.test(fname)) return 'video';
+    if (/pdf/.test(type) || /\.pdf$/.test(fname)) return 'pdf';
+    if (/zip/.test(type) || /\.zip$/.test(fname)) return 'zip';
+    if (/^(text\/|application\/(json|xml|javascript))/.test(type) || /\.(txt|json|csv|tsv|md|html?|xml|css|js|ts|sql|ya?ml|ini|log)$/.test(fname)) return 'text';
+    return 'binary';
+  }
+
+  async function hydratePdfCard(blob, cardEl) {
+    if (!cardEl || !blob) return;
+    const badge = cardEl.querySelector('.kit-pdf-pages-badge');
+    const thumbSlot = cardEl.querySelector('.kit-pdf-thumb-slot');
+    try {
+      const ab = await blob.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      if (window.pdfjsLib) {
+        const pdf = await window.pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+        if (!cardEl.isConnected) return;
+        if (badge) badge.innerText = `${pdf.numPages} Page${pdf.numPages === 1 ? '' : 's'}`;
+        if (thumbSlot) {
+          const page = await pdf.getPage(1);
+          const vp0 = page.getViewport({ scale: 1 });
+          const scale = Math.min(1.2, Math.max(0.25, 96 / Math.max(1, vp0.width)));
+          const vp = page.getViewport({ scale });
+          const c = document.createElement('canvas');
+          c.width = Math.max(40, Math.round(vp.width));
+          c.height = Math.max(50, Math.round(vp.height));
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          if (!cardEl.isConnected) return;
+          c.className = 'w-full h-full object-contain block';
+          thumbSlot.innerHTML = '';
+          thumbSlot.appendChild(c);
+        }
+        return;
+      }
+      if (window.PDFLib) {
+        const doc = await window.PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (badge && cardEl.isConnected) {
+          const cnt = doc.getPageCount();
+          badge.innerText = `${cnt} Page${cnt === 1 ? '' : 's'}`;
+        }
+        return;
+      }
+    } catch (e) {
+      // Encrypted or partial PDF fallback
+    }
+    if (badge && cardEl.isConnected) badge.innerText = 'PDF Ready';
+  }
+
+  async function hydrateZipCard(blob, slotEl) {
+    if (!slotEl || !blob || !window.JSZip) return;
+    try {
+      const zip = await window.JSZip.loadAsync(await blob.arrayBuffer());
+      if (!slotEl.isConnected) return;
+      const entries = Object.keys(zip.files).filter(k => !zip.files[k].dir);
+      const previewList = entries.slice(0, 4).map(esc).join(', ');
+      const more = entries.length > 4 ? ` +${entries.length - 4} more` : '';
+      slotEl.innerText = `${entries.length} archived file${entries.length === 1 ? '' : 's'}${previewList ? `: ${previewList}${more}` : ''}`;
+    } catch (e) {}
+  }
+
+  async function hydrateTextSnippet(blob, slotEl) {
+    if (!slotEl || !blob || blob.size > 256 * 1024) return;
+    try {
+      const txt = await blob.text();
+      if (!slotEl.isConnected || !txt.trim()) return;
+      const trimmed = txt.length > 1000 ? `${txt.slice(0, 1000)}\n... (${txt.length.toLocaleString()} chars total)` : txt;
+      slotEl.innerHTML = `<pre class="p-3 rounded-xl border border-black/30 bg-black/15 font-mono text-[11px] max-h-44 overflow-auto whitespace-pre-wrap break-words text-left" style="color:var(--fg)">${esc(trimmed)}</pre>`;
+    } catch (e) {}
   }
 
   function downloadBlob(blob, filename) {
@@ -27,8 +126,10 @@
     } catch (e) {
       const ta = document.createElement('textarea');
       ta.value = String(text);
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
       document.execCommand('copy');
       ta.remove();
     }
@@ -59,61 +160,208 @@
     return new Promise((resolve) => canvas.toBlob(b => resolve(b), mime, quality));
   }
 
+  function buildPreviewMarkup(blob, filename, objUrl, opts = {}) {
+    const kind = detectPreviewKind(blob, filename);
+    const hasSiblingVisual = !!opts.hasSiblingVisual;
+    const hasSiblingText = !!opts.hasSiblingText;
+
+    if (kind === 'image' && !hasSiblingVisual) {
+      return `
+        <div class="kit-preview-frame p-3 rounded-xl border-2 border-black/25 bg-black/10 flex flex-col items-center justify-center gap-2">
+          <img src="${objUrl}" alt="${esc(filename)} preview" class="kit-preview-media max-h-64 max-w-full rounded-lg border-2 border-black object-contain bg-black/5"/>
+          <span class="text-[10px] font-mono uppercase opacity-75">Live Image Preview • ${formatBytes(blob.size)}</span>
+        </div>`;
+    }
+    if (kind === 'audio') {
+      return `
+        <div class="kit-preview-frame p-3 rounded-xl border-2 border-black/25 bg-black/10 space-y-2">
+          <div class="text-[11px] font-mono font-black uppercase opacity-80 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm text-brand-lime">graphic_eq</span>
+            <span>Live Audio Player (${formatBytes(blob.size)})</span>
+          </div>
+          <audio controls preload="metadata" src="${objUrl}" class="kit-preview-media w-full"></audio>
+        </div>`;
+    }
+    if (kind === 'video') {
+      return `
+        <div class="kit-preview-frame p-3 rounded-xl border-2 border-black/25 bg-black/10 space-y-2">
+          <div class="text-[11px] font-mono font-black uppercase opacity-80 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm text-brand-pink">smart_display</span>
+            <span>Live Video Preview (${formatBytes(blob.size)})</span>
+          </div>
+          <video controls playsinline preload="metadata" src="${objUrl}" class="kit-preview-media w-full max-h-72 rounded-lg border-2 border-black bg-black"></video>
+        </div>`;
+    }
+    if (kind === 'pdf') {
+      return `
+        <div class="kit-preview-pdf-card p-3 rounded-xl border-2 border-black/25 bg-black/10 flex items-center gap-4 flex-wrap">
+          <div class="kit-pdf-thumb-slot w-20 h-28 rounded-lg border-2 border-black bg-white text-black flex flex-col items-center justify-center shrink-0 overflow-hidden shadow">
+            <span class="material-symbols-outlined text-3xl font-black text-red-600">picture_as_pdf</span>
+            <span class="text-[9px] font-mono font-black uppercase">PDF</span>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1.5 text-left">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black uppercase">PDF Output Preview</span>
+              <span class="kit-pdf-pages-badge sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px]">Inspecting...</span>
+            </div>
+            <div class="text-[11px] font-mono opacity-80 break-all">${esc(filename)} • ${formatBytes(blob.size)}</div>
+            <div class="text-[11px] opacity-75">Compiled 100% locally in browser RAM</div>
+          </div>
+        </div>`;
+    }
+    if (kind === 'zip') {
+      return `<div class="kit-preview-zip-slot px-3 py-2 rounded-xl border border-black/25 bg-black/10 text-[11px] font-mono opacity-85">Archive bundle (${formatBytes(blob.size)})</div>`;
+    }
+    if (kind === 'text' && !hasSiblingText) {
+      return `<div class="kit-preview-text-slot"></div>`;
+    }
+    return '';
+  }
+
+  function hydratePreviewElement(blob, kind, rootEl) {
+    if (!rootEl) return;
+    if (kind === 'pdf') {
+      const pdfCard = rootEl.querySelector('.kit-preview-pdf-card');
+      if (pdfCard) hydratePdfCard(blob, pdfCard);
+    } else if (kind === 'zip') {
+      const zipSlot = rootEl.querySelector('.kit-preview-zip-slot');
+      if (zipSlot) hydrateZipCard(blob, zipSlot);
+    } else if (kind === 'text') {
+      const textSlot = rootEl.querySelector('.kit-preview-text-slot');
+      if (textSlot) hydrateTextSnippet(blob, textSlot);
+    }
+  }
+
   function setLastResult(blob, filename, previewEl) {
     window.kitLastBlob = blob;
     window.kitLastFilename = filename;
     window.processedBlob = blob;
     window.processedFilename = filename;
-    if (previewEl) {
-      previewEl.innerHTML = `
-        <div class="boxy-card p-4 flex flex-wrap items-center justify-between gap-3 mt-4" style="background:var(--card-bg-alt)">
-          <div class="flex items-center gap-3">
-            <span class="w-9 h-9 rounded-xl bg-brand-lime text-black border-2 border-black flex items-center justify-center">
-              <span class="material-symbols-outlined font-black">check_circle</span>
-            </span>
-            <div>
-              <div class="text-xs font-black uppercase font-dotmatrix">${esc(filename)}</div>
-              <div class="text-[11px] font-mono opacity-75">${blob.size.toLocaleString()} bytes • Processed in local RAM</div>
+
+    if (!previewEl || !blob) return;
+
+    revokePreviewUrl(previewEl);
+    const objUrl = URL.createObjectURL(blob);
+    previewEl._kitPreviewUrl = objUrl;
+
+    const kind = detectPreviewKind(blob, filename);
+    const hasSiblingVisual = Boolean(
+      previewEl.parentElement &&
+      previewEl.parentElement !== previewEl &&
+      previewEl.parentElement.querySelector('canvas, img, audio, video')
+    );
+    const hasSiblingText = Boolean(
+      previewEl.parentElement &&
+      previewEl.parentElement !== previewEl &&
+      previewEl.parentElement.querySelector('pre, textarea')
+    );
+
+    const leadBadge = (kind === 'image' && hasSiblingVisual)
+      ? `<img src="${objUrl}" alt="${esc(filename)} thumbnail" class="w-12 h-12 rounded-xl border-2 border-black object-cover shrink-0 bg-black/10"/>`
+      : `<span class="w-10 h-10 rounded-xl bg-brand-lime text-black border-2 border-black flex items-center justify-center shrink-0">
+           <span class="material-symbols-outlined font-black">${kind === 'audio' ? 'audiotrack' : kind === 'video' ? 'movie' : kind === 'pdf' ? 'picture_as_pdf' : kind === 'image' ? 'image' : 'check_circle'}</span>
+         </span>`;
+
+    const extraBtn = kind === 'text'
+      ? `<button type="button" id="kit-result-copy-btn" class="btn-boxy px-4 py-2 bg-brand-cyan text-black text-xs font-black flex items-center gap-1.5">
+           <span class="material-symbols-outlined text-sm font-black">content_copy</span>
+           <span>COPY</span>
+         </button>`
+      : (kind === 'pdf' || kind === 'image')
+      ? `<a href="${objUrl}" target="_blank" rel="noopener" class="btn-boxy px-4 py-2 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)">
+           <span class="material-symbols-outlined text-sm font-black">open_in_new</span>
+           <span>OPEN</span>
+         </a>`
+      : '';
+
+    const previewBody = buildPreviewMarkup(blob, filename, objUrl, { hasSiblingVisual, hasSiblingText });
+
+    previewEl.innerHTML = `
+      <div class="kit-result-card boxy-card p-4 mt-4 space-y-3" style="background:var(--card-bg-alt);color:var(--fg)">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            ${leadBadge}
+            <div class="min-w-0">
+              <div class="text-xs font-black uppercase font-dotmatrix break-all">${esc(filename)}</div>
+              <div class="text-[11px] font-mono opacity-80">${formatBytes(blob.size)} (${blob.size.toLocaleString()} bytes) • Processed in local RAM</div>
             </div>
           </div>
-          <button type="button" id="kit-result-download-btn" class="btn-boxy btn-primary-nothing px-5 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm font-black">download</span>
-            <span>DOWNLOAD</span>
-          </button>
-        </div>`;
-      const btn = previewEl.querySelector('#kit-result-download-btn');
-      if (btn) btn.onclick = () => downloadBlob(blob, filename);
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            ${extraBtn}
+            <button type="button" id="kit-result-download-btn" class="btn-boxy btn-primary-nothing px-5 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm font-black">download</span>
+              <span>DOWNLOAD</span>
+            </button>
+          </div>
+        </div>
+        ${previewBody}
+      </div>`;
+
+    const dlBtn = previewEl.querySelector('#kit-result-download-btn');
+    if (dlBtn) dlBtn.onclick = () => downloadBlob(blob, filename);
+
+    const copyBtn = previewEl.querySelector('#kit-result-copy-btn');
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        try {
+          const text = await blob.text();
+          await copyText(text);
+        } catch (e) {
+          if (typeof window.showToast === 'function') window.showToast('Unable to copy binary output', 'error');
+        }
+      };
     }
+
+    hydratePreviewElement(blob, kind, previewEl);
   }
 
   /**
    * Builds a clean File Drop + Run workspace shell for file-based tools.
    */
+  function hasMeaningfulControls(html) {
+    if (!html || !String(html).trim()) return false;
+    const probe = document.createElement('div');
+    probe.innerHTML = String(html);
+    return Boolean(
+      probe.querySelector('input, select, textarea, button, canvas, svg, label, img') ||
+      probe.textContent.trim().length > 0
+    );
+  }
+
   function mountFileTool(container, opts) {
     const {
       accept = '*/*', multiple = false, buttonLabel = 'Run Tool',
       controlsHtml = '', defaultHint = 'Drag & drop or choose file(s) — zero server uploads.',
       onFilesReady
     } = opts;
+    const showControls = hasMeaningfulControls(controlsHtml);
+    const curToolId = window.currentTool?.id || '';
+    const isPureViewer = ['pdf-viewer', 'pdf-presentation', 'image-viewer'].includes(curToolId);
 
     container.innerHTML = `
       <div class="space-y-5">
-        <div class="drop-zone-boxy p-6 sm:p-8 text-center cursor-pointer flex flex-col items-center justify-center bg-black/10" id="kit-drop-zone">
+        <div class="drop-zone-boxy p-6 sm:p-8 text-center cursor-pointer flex flex-col items-center justify-center bg-black/10 relative" id="kit-drop-zone">
           <input type="file" id="kit-file-input" class="hidden" accept="${esc(accept)}" ${multiple ? 'multiple' : ''}/>
-          <span class="material-symbols-outlined text-4xl text-brand-yellow mb-2 font-black">upload_file</span>
-          <div class="text-base sm:text-lg font-black uppercase">${esc(defaultHint)}</div>
-          <div id="kit-file-chosen" class="text-xs font-mono text-brand-lime mt-1.5 font-bold"></div>
-          <button type="button" id="kit-choose-btn" class="btn-boxy mt-4 px-6 py-2.5 bg-brand-lime text-black text-xs font-black flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-base font-black">folder_open</span>
-            <span>Choose File${multiple ? 's' : ''}</span>
-          </button>
+          <span id="kit-dz-icon" class="material-symbols-outlined text-4xl text-brand-yellow mb-2 font-black transition-transform">upload_file</span>
+          <div id="kit-dz-hint" class="text-base sm:text-lg font-black uppercase">${esc(defaultHint)}</div>
+          <div id="kit-file-chosen" class="text-xs font-mono text-brand-lime mt-2 font-bold flex flex-wrap items-center justify-center gap-2"></div>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+            <button type="button" id="kit-choose-btn" class="btn-boxy px-6 py-2.5 bg-brand-lime text-black text-xs font-black flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-base font-black">folder_open</span>
+              <span>Choose File${multiple ? 's' : ''}</span>
+            </button>
+            <button type="button" id="kit-clear-files-btn" class="hidden btn-boxy px-4 py-2.5 bg-card-bg text-xs font-black items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
+              <span class="material-symbols-outlined text-sm font-black">close</span>
+              <span>Clear</span>
+            </button>
+          </div>
         </div>
-        ${controlsHtml ? `<div id="kit-tool-controls" class="boxy-card p-5 space-y-4" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
+        ${showControls ? `<div id="kit-tool-controls" class="boxy-card p-5 space-y-4" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
         <div class="flex flex-wrap items-center justify-between gap-3">
           <span class="text-xs font-mono opacity-75 flex items-center gap-2">
-            <span class="nothing-dot-led"></span> Local RAM Engine Ready
+            <span class="nothing-dot-led"></span> ${isPureViewer ? 'Instant Viewer · Auto-opens on file drop' : 'Local RAM Engine Ready'}
           </span>
-          <button type="button" id="kit-run-btn" class="btn-boxy btn-primary-nothing px-7 py-3 bg-brand-yellow text-black text-sm font-black flex items-center gap-2">
+          <button type="button" id="kit-run-btn" class="${isPureViewer ? 'hidden ' : ''}btn-boxy btn-primary-nothing px-7 py-3 bg-brand-yellow text-black text-sm font-black flex items-center gap-2">
             <span class="material-symbols-outlined text-lg font-black">bolt</span>
             <span>${esc(buttonLabel)}</span>
           </button>
@@ -123,47 +371,129 @@
 
     const input = container.querySelector('#kit-file-input');
     const dz = container.querySelector('#kit-drop-zone');
+    const dzIcon = container.querySelector('#kit-dz-icon');
+    const dzHint = container.querySelector('#kit-dz-hint');
     const chosen = container.querySelector('#kit-file-chosen');
     const chooseBtn = container.querySelector('#kit-choose-btn');
+    const clearBtn = container.querySelector('#kit-clear-files-btn');
     const runBtn = container.querySelector('#kit-run-btn');
     const outputArea = container.querySelector('#kit-output-area');
 
     window.kitActiveFiles = [];
     const setFiles = (fileList) => {
       window.kitActiveFiles = Array.from(fileList || []);
-      chosen.innerText = window.kitActiveFiles.length
-        ? window.kitActiveFiles.map(f => `${f.name} (${f.size.toLocaleString()} B)`).join(' • ')
-        : '';
+      if (window.kitActiveFiles.length) {
+        chosen.innerText = window.kitActiveFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(' • ');
+        clearBtn.classList.remove('hidden');
+        clearBtn.classList.add('inline-flex');
+      } else {
+        chosen.innerText = '';
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('inline-flex');
+      }
+    };
+
+    const setDragActive = (active) => {
+      dz.classList.toggle('dragover', active);
+      dz.classList.toggle('kit-dz-bounce', active);
+      if (dzIcon) dzIcon.style.transform = active ? 'scale(1.18) translateY(-4px)' : '';
+      if (dzHint) dzHint.innerText = active ? 'Release to load into local RAM!' : defaultHint;
     };
 
     chooseBtn.onclick = (e) => { e.stopPropagation(); input.click(); };
-    dz.onclick = (e) => { if (e.target.id !== 'kit-choose-btn') input.click(); };
-    input.onchange = () => {
-      setFiles(input.files);
+    clearBtn.onclick = (e) => {
+      e.stopPropagation();
+      input.value = '';
+      setFiles([]);
+      revokePreviewUrl(outputArea);
+      outputArea.innerHTML = '';
+      window.kitLastBlob = window.processedBlob = null;
+    };
+    dz.onclick = (e) => {
+      if (!e.target.closest('#kit-choose-btn') && !e.target.closest('#kit-clear-files-btn')) input.click();
+    };
+    const triggerFileChange = async () => {
       if (typeof opts.onFileChange === 'function' && window.kitActiveFiles.length) {
-        opts.onFileChange(window.kitActiveFiles, outputArea, container);
+        try {
+          await opts.onFileChange(window.kitActiveFiles, outputArea, container);
+        } catch (err) {
+          renderFileError(err);
+        }
       }
     };
-    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
-    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
-    dz.addEventListener('drop', e => {
-      setFiles(e.dataTransfer.files);
-      if (typeof opts.onFileChange === 'function' && window.kitActiveFiles.length) {
-        opts.onFileChange(window.kitActiveFiles, outputArea, container);
-      }
+    input.onchange = () => {
+      setFiles(input.files);
+      triggerFileChange();
+    };
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragActive(true);
+    }));
+    dz.addEventListener('dragleave', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!dz.contains(e.relatedTarget)) setDragActive(false);
     });
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragActive(false);
+      setFiles(e.dataTransfer.files);
+      triggerFileChange();
+    });
+
+    function renderFileError(err) {
+      outputArea.innerHTML = `
+        <div class="kit-error-card boxy-card p-4 rounded-xl bg-red-500/15 border-2 border-red-500 space-y-3 text-left">
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-red-500 font-black shrink-0">error</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black uppercase text-red-400">Processing Failed</div>
+              <div class="text-xs font-mono font-bold text-red-400 break-words mt-0.5">${esc(err?.message || 'Unexpected processing error')}</div>
+              <p class="text-[11px] opacity-80 mt-1">Verify your file format/parameters and retry, or choose a different file.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="kit-err-retry" class="btn-boxy px-3.5 py-1.5 bg-brand-yellow text-black text-xs font-black flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm font-black">refresh</span>
+              <span>Retry</span>
+            </button>
+            <button type="button" id="kit-err-reset" class="btn-boxy px-3.5 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
+              <span class="material-symbols-outlined text-sm font-black">folder_open</span>
+              <span>Choose Different File</span>
+            </button>
+          </div>
+        </div>`;
+      const retryBtn = outputArea.querySelector('#kit-err-retry');
+      const resetBtn = outputArea.querySelector('#kit-err-reset');
+      if (retryBtn) retryBtn.onclick = execute;
+      if (resetBtn) resetBtn.onclick = () => {
+        input.value = '';
+        setFiles([]);
+        outputArea.innerHTML = '';
+        input.click();
+      };
+    }
 
     const execute = async () => {
       if (!window.kitActiveFiles.length && !opts.allowNoFiles) {
         if (typeof window.showToast === 'function') window.showToast('Please select a file first.', 'error');
+        setDragActive(true);
+        setTimeout(() => setDragActive(false), 380);
         return;
       }
       try {
         runBtn.disabled = true;
-        outputArea.innerHTML = `<div class="p-4 text-xs font-mono font-bold opacity-80">Processing in local browser RAM...</div>`;
+        revokePreviewUrl(outputArea);
+        outputArea.innerHTML = `
+          <div class="boxy-card p-4 text-xs font-mono font-bold flex items-center gap-3" style="background:var(--card-bg)">
+            <span class="material-symbols-outlined animate-spin text-brand-yellow">sync</span>
+            <span>Processing in local browser RAM...</span>
+          </div>`;
         await onFilesReady(window.kitActiveFiles, outputArea, container);
       } catch (err) {
-        outputArea.innerHTML = `<div class="p-4 rounded-xl bg-red-500/15 border-2 border-red-500 text-red-400 text-xs font-mono font-bold">${esc(err.message)}</div>`;
+        renderFileError(err);
       } finally {
         runBtn.disabled = false;
       }
@@ -174,7 +504,7 @@
   }
 
   /**
-   * Builds a crisp Text / Transform split-pane studio with live execution & Copy/Download.
+   * Builds a crisp Text / Transform split-pane studio with live execution, inline media/PDF previews & Copy/Download.
    */
   function mountTextTransformTool(container, opts) {
     const {
@@ -184,9 +514,11 @@
       outputFilename = 'output.txt', transformFn
     } = opts;
 
+    const showTextControls = hasMeaningfulControls(controlsHtml);
+
     container.innerHTML = `
       <div class="space-y-4">
-        ${controlsHtml ? `<div id="kit-text-controls" class="boxy-card p-4 flex flex-wrap items-center gap-3" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
+        ${showTextControls ? `<div id="kit-text-controls" class="boxy-card p-4 flex flex-wrap items-center gap-3" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)">
             <div class="flex items-center justify-between">
@@ -208,7 +540,7 @@
               </div>
             </div>
             <textarea id="kit-out" rows="10" readonly class="w-full p-3 rounded-xl border-2 border-black bg-black/20 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)"></textarea>
-            <div id="kit-extra-out" class="text-xs font-mono pt-1"></div>
+            <div id="kit-extra-out" class="text-xs font-mono pt-1 space-y-2"></div>
           </div>
         </div>
         <div class="flex justify-end">
@@ -227,6 +559,7 @@
 
     const run = async () => {
       try {
+        revokePreviewUrl(extra);
         const res = await transformFn(inA.value, inB ? inB.value : '', container, extra);
         if (typeof res === 'string') {
           out.value = res;
@@ -235,14 +568,40 @@
           window.kitLastFilename = window.processedFilename = outputFilename;
         } else if (res && typeof res === 'object') {
           out.value = res.text ?? '';
-          if (res.html !== undefined) extra.innerHTML = res.html;
+          const fname = res.filename || outputFilename;
           const blob = res.blob || new Blob([out.value], { type: 'text/plain;charset=utf-8' });
           window.kitLastBlob = window.processedBlob = blob;
-          window.kitLastFilename = window.processedFilename = res.filename || outputFilename;
+          window.kitLastFilename = window.processedFilename = fname;
+
+          if (res.html !== undefined) {
+            extra.innerHTML = res.html;
+          } else {
+            const kind = detectPreviewKind(blob, fname);
+            if (['image', 'audio', 'video', 'pdf'].includes(kind)) {
+              const objUrl = URL.createObjectURL(blob);
+              extra._kitPreviewUrl = objUrl;
+              extra.innerHTML = buildPreviewMarkup(blob, fname, objUrl, { hasSiblingVisual: false, hasSiblingText: true });
+              hydratePreviewElement(blob, kind, extra);
+            } else {
+              extra.innerHTML = '';
+            }
+          }
         }
       } catch (e) {
         out.value = `Error: ${e.message}`;
-        extra.innerHTML = `<span class="text-red-400 font-bold">${esc(e.message)}</span>`;
+        extra.innerHTML = `
+          <div class="kit-error-card p-3 rounded-xl bg-red-500/15 border-2 border-red-500 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-red-400 font-bold break-words">${esc(e.message)}</span>
+            <button type="button" id="kit-text-reset-btn" class="sticker-badge px-2.5 py-1 rounded bg-brand-yellow text-black text-[10px]">Reset Sample</button>
+          </div>`;
+        const resetBtn = extra.querySelector('#kit-text-reset-btn');
+        if (resetBtn) {
+          resetBtn.onclick = () => {
+            inA.value = defaultInput;
+            if (inB) inB.value = defaultSecondary;
+            run();
+          };
+        }
       }
     };
 
@@ -267,7 +626,7 @@
   }
 
   window.KitUI = {
-    esc, downloadBlob, copyText, readFileAsBytes, loadImageFromFile,
+    esc, formatBytes, downloadBlob, copyText, readFileAsBytes, loadImageFromFile,
     canvasToBlob, setLastResult, mountFileTool, mountTextTransformTool
   };
 })();

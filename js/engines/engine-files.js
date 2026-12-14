@@ -1,10 +1,10 @@
 /**
  * File Tools Engine (All 12 Jellykit File Tools)
- * Magic-Byte Type Detector, Hex+ASCII Inspector, ZIP Browser/Extractor/Creator,
- * SHA-256 Duplicate File Finder, Byte-for-Byte Compare, Folder Overview & Batch Rename.
+ * Magic-Byte Type Detector, Hex+ASCII Inspector, Interactive ZIP Browser/Extractor/Creator,
+ * SHA-256 Duplicate File Finder, Byte-for-Byte Compare, Folder Overview & Batch Rename/Images.
  */
 (function () {
-  const { esc, readFileAsBytes, setLastResult, mountFileTool, loadImageFromFile, canvasToBlob } = window.KitUI;
+  const { esc, readFileAsBytes, setLastResult, mountFileTool, loadImageFromFile, canvasToBlob, downloadBlob } = window.KitUI;
   const C = window.KitCrypto;
 
   const MAGIC_SIGS = [
@@ -41,7 +41,7 @@
       const asc = Array.from(row, b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.').join('');
       lines.push(`${i.toString(16).padStart(8, '0')}  ${hex}  |${asc}|`);
     }
-    return lines.join('\n');
+    return lines.join('\n') || '(Empty 0-byte file)';
   }
 
   function mountFilesTool(tool, container) {
@@ -52,7 +52,7 @@
     if (id === 'batch-rename') {
       controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Prefix: <input id="k-br-pre" value="file_" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start Index: <input id="k-br-idx" type="number" value="1" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'batch-images') {
-      controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Max Width: <input id="k-bi-w" type="number" value="800" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Format: <select id="k-bi-f" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/webp">WebP</option><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label></div>`;
+      controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Max Width: <input id="k-bi-w" type="number" min="16" max="8000" value="800" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Format: <select id="k-bi-f" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/webp">WebP</option><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label></div>`;
     }
 
     mountFileTool(container, {
@@ -64,41 +64,62 @@
         if (id === 'zip-create' || id === 'batch-rename') {
           const zip = new JSZip();
           const pre = document.getElementById('k-br-pre')?.value || 'renamed_';
-          let idx = parseInt(document.getElementById('k-br-idx')?.value || '1', 10);
+          let idx = parseInt(document.getElementById('k-br-idx')?.value || '1', 10) || 1;
+          const names = [];
           for (const f of files) {
             const ext = f.name.includes('.') ? '.' + f.name.split('.').pop() : '';
             const outName = id === 'batch-rename' ? `${pre}${idx++}${ext}` : f.name;
+            names.push(`${f.name} → ${outName}`);
             zip.file(outName, await readFileAsBytes(f));
           }
-          setLastResult(await zip.generateAsync({ type: 'blob' }), id === 'batch-rename' ? 'renamed_bundle.zip' : 'archive.zip', outEl);
+          outEl.innerHTML = `<div class="boxy-card p-3 text-xs font-mono" style="background:var(--card-bg)">${names.map(n => `<div>${esc(n)}</div>`).join('')}</div>`;
+          setLastResult(await zip.generateAsync({ type: 'blob' }), id === 'batch-rename' ? 'renamed_bundle.zip' : 'archive.zip', outEl.appendChild(document.createElement('div')));
           return;
         }
         if (id === 'zip-tool' || id === 'zip-browser') {
           const raw = await readFileAsBytes(files[0]);
           const zip = await JSZip.loadAsync(raw);
           const entries = Object.values(zip.files).filter(e => !e.dir);
-          const summary = entries.map(e => `${e.name}`).join('\n');
-          outEl.innerHTML = `<div class="boxy-card p-4 text-xs font-mono space-y-2" style="background:var(--card-bg)"><div class="font-black">Archive Contents (${entries.length} files):</div><pre>${esc(summary)}</pre></div>`;
+          const listHtml = entries.slice(0, 100).map((e, idx) => `
+            <div class="flex items-center justify-between py-1.5 border-b border-black/15 gap-2">
+              <span class="truncate">${esc(e.name)}</span>
+              <button type="button" data-zip-idx="${idx}" class="sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px] shrink-0">Extract</button>
+            </div>`).join('');
+          outEl.innerHTML = `<div class="boxy-card p-4 text-xs font-mono space-y-2 max-h-72 overflow-auto" style="background:var(--card-bg)"><div class="font-black">Archive Contents (${entries.length} files):</div>${listHtml || '<div>Empty archive</div>'}</div>`;
+          outEl.querySelectorAll('[data-zip-idx]').forEach(btn => {
+            btn.onclick = async () => {
+              const entry = entries[parseInt(btn.getAttribute('data-zip-idx'), 10)];
+              if (entry) downloadBlob(await entry.async('blob'), entry.name.split('/').pop() || 'file');
+            };
+          });
           if (entries.length) {
             const firstBlob = await entries[0].async('blob');
-            setLastResult(firstBlob, entries[0].name.split('/').pop(), outEl.appendChild(document.createElement('div')));
+            setLastResult(firstBlob, entries[0].name.split('/').pop() || 'extracted_file', outEl.appendChild(document.createElement('div')));
+          } else {
+            setLastResult(new Blob(['Empty archive'], { type: 'text/plain' }), 'empty_zip.txt', outEl.appendChild(document.createElement('div')));
           }
           return;
         }
         if (id === 'batch-images') {
           const zip = new JSZip();
-          const maxW = parseInt(document.getElementById('k-bi-w')?.value || '800', 10);
+          const maxW = Math.max(16, Math.min(8000, parseInt(document.getElementById('k-bi-w')?.value || '800', 10) || 800));
           const mime = document.getElementById('k-bi-f')?.value || 'image/webp';
           const ext = mime.split('/')[1].replace('jpeg', 'jpg');
+          const previews = [];
           for (const f of files) {
             const img = await loadImageFromFile(f);
-            const sc = Math.min(1, maxW / img.width);
-            const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+            const iw = Math.max(1, img.width || 1), ih = Math.max(1, img.height || 1);
+            const sc = Math.min(1, maxW / iw);
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(iw * sc));
+            c.height = Math.max(1, Math.round(ih * sc));
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             const b = await canvasToBlob(c, mime, 0.85);
             zip.file(`${f.name.replace(/\.[^.]+$/, '')}.${ext}`, new Uint8Array(await b.arrayBuffer()));
+            if (previews.length < 6) previews.push(c.toDataURL('image/png'));
           }
-          setLastResult(await zip.generateAsync({ type: 'blob' }), 'batch_processed_images.zip', outEl);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${previews.map((u, idx) => `<img src="${u}" alt="Batch image ${idx + 1}" class="h-20 rounded border-2 border-black"/>`).join('')}</div>`;
+          setLastResult(await zip.generateAsync({ type: 'blob' }), 'batch_processed_images.zip', outEl.appendChild(document.createElement('div')));
           return;
         }
         if (id === 'duplicate-files' || id === 'file-compare') {
@@ -107,27 +128,51 @@
             const b = await readFileAsBytes(f);
             hashes.push({ name: f.name, size: b.length, sha256: await C.hashData('SHA-256', b) });
           }
-          const same = hashes.length >= 2 && hashes[0].sha256 === hashes[1].sha256;
-          const report = id === 'file-compare'
-            ? `Byte-for-Byte Comparison:\n${hashes.map(h => `${h.name}: ${h.size}B | SHA-256 ${h.sha256}`).join('\n')}\n\nResult: ${same ? 'IDENTICAL BYTES ✓' : 'DIFFERENT FILES ✕'}`
-            : `Scanned ${hashes.length} file(s):\n${hashes.map(h => `${h.name} (${h.size} B) -> ${h.sha256.slice(0, 16)}...`).join('\n')}`;
-          outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(report)}</pre>`;
+          let report = '';
+          if (id === 'file-compare') {
+            const same = hashes.length >= 2 && hashes[0].sha256 === hashes[1].sha256;
+            report = `Byte-for-Byte Comparison:\n${hashes.map(h => `${h.name}: ${h.size.toLocaleString()}B | SHA-256 ${h.sha256}`).join('\n')}\n\nResult: ${hashes.length < 2 ? 'Upload 2+ files to compare' : same ? 'IDENTICAL BYTES ✓' : 'DIFFERENT FILES ✕'}`;
+          } else {
+            const groups = new Map();
+            hashes.forEach(h => {
+              const arr = groups.get(h.sha256) || [];
+              arr.push(h.name);
+              groups.set(h.sha256, arr);
+            });
+            const dupGroups = Array.from(groups.entries()).filter(([, arr]) => arr.length > 1);
+            report = `Scanned ${hashes.length} file(s) • Duplicate Groups: ${dupGroups.length}\n\n` +
+              (dupGroups.length ? dupGroups.map(([sha, arr], idx) => `Group ${idx + 1} (${sha.slice(0, 12)}...): ${arr.join(', ')}\n`).join('') + '\n' : '') +
+              hashes.map(h => `${h.name} (${h.size} B) -> ${h.sha256.slice(0, 16)}...`).join('\n');
+          }
+          outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono overflow-auto" style="background:var(--card-bg)">${esc(report)}</pre>`;
           setLastResult(new Blob([report], { type: 'text/plain' }), `${id}_report.txt`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
         // File Inspector / Type Detector / Hex Viewer / Folder & Size Analyzer
         const rows = [];
+        let totalSize = 0;
         for (const f of files) {
           const b = await readFileAsBytes(f);
+          totalSize += b.length;
           rows.push({
             name: f.name, size: b.length, magic: detectMagic(b, f.name),
-            sha256: await C.hashData('SHA-256', b), hex: formatHexDump(b, 512)
+            sha256: await C.hashData('SHA-256', b), hex: formatHexDump(b, 512),
+            isImg: /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name) || /^image\//.test(f.type)
           });
         }
-        const outTxt = id === 'hex-viewer'
-          ? rows[0].hex
-          : rows.map(r => `File: ${r.name}\nMagic Type: ${r.magic}\nSize: ${r.size.toLocaleString()} bytes\nSHA-256: ${r.sha256}\nHead Hex:\n${r.hex.split('\n').slice(0, 8).join('\n')}`).join('\n\n---\n\n');
+        let outTxt = '';
+        if (id === 'hex-viewer') {
+          outTxt = rows[0].hex;
+        } else if (id === 'file-size-analyzer' || id === 'folder-inspector') {
+          const sorted = [...rows].sort((a, b) => b.size - a.size);
+          outTxt = `Total Files: ${rows.length} | Total Size: ${totalSize.toLocaleString()} bytes\n\n` +
+            sorted.map(r => `${r.name.padEnd(28)} ${String(r.size.toLocaleString() + ' B').padStart(12)}  (${totalSize ? ((r.size / totalSize) * 100).toFixed(1) : '100.0'}%)  ${r.magic}`).join('\n');
+        } else if (id === 'file-type-detector') {
+          outTxt = rows.map(r => `File: ${r.name}\nDetected Signature: ${r.magic}\nSize: ${r.size.toLocaleString()} bytes\nHeader Hex: ${r.hex.split('\n')[0] || ''}`).join('\n\n---\n\n');
+        } else {
+          outTxt = rows.map(r => `File: ${r.name}\nMagic Type: ${r.magic}\nSize: ${r.size.toLocaleString()} bytes\nSHA-256: ${r.sha256}\nHead Hex:\n${r.hex.split('\n').slice(0, 8).join('\n')}`).join('\n\n---\n\n');
+        }
         outEl.innerHTML = `<pre class="boxy-card p-4 text-[11px] font-mono overflow-auto max-h-80" style="background:var(--card-bg)">${esc(outTxt)}</pre>`;
         setLastResult(new Blob([outTxt], { type: 'text/plain' }), `${files[0].name}_${id}.txt`, outEl.appendChild(document.createElement('div')));
       }

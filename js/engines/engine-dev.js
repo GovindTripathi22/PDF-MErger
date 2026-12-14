@@ -1,8 +1,8 @@
 /**
- * Developer Tools Engine (All 91 Jellykit Developer Tools + Bonus Pro Dev Tools)
+ * Developer Tools Engine (All 97 Jellykit Developer Tools + Live Code-to-Image Studio)
  */
 (function () {
-  const { esc, mountTextTransformTool, copyText, setLastResult, canvasToBlob } = window.KitUI;
+  const { esc, mountTextTransformTool, setLastResult, canvasToBlob } = window.KitUI;
   const C = window.KitCrypto;
   const P = window.KitParsers;
 
@@ -27,40 +27,48 @@
   }
 
   function ipToInt(ip) {
-    const p = ip.trim().split('.').map(Number);
-    if (p.length !== 4 || p.some(n => Number.isNaN(n) || n < 0 || n > 255)) throw new Error('Invalid IPv4 address');
+    const p = String(ip || '').trim().split('.').map(Number);
+    if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) throw new Error('Invalid IPv4 address');
     return (((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0);
   }
   function intToIp(n) {
     return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
   }
   function expandIpv6(ip) {
-    let s = ip.trim();
+    let s = String(ip || '').trim();
+    if (!s) throw new Error('Empty IPv6 address');
     if (s.includes('::')) {
-      const [l, r] = s.split('::');
-      const lp = l ? l.split(':') : [], rp = r ? r.split(':') : [];
-      const fill = new Array(8 - lp.length - rp.length).fill('0000');
+      const parts = s.split('::');
+      if (parts.length > 2) throw new Error('Invalid IPv6 (multiple ::)');
+      const lp = parts[0] ? parts[0].split(':') : [], rp = parts[1] ? parts[1].split(':') : [];
+      const fillLen = Math.max(0, 8 - lp.length - rp.length);
+      const fill = new Array(fillLen).fill('0000');
       s = [...lp, ...fill, ...rp].join(':');
     }
-    return s.split(':').map(g => g.padStart(4, '0')).join(':');
+    const groups = s.split(':');
+    if (groups.length !== 8) throw new Error('Invalid IPv6 address');
+    return groups.map(g => g.padStart(4, '0')).join(':');
   }
 
   function nextCronRuns(expr, count = 5) {
-    const parts = expr.trim().split(/\s+/);
+    const parts = String(expr || '').trim().split(/\s+/);
     if (parts.length !== 5) throw new Error('Cron must have 5 fields: min hour dom month dow');
     const [mSpec, hSpec] = parts;
-    const matchField = (spec, val, max) => {
+    const matchField = (spec, val) => {
       if (spec === '*') return true;
       return spec.split(',').some(tok => {
-        if (tok.startsWith('*/')) return val % Math.max(1, parseInt(tok.slice(2), 10)) === 0;
-        if (tok.includes('-')) { const [a, b] = tok.split('-').map(Number); return val >= a && val <= b; }
+        if (tok.startsWith('*/')) return val % Math.max(1, parseInt(tok.slice(2), 10) || 1) === 0;
+        if (tok.includes('-')) {
+          const [a, b] = tok.split('-').map(Number);
+          return Number.isFinite(a) && Number.isFinite(b) && val >= Math.min(a, b) && val <= Math.max(a, b);
+        }
         return parseInt(tok, 10) === val;
       });
     };
     const runs = [];
     const cur = new Date(); cur.setSeconds(0, 0); cur.setMinutes(cur.getMinutes() + 1);
     for (let step = 0; step < 60 * 24 * 14 && runs.length < count; step++) {
-      if (matchField(mSpec, cur.getMinutes(), 59) && matchField(hSpec, cur.getHours(), 23)) {
+      if (matchField(mSpec, cur.getMinutes()) && matchField(hSpec, cur.getHours())) {
         runs.push(cur.toISOString());
       }
       cur.setMinutes(cur.getMinutes() + 1);
@@ -81,10 +89,26 @@
     }));
   }
 
+  function drawSyntaxLine(ctx, line, x, y, palette) {
+    const tokenRe = /(\/\/.*$|#.*$|"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|`(?:\\.|[^`])*`|\b(?:function|return|const|let|var|if|else|for|while|async|await|import|export|from|class|new|true|false|null|undefined|def|print)\b|\b\d+(?:\.\d+)?\b|[{}()\[\].,:;+\-*/=<>!&|]+|\s+|[^\s{}()\[\].,:;+\-*/=<>!&|]+)/g;
+    let cx = x;
+    let m;
+    while ((m = tokenRe.exec(line)) !== null) {
+      const tok = m[0];
+      if (tok.startsWith('//') || tok.startsWith('#')) ctx.fillStyle = palette.comment;
+      else if (/^["'`]/.test(tok)) ctx.fillStyle = palette.string;
+      else if (/^(function|return|const|let|var|if|else|for|while|async|await|import|export|from|class|new|true|false|null|undefined|def|print)$/.test(tok)) ctx.fillStyle = palette.keyword;
+      else if (/^\d/.test(tok)) ctx.fillStyle = palette.number;
+      else ctx.fillStyle = palette.text;
+      ctx.fillText(tok, cx, y);
+      cx += ctx.measureText(tok).width;
+    }
+  }
+
   function mountDevTool(tool, container) {
     const id = tool.id;
 
-    // Sandboxed Code Playgrounds (HTML / CSS / JS)
+    // 1. Sandboxed Code Playgrounds (HTML / CSS / JS)
     if (id === 'html-playground' || id === 'css-playground' || id === 'javascript-playground') {
       const def = id === 'javascript-playground'
         ? "console.log('Running safely in sandbox!');\nconsole.log('2^10 =', 2 ** 10);\nreturn 'Computed OK';"
@@ -114,7 +138,7 @@
             const ret = fn({ log: (...a) => logs.push(a.map(String).join(' ')), warn: (...a) => logs.push('WARN: ' + a.join(' ')) });
             if (ret !== undefined) logs.push('=> ' + JSON.stringify(ret));
           } catch (e) { logs.push('Error: ' + e.message); }
-          const out = logs.join('\n');
+          const out = logs.join('\n') || '(No console output)';
           logEl.innerText = out;
           window.processedBlob = new Blob([out], { type: 'text/plain' });
           window.processedFilename = 'sandbox_console.txt';
@@ -134,7 +158,7 @@
       return;
     }
 
-    // Interactive Keyboard Inspector
+    // 2. Interactive Keyboard Inspector
     if (id === 'keyboard-tester') {
       container.innerHTML = `
         <div class="boxy-card p-6 text-center space-y-4" style="background:var(--card-bg)">
@@ -158,7 +182,7 @@
       return;
     }
 
-    // Live HTTP Client
+    // 3. Live HTTP Client
     if (id === 'http-client') {
       container.innerHTML = `
         <div class="boxy-card p-5 space-y-4" style="background:var(--card-bg)">
@@ -193,35 +217,80 @@
       return;
     }
 
-    // Code to Image Studio
+    // 4. Code to Image Studio (Live Syntax Highlighted PNG Preview!)
     if (id === 'code-to-image') {
+      const THEMES = {
+        nothing: { card: '#09090b', border: '#27272a', text: '#f4f4f5', keyword: '#f43f5e', string: '#a3e635', comment: '#71717a', number: '#facc15', title: '#a1a1aa' },
+        indigo:  { card: '#0f172a', border: '#334155', text: '#e2e8f0', keyword: '#c084fc', string: '#34d399', comment: '#64748b', number: '#fb923c', title: '#94a3b8' },
+        light:   { card: '#ffffff', border: '#cbd5e1', text: '#0f172a', keyword: '#d71921', string: '#15803d', comment: '#64748b', number: '#b45309', title: '#475569' }
+      };
       mountTextTransformTool(container, {
         inputLabel: 'Source Code Snippet',
-        outputLabel: 'Code Card Render Info',
-        defaultInput: "function pdfzenTurbo(files) {\n  return files.map(f => ({\n    name: f.name,\n    privacy: '100% Client RAM'\n  }));\n}",
+        outputLabel: 'Code Card Render & Live PNG Preview',
+        defaultInput: "// Zero-upload Client Engine\nfunction pdfzenTurbo(files) {\n  return files.map((f, idx) => ({\n    index: idx + 1,\n    name: f.name,\n    privacy: '100% Client RAM'\n  }));\n}",
         actionLabel: 'Render PNG Code Shot',
         outputFilename: 'code_snippet.png',
-        controlsHtml: `<div class="flex gap-3 text-xs font-bold"><label>Background: <input id="k-ci-bg" type="color" value="#1e1b4b"/></label><label>Title: <input id="k-ci-ttl" value="snippet.js" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`,
+        controlsHtml: `
+          <div class="flex flex-wrap gap-3 text-xs font-bold items-center">
+            <label>Backdrop: <input id="k-ci-bg" type="color" value="#1e1b4b"/></label>
+            <label>Theme: <select id="k-ci-th" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="nothing">Nothing Dark</option><option value="indigo">Slate Indigo</option><option value="light">Ceramic Light</option></select></label>
+            <label>Title: <input id="k-ci-ttl" value="snippet.js" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label class="flex items-center gap-1.5"><input id="k-ci-ln" type="checkbox" checked/> Line #</label>
+          </div>`,
         transformFn: async (code) => {
           const bg = document.getElementById('k-ci-bg')?.value || '#1e1b4b';
+          const pal = THEMES[document.getElementById('k-ci-th')?.value || 'nothing'] || THEMES.nothing;
           const title = document.getElementById('k-ci-ttl')?.value || 'snippet.js';
-          const lines = code.split('\n').slice(0, 30);
-          const c = document.createElement('canvas'); c.width = 760; c.height = Math.max(220, lines.length * 22 + 120);
+          const showLn = document.getElementById('k-ci-ln')?.checked ?? true;
+          const lines = String(code || '').split('\n').slice(0, 32);
+          const c = document.createElement('canvas');
+          c.width = 820;
+          c.height = Math.max(240, lines.length * 24 + 132);
           const ctx = c.getContext('2d');
-          ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
-          ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.roundRect(40, 40, c.width - 80, c.height - 80, 16); ctx.fill();
-          ['#ff5f56','#ffbd2e','#27c93f'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(68 + i * 20, 66, 6, 0, Math.PI * 2); ctx.fill(); });
-          ctx.fillStyle = '#a1a1aa'; ctx.font = 'bold 12px monospace'; ctx.fillText(title, c.width / 2 - 30, 70);
-          ctx.fillStyle = '#a3e635'; ctx.font = '14px monospace';
-          lines.forEach((ln, i) => ctx.fillText(ln.slice(0, 74), 60, 108 + i * 22));
+
+          const gr = ctx.createLinearGradient(0, 0, c.width, c.height);
+          gr.addColorStop(0, bg);
+          gr.addColorStop(1, '#09090b');
+          ctx.fillStyle = gr; ctx.fillRect(0, 0, c.width, c.height);
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
+          ctx.fillStyle = pal.card;
+          ctx.beginPath(); ctx.roundRect(40, 36, c.width - 80, c.height - 72, 16); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = pal.border; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(40, 36, c.width - 80, c.height - 72, 16); ctx.stroke();
+
+          ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((col, i) => {
+            ctx.fillStyle = col; ctx.beginPath(); ctx.arc(68 + i * 20, 64, 6, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.fillStyle = pal.title; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(title.slice(0, 48), c.width / 2, 68);
+
+          ctx.textAlign = 'left'; ctx.font = '14px monospace';
+          lines.forEach((ln, i) => {
+            const yy = 104 + i * 24;
+            if (showLn) {
+              ctx.fillStyle = pal.comment;
+              ctx.fillText(String(i + 1).padStart(2, ' '), 58, yy);
+            }
+            drawSyntaxLine(ctx, ln.slice(0, 72), showLn ? 92 : 60, yy, pal);
+          });
+
           const blob = await canvasToBlob(c, 'image/png');
-          return { text: `Rendered PNG (${c.width}×${c.height}px, ${blob.size} bytes).`, blob, filename: 'code_shot.png' };
+          const previewUrl = c.toDataURL('image/png');
+          return {
+            text: `Rendered PNG (${c.width}×${c.height}px, ${blob.size.toLocaleString()} bytes).`,
+            html: `<div class="boxy-card p-3 flex flex-col items-center gap-2 mt-2" style="background:var(--card-bg-alt)"><img src="${previewUrl}" alt="Code snippet PNG preview" class="max-h-72 w-auto rounded-xl border-2 border-black shadow"/><div class="text-[11px] font-mono opacity-80">${c.width}×${c.height} px • Syntax Highlighted PNG</div></div>`,
+            blob,
+            filename: 'code_shot.png'
+          };
         }
       });
       return;
     }
 
-    // All Remaining Text/Transform-Based Developer Tools Unified Cleanly!
+    // 5. All Remaining Text/Transform-Based Developer Tools
     const DEFAULTS = {
       'regex-tester': ['Hello user@pdfzen.dev and admin@jellykit.site!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
       'regex-library': ['Email', ''],
@@ -295,7 +364,7 @@
           case 'regex-tester': {
             const re = new RegExp(b || '\\w+', 'g');
             const matches = Array.from(a.matchAll(re));
-            return `Matches (${matches.length}):\n` + matches.map((m, i) => `[${i}] "${m[0]}" at index ${m.index}${m.length > 1 ? ` groups:${JSON.stringify(m.slice(1))}` : ''}`).join('\n');
+            return `Matches (${matches.length}):\n` + matches.slice(0, 200).map((m, i) => `[${i}] "${m[0]}" at index ${m.index}${m.length > 1 ? ` groups:${JSON.stringify(m.slice(1))}` : ''}`).join('\n');
           }
           case 'regex-library': {
             const list = [
@@ -338,7 +407,8 @@
           case 'url-decoder': return decodeURIComponent(a);
           case 'html-entities': return P.escapeHtml(a).replace(/'/g, '&#39;');
           case 'html-decode': {
-            const ta = document.createElement('textarea'); ta.innerHTML = a; return ta.value;
+            const doc = new DOMParser().parseFromString(a, 'text/html');
+            return doc.documentElement.textContent || '';
           }
           case 'hash-generator': {
             const algos = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
@@ -351,8 +421,10 @@
             return Array.from({ length: 5 }, () => Array.from({ length: 21 }, () => alph[C.secureRandomInt(0, alph.length - 1)]).join('')).join('\n');
           }
           case 'timestamp-converter': {
-            const n = Number(a.trim());
-            const d = Number.isFinite(n) && a.trim() ? new Date(n > 1e11 ? n : n * 1000) : new Date(a.trim() || Date.now());
+            const trimmed = a.trim();
+            const n = Number(trimmed);
+            const d = Number.isFinite(n) && trimmed ? new Date(n > 1e11 ? n : n * 1000) : new Date(trimmed || Date.now());
+            if (Number.isNaN(d.getTime())) return 'Invalid timestamp or date string.';
             return `Unix (sec) : ${Math.floor(d.getTime() / 1000)}\nUnix (ms)  : ${d.getTime()}\nISO 8601   : ${d.toISOString()}\nUTC String : ${d.toUTCString()}\nLocal      : ${d.toString()}`;
           }
           case 'sql-formatter': return P.formatSql(a, true);
@@ -360,21 +432,24 @@
           case 'yaml-formatter': return P.jsonToYaml(P.yamlToJson(a));
           case 'yaml-json': {
             const t = a.trim();
+            if (!t) return '{}';
             return (t.startsWith('{') || t.startsWith('[')) ? P.jsonToYaml(JSON.parse(t)) : JSON.stringify(P.yamlToJson(t), null, 2);
           }
           case 'xml-formatter': {
+            if (!a.trim()) return '';
             const doc = new DOMParser().parseFromString(a, 'application/xml');
             if (doc.querySelector('parsererror')) throw new Error(doc.querySelector('parsererror').textContent);
             return a.replace(/>\s*</g, '><').replace(/(<[^/][^>]*>)(<[^/])/g, '$1\n  $2');
           }
           case 'xml-validator': {
+            if (!a.trim()) return 'Enter XML to validate.';
             const doc = new DOMParser().parseFromString(a, 'application/xml');
             const err = doc.querySelector('parsererror');
             return err ? `INVALID XML: ${err.textContent}` : `VALID XML ✓ Root element: <${doc.documentElement.nodeName}>`;
           }
           case 'cron-helper':
           case 'crontab-builder': {
-            const runs = nextCronRuns(a, 5);
+            const runs = nextCronRuns(a || '* * * * *', 5);
             return `Expression: ${a.trim()}\nNext 5 scheduled UTC triggers:\n` + runs.map((r, i) => `${i + 1}. ${r}`).join('\n');
           }
           case 'http-status': return '200 OK • 201 Created • 204 No Content\n301 Moved Permanently • 304 Not Modified\n400 Bad Request • 401 Unauthorized • 403 Forbidden • 404 Not Found • 429 Too Many Requests\n500 Internal Server Error • 502 Bad Gateway • 503 Service Unavailable';
@@ -390,23 +465,21 @@
           case 'hex-encoder': return C.bytesToHex(new TextEncoder().encode(a)).replace(/(.{2})/g, '$1 ').trim();
           case 'hex-decoder': return new TextDecoder().decode(C.hexToBytes(a));
           case 'binary-converter': return Array.from(new TextEncoder().encode(a), b => b.toString(2).padStart(8, '0')).join(' ');
-          case 'ascii-converter': return Array.from(a, c => c.charCodeAt(0)).join(' ');
+          case 'ascii-converter': return Array.from(a, c => c.codePointAt(0)).join(' ');
           case 'octal-converter': return Array.from(new TextEncoder().encode(a), b => b.toString(8).padStart(3, '0')).join(' ');
-          case 'unicode-converter': return Array.from(a, c => '\\u' + c.codePointAt(0).toString(16).padStart(4, '0')).join('');
+          case 'unicode-converter': return Array.from(a, c => { const cp = c.codePointAt(0); return cp > 0xFFFF ? `\\u{${cp.toString(16)}}` : `\\u${cp.toString(16).padStart(4, '0')}`; }).join('');
           case 'code-point-converter': return Array.from(a, c => `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`).join(' ');
           case 'base32-encoder': return C.base32Encode(new TextEncoder().encode(a));
           case 'rot13': return a.replace(/[a-zA-Z]/g, c => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c = c.charCodeAt(0) + 13) ? c : c - 26));
           case 'morse-code': {
             const t = a.trim();
+            if (!t) return '';
             return /^[.\-\/\s]+$/.test(t)
               ? t.split(' ').map(c => REV_MORSE[c] || '?').join('')
               : t.toUpperCase().split('').map(c => MORSE[c] || c).join(' ');
           }
           case 'unicode-inspector': return Array.from(a).slice(0, 64).map(c => `'${c}'  U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')}  UTF-8:[${Array.from(new TextEncoder().encode(c), x => x.toString(16)).join(' ')}]`).join('\n');
-          case 'json-minifier': {
-            const obj = JSON.parse(a || '{}'); const min = JSON.stringify(obj);
-            return min;
-          }
+          case 'json-minifier': return JSON.stringify(JSON.parse(a || '{}'));
           case 'json-sort-keys': return JSON.stringify(P.sortJsonKeys(JSON.parse(a || '{}')), null, 2);
           case 'json-flatten': return JSON.stringify(P.flattenJson(JSON.parse(a || '{}')), null, 2);
           case 'json-unflatten': return JSON.stringify(P.unflattenJson(JSON.parse(a || '{}')), null, 2);
@@ -421,12 +494,17 @@
             return diffs.length ? diffs.join('\n') : 'Identical JSON objects ✓';
           }
           case 'json-path': return JSON.stringify(P.evaluateJsonPath(JSON.parse(a || '{}'), b || '$'), null, 2);
-          case 'json-to-typescript': return P.jsonToTypeScript(JSON.parse(a || '{}'));
+          case 'json-to-typescript': {
+            const parsed = JSON.parse(a || '{}');
+            const ts = P.jsonToTypeScript(parsed);
+            return ts || `export type RootType = ${parsed === null ? 'null' : typeof parsed};`;
+          }
           case 'json-to-pydantic-zod': {
             const obj = JSON.parse(a || '{}');
-            const entries = Object.entries(Array.isArray(obj) ? (obj[0] || {}) : obj);
+            const target = Array.isArray(obj) ? (obj[0] || {}) : (obj && typeof obj === 'object' ? obj : {});
+            const entries = Object.entries(target);
             const zod = `import { z } from "zod";\nexport const Schema = z.object({\n${entries.map(([k, v]) => `  ${k}: z.${typeof v === 'number' ? 'number' : typeof v === 'boolean' ? 'boolean' : 'string'}(),`).join('\n')}\n});`;
-            const pyd = `from pydantic import BaseModel\nclass Model(BaseModel):\n${entries.map(([k, v]) => `    ${k}: ${typeof v === 'number' ? 'float' : typeof v === 'boolean' ? 'bool' : 'str'}`).join('\n')}`;
+            const pyd = `from pydantic import BaseModel\nclass Model(BaseModel):\n${entries.map(([k, v]) => `    ${k}: ${typeof v === 'number' ? 'float' : typeof v === 'boolean' ? 'bool' : 'str'}`).join('\n') || '    pass'}`;
             return `${zod}\n\n# Python Pydantic v2\n${pyd}`;
           }
           case 'toml-to-json': {
@@ -451,16 +529,24 @@
             return JSON.stringify(out, null, 2);
           }
           case 'url-parser': {
-            const u = new URL(a.trim().startsWith('http') ? a.trim() : `https://example.com/${a.trim()}`);
+            const raw = a.trim() || 'https://example.com/';
+            const u = new URL(raw.startsWith('http') ? raw : `https://example.com/${raw.replace(/^\/+/, '')}`);
             return JSON.stringify({ href: u.href, protocol: u.protocol, host: u.host, pathname: u.pathname, params: Object.fromEntries(u.searchParams.entries()), hash: u.hash }, null, 2);
           }
           case 'url-cleaner':
           case 'utm-cleaner': {
-            const u = new URL(a.trim().startsWith('http') ? a.trim() : `https://${a.trim()}`);
+            const raw = a.trim() || 'https://pdfzen.local/';
+            const u = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
             ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','mc_eid','ref'].forEach(p => u.searchParams.delete(p));
             return u.toString();
           }
-          case 'query-string-builder': return '?' + new URLSearchParams(Object.fromEntries(a.split('\n').filter(Boolean).map(l => l.split('=')))).toString();
+          case 'query-string-builder': {
+            const entries = a.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+              const idx = l.indexOf('=');
+              return idx >= 0 ? [l.slice(0, idx).trim(), l.slice(idx + 1).trim()] : [l, ''];
+            });
+            return '?' + new URLSearchParams(entries).toString();
+          }
           case 'query-string-parser': {
             const q = a.includes('?') ? a.split('?')[1] : a;
             return JSON.stringify(Object.fromEntries(new URLSearchParams(q).entries()), null, 2);
@@ -472,7 +558,7 @@
           }
           case 'curl-converter': {
             const p = P.parseCurl(a);
-            return `// fetch()\nfetch("${p.url}", {\n  method: "${p.method}",\n  headers: ${JSON.stringify(p.headers, null, 2)},\n  ${p.body ? `body: ${JSON.stringify(p.body)}` : ''}\n});\n\n# Python requests\nimport requests\nrequests.${p.method.toLowerCase()}("${p.url}", headers=${JSON.stringify(p.headers)})`;
+            return `// fetch()\nfetch("${p.url}", {\n  method: "${p.method}",\n  headers: ${JSON.stringify(p.headers, null, 2)}${p.body ? `,\n  body: ${JSON.stringify(p.body)}` : ''}\n});\n\n# Python requests\nimport requests\nrequests.${p.method.toLowerCase()}("${p.url}", headers=${JSON.stringify(p.headers)})`;
           }
           case 'curl-generator': return `curl -X ${b || 'GET'} "${a.trim()}" -H "Accept: application/json"`;
           case 'fetch-generator': return `const res = await fetch("${a.trim()}", { method: "${b || 'GET'}" });\nconst data = await res.json();`;
@@ -502,11 +588,13 @@
           }
           case 'json-to-sql': {
             const arr = JSON.parse(a || '[]'); const tbl = b || 'table_name';
-            return (Array.isArray(arr) ? arr : [arr]).map(o => `INSERT INTO ${tbl} (${Object.keys(o).join(', ')}) VALUES (${Object.values(o).map(v => typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`).join(', ')});`).join('\n');
+            const list = Array.isArray(arr) ? arr : [arr];
+            if (!list.length) return '';
+            return list.map(o => `INSERT INTO ${tbl} (${Object.keys(o).join(', ')}) VALUES (${Object.values(o).map(v => typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`).join(', ')});`).join('\n');
           }
           case 'sql-insert-generator': {
             const rows = P.parseCsv(a);
-            return rows.map(r => `INSERT INTO ${b || 'records'} VALUES (${r.map(v => `'${v}'`).join(', ')});`).join('\n');
+            return rows.map(r => `INSERT INTO ${b || 'records'} VALUES (${r.map(v => `'${String(v).replace(/'/g, "''")}'`).join(', ')});`).join('\n');
           }
           case 'sql-in-clause': return `IN (${a.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(v => /^\d+$/.test(v) ? v : `'${v.replace(/'/g, "''")}'`).join(', ')})`;
           case 'mock-data-generator':
@@ -522,7 +610,7 @@
           case 'subnet-calculator':
           case 'cidr-ip-lookup': {
             const [ipStr, prefixStr] = a.trim().split('/');
-            const ip = ipToInt(ipStr), pfx = Math.min(32, Math.max(0, parseInt(prefixStr || '24', 10)));
+            const ip = ipToInt(ipStr), pfx = Math.min(32, Math.max(0, parseInt(prefixStr ?? '24', 10) || 0));
             const mask = pfx === 0 ? 0 : (0xffffffff << (32 - pfx)) >>> 0;
             const net = (ip & mask) >>> 0, bcast = (net | (~mask)) >>> 0;
             const hosts = pfx >= 31 ? (pfx === 32 ? 1 : 2) : Math.pow(2, 32 - pfx) - 2;
@@ -531,13 +619,17 @@
           }
           case 'cidr-splitter': {
             const [ipStr, oldPfxStr] = a.trim().split('/');
-            const oldPfx = parseInt(oldPfxStr || '24', 10), newPfx = Math.min(30, Math.max(oldPfx, parseInt(b || '26', 10)));
-            const base = ipToInt(ipStr) & (0xffffffff << (32 - oldPfx));
+            const oldPfx = Math.min(30, Math.max(0, parseInt(oldPfxStr || '24', 10) || 24));
+            const newPfx = Math.min(32, Math.max(oldPfx, parseInt(b || '26', 10) || oldPfx));
+            const mask = oldPfx === 0 ? 0 : (0xffffffff << (32 - oldPfx)) >>> 0;
+            const base = (ipToInt(ipStr) & mask) >>> 0;
             const count = Math.min(16, Math.pow(2, newPfx - oldPfx)), step = Math.pow(2, 32 - newPfx);
             return Array.from({ length: count }, (_, i) => `${intToIp((base + i * step) >>> 0)}/${newPfx}`).join('\n');
           }
           case 'ip-range-to-cidr': {
-            const [sIp, eIp] = a.split('-').map(x => ipToInt(x.trim()));
+            const parts = a.split('-').map(x => ipToInt(x.trim()));
+            const sIp = Math.min(parts[0], parts[1] ?? parts[0]);
+            const eIp = Math.max(parts[0], parts[1] ?? parts[0]);
             const diff = (eIp - sIp + 1);
             const pfx = Math.max(0, 32 - Math.floor(Math.log2(Math.max(1, diff))));
             return `${intToIp(sIp)}/${pfx} (${diff} addresses)`;
@@ -548,7 +640,7 @@
             return `Integer: ${ip}\nHex: 0x${ip.toString(16).padStart(8,'0')}\nBinary: ${ip.toString(2).padStart(32,'0')}\nIPv4-Mapped IPv6: ::ffff:${a.trim()}`;
           }
           case 'chmod-calculator': {
-            const m = a.trim().replace(/\D/g, '').padStart(3, '0').slice(0, 3);
+            const m = a.trim().replace(/[^0-7]/g, '').padStart(3, '0').slice(-3);
             const sym = (d) => `${(d & 4) ? 'r' : '-'}${(d & 2) ? 'w' : '-'}${(d & 1) ? 'x' : '-'}`;
             return `Octal: ${m}\nSymbolic: ${m.split('').map(Number).map(sym).join('')}\nCommand: chmod ${m} file`;
           }

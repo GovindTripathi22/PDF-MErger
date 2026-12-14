@@ -111,7 +111,7 @@
       font-family: 'Space Grotesk', sans-serif;
       transition: background-color 0.25s ease, color 0.25s ease;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: clip;
       background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, transparent 1.5px);
       background-size: 24px 24px;
     }
@@ -509,6 +509,115 @@
       box-shadow: 8px 8px 0px #f43f5e !important;
       animation: dropZonePulse 1.2s ease-in-out infinite;
     }
+    @keyframes kitDzBounce {
+      0%, 100% { transform: scale(1.015) translateY(0); }
+      50% { transform: scale(1.03) translateY(-4px); }
+    }
+    .drop-zone-boxy.kit-dz-bounce {
+      animation: kitDzBounce 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    }
+
+    /* Mobile / Tablet Category Drawer (<1024px) */
+    .kit-drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .kit-drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .kit-mobile-drawer {
+      background-color: var(--card-bg);
+      color: var(--fg);
+      border-right: 3px solid var(--border-color, #000);
+      transform: translateX(-100%);
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+    }
+    .kit-mobile-drawer.open {
+      transform: translateX(0);
+    }
+
+    /* Sidebar Active Category & Theme-Safe Hover */
+    .kit-side-btn {
+      color: var(--fg);
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+    .kit-side-btn:hover {
+      background-color: rgba(128, 128, 128, 0.16);
+    }
+    .kit-side-btn.active-side-cat {
+      background-color: #facc15 !important;
+      color: #000000 !important;
+      font-weight: 900;
+      box-shadow: 3px 3px 0px #000;
+    }
+    html[data-theme="nothing-dark"] .kit-side-btn.active-side-cat,
+    html[data-theme="nothing-light"] .kit-side-btn.active-side-cat {
+      background-color: var(--nothing-red, #D71921) !important;
+      color: #ffffff !important;
+      box-shadow: none;
+    }
+
+    /* Search Modal Keyboard Active Row */
+    .search-result-active {
+      background-color: #a3e635 !important;
+      color: #000000 !important;
+      outline: 3px solid #facc15;
+      outline-offset: 1px;
+      transform: translateX(2px);
+    }
+    html[data-theme="nothing-dark"] .search-result-active,
+    html[data-theme="nothing-light"] .search-result-active {
+      background-color: var(--nothing-red, #D71921) !important;
+      color: #ffffff !important;
+      outline-color: var(--nothing-red, #D71921);
+    }
+    #search-results.keyboard-nav .search-result-item:not(.search-result-active):hover {
+      background-color: transparent !important;
+      color: var(--fg) !important;
+    }
+
+    /* Floating Scroll-to-Top Pill */
+    .scroll-top-pill {
+      position: fixed;
+      right: 1rem;
+      bottom: calc(76px + var(--safe-bottom) + 12px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.9);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @media (min-width: 768px) {
+      .scroll-top-pill {
+        right: 1.5rem;
+        bottom: 1.5rem;
+      }
+    }
+    .scroll-top-pill.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Native Select & Workspace Control Readability across all 5 Themes */
+    .kit-sort-select, select {
+      background-color: var(--card-bg);
+      color: var(--fg);
+    }
+    select option {
+      background-color: var(--card-bg);
+      color: var(--fg);
+    }
+    .kit-result-card, .kit-preview-pdf-card, .kit-empty-state {
+      background-color: var(--card-bg);
+      color: var(--fg);
+    }
+    .kit-error-card {
+      color: var(--fg);
+    }
 
     .page-thumb-boxy {
       border: 3px solid #000;
@@ -562,33 +671,40 @@
 
   <!-- MAIN HEADER / NAVBAR -->
   <header class="sticky top-0 z-50 bg-card-bg/90 backdrop-blur-md border-b-4 border-black transition-colors" style="background-color: var(--card-bg);">
-    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-      <!-- Logo in Boxy Badge -->
-      <a href="#" onclick="router.navigate('home'); return false;" class="flex items-center gap-3.5 group focus:outline-none" aria-label="PDFZen Home">
-        <div class="w-12 h-12 rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white group-hover:rotate-6 transition-transform">
-          <span class="material-symbols-outlined text-3xl font-black">picture_as_pdf</span>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-2xl sm:text-3xl font-black tracking-tight uppercase" style="color: var(--fg)">PDF<span class="text-brand-pink">ZEN</span></span>
-            <span class="sticker-badge px-2 py-0.5 rounded-md bg-brand-lime text-black text-[10px] rotate-2">BOXY v2</span>
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3.5 min-w-0">
+        <!-- Mobile & Tablet Category Drawer Button (<1024px) -->
+        <button type="button" id="mobile-drawer-btn" onclick="window.openMobileDrawer && window.openMobileDrawer()" aria-label="Open categories menu" aria-expanded="false" aria-controls="mobile-cat-drawer" class="lg:hidden w-10 h-10 rounded-xl bg-card-bg border-2 border-black boxy-shadow flex items-center justify-center hover:bg-brand-yellow hover:text-black transition-colors shrink-0" style="background-color: var(--card-bg); color: var(--fg)">
+          <span class="material-symbols-outlined font-black">menu</span>
+        </button>
+
+        <!-- Logo in Boxy Badge -->
+        <a href="#" onclick="router.navigate('home'); return false;" class="flex items-center gap-2.5 sm:gap-3.5 group focus:outline-none min-w-0" aria-label="PDFZen Home">
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white group-hover:rotate-6 transition-transform shrink-0">
+            <span class="material-symbols-outlined text-2xl sm:text-3xl font-black">picture_as_pdf</span>
           </div>
-          <span class="text-[11px] font-mono tracking-widest text-neutral-400 block -mt-1 font-bold">100% CLIENT SIDE</span>
-        </div>
-      </a>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xl sm:text-3xl font-black tracking-tight uppercase" style="color: var(--fg)">PDF<span class="text-brand-pink">ZEN</span></span>
+              <span class="hidden sm:inline-block sticker-badge px-2 py-0.5 rounded-md bg-brand-lime text-black text-[10px] rotate-2">BOXY v2</span>
+            </div>
+            <span class="text-[10px] sm:text-[11px] font-mono tracking-widest text-neutral-400 block -mt-1 font-bold truncate">100% CLIENT SIDE</span>
+          </div>
+        </a>
+      </div>
 
       <!-- Navigation Links -->
-      <nav class="hidden md:flex items-center gap-4 font-bold text-sm" aria-label="Main Navigation">
-        <a href="#universal" onclick="router.navigate('universal'); return false;" class="px-4 py-2 rounded-xl bg-brand-pink text-white hover:bg-brand-yellow hover:text-black font-extrabold border-2 border-black boxy-shadow transition-all flex items-center gap-1.5">
+      <nav class="hidden lg:flex items-center gap-3 font-bold text-sm shrink-0" aria-label="Main Navigation">
+        <a href="#universal" onclick="router.navigate('universal'); return false;" class="px-4 py-2 rounded-xl bg-brand-pink text-white hover:bg-brand-yellow hover:text-black font-extrabold border-2 border-black boxy-shadow transition-all flex items-center gap-1.5 whitespace-nowrap">
           <span class="material-symbols-outlined text-base font-black">transform</span>
           <span>Universal Tab ⚡</span>
         </a>
-        <a href="#tools" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" id="nav-tools-count" class="px-3.5 py-2 rounded-xl hover:bg-brand-lime hover:text-black transition-all font-dotmatrix">Tools (572)</a>
-        <a href="#features" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-3.5 py-2 rounded-xl hover:bg-brand-cyan hover:text-black transition-all">Privacy</a>
+        <a href="#tools" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" id="nav-tools-count" class="px-3.5 py-2 rounded-xl hover:bg-brand-lime hover:text-black transition-all font-dotmatrix whitespace-nowrap">Tools (572)</a>
+        <a href="#features" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-3.5 py-2 rounded-xl hover:bg-brand-cyan hover:text-black transition-all whitespace-nowrap">Privacy</a>
       </nav>
 
       <!-- Action cluster (Theme toggle & Quick Actions) -->
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <!-- Theme Cycle Pill (Nothing OS / Colorful) -->
         <button id="theme-cycle-btn" onclick="cycleTheme()" title="Switch between Nothing OS &amp; Original Colorful Themes" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card-bg border-2 border-black text-xs font-black hover:border-brand-yellow transition-colors" style="background-color: var(--card-bg)">
           <span class="nothing-dot-led"></span>
@@ -596,17 +712,17 @@
         </button>
 
         <!-- Quick Search Button -->
-        <button id="quick-search-btn" onclick="openSearchModal()" aria-label="Search tools" class="w-11 h-11 rounded-xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center text-xl hover:bg-brand-yellow hover:text-black transition-colors" style="background-color: var(--card-bg)">
+        <button id="quick-search-btn" onclick="openSearchModal()" aria-label="Search tools" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center text-xl hover:bg-brand-yellow hover:text-black transition-colors" style="background-color: var(--card-bg)">
           <span class="material-symbols-outlined font-black">search</span>
         </button>
 
         <!-- Dark/Light Theme Toggle -->
-        <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode" class="w-11 h-11 rounded-xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center text-xl hover:bg-brand-cyan hover:text-black transition-colors" style="background-color: var(--card-bg)">
+        <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center text-xl hover:bg-brand-cyan hover:text-black transition-colors" style="background-color: var(--card-bg)">
           <span id="theme-icon" class="material-symbols-outlined font-black">light_mode</span>
         </button>
 
         <!-- CTA Button -->
-        <a href="#tools" onclick="router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;" class="hidden sm:inline-flex btn-boxy px-6 py-2.5 bg-brand-lime text-black text-sm font-extrabold items-center gap-2">
+        <a href="#tools" onclick="router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;" class="hidden lg:inline-flex btn-boxy px-5 py-2.5 bg-brand-lime text-black text-sm font-extrabold items-center gap-2 whitespace-nowrap">
           <span>Explore Tools</span>
           <span class="material-symbols-outlined text-sm font-black">arrow_downward</span>
         </a>
@@ -618,28 +734,70 @@
   <div id="a11y-announcer" class="sr-only" role="status" aria-live="polite"></div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 max-w-md pointer-events-none" aria-live="polite"></div>
+  <div id="toast-container" class="fixed bottom-6 md:bottom-20 right-6 z-50 flex flex-col gap-3 max-w-md pointer-events-none" aria-live="polite"></div>
 
   <!-- Quick Search Modal -->
-  <div id="search-modal" onclick="if(event.target === this) closeSearchModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+  <div id="search-modal" role="dialog" aria-modal="true" aria-label="Quick Tool Search" onclick="if(event.target === this) closeSearchModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
     <div class="modal-spring-box w-full max-w-xl rounded-3xl p-5 sm:p-6 border-4 border-black boxy-shadow bg-card-bg" style="background-color: var(--card-bg)">
-      <div class="flex items-center justify-between pb-4 border-b-3 border-black">
-        <div class="flex items-center gap-3 w-full">
-          <span class="material-symbols-outlined text-brand-pink text-3xl font-black">search</span>
+      <div class="flex items-center justify-between pb-4 border-b-3 border-black gap-2">
+        <div class="flex items-center gap-3 w-full min-w-0">
+          <span class="material-symbols-outlined text-brand-pink text-3xl font-black shrink-0">search</span>
           <input type="text" id="tool-search-input" placeholder="Type tool name (merge, compress, sign, ocr)..." 
-                 class="w-full bg-transparent border-none focus:ring-0 text-xl font-bold placeholder-neutral-500 font-sans outline-none"
+                 autocomplete="off" spellcheck="false"
+                 class="w-full bg-transparent border-none focus:ring-0 text-lg sm:text-xl font-bold placeholder-neutral-500 font-sans outline-none"
                  style="color: var(--fg);"
                  oninput="filterToolsInModal(this.value)"/>
         </div>
-        <button onclick="closeSearchModal()" class="w-9 h-9 rounded-lg bg-red-500 text-white border-2 border-black flex items-center justify-center hover:scale-105" aria-label="Close search">
+        <button type="button" id="modal-search-clear" onclick="clearModalSearch()" class="hidden w-8 h-8 rounded-lg border-2 border-black/30 hover:bg-brand-yellow hover:text-black items-center justify-center shrink-0" aria-label="Clear search query">
+          <span class="material-symbols-outlined text-base font-black">close</span>
+        </button>
+        <button type="button" onclick="closeSearchModal()" class="w-9 h-9 rounded-lg bg-red-500 text-white border-2 border-black flex items-center justify-center hover:scale-105 shrink-0" aria-label="Close search">
           <span class="material-symbols-outlined font-black">close</span>
         </button>
       </div>
-      <div id="search-results" class="mt-4 max-h-80 overflow-y-auto space-y-2.5 pr-1">
+      <div id="search-results" role="listbox" aria-label="Matching tools" class="mt-4 max-h-80 overflow-y-auto space-y-2.5 pr-1">
         <!-- Populated via JS -->
+      </div>
+      <div class="mt-3 pt-2.5 border-t border-black/20 flex items-center justify-between text-[10px] font-mono opacity-75">
+        <span>↑↓ Navigate • ↵ Open Tool • Esc Close</span>
+        <span class="hidden sm:inline font-dotmatrix">CTRL+K / SLASH</span>
       </div>
     </div>
   </div>
+
+  <!-- MOBILE / TABLET CATEGORY DRAWER (<1024px) -->
+  <div id="mobile-drawer-backdrop" onclick="window.closeMobileDrawer && window.closeMobileDrawer()" class="kit-drawer-backdrop fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm lg:hidden" aria-hidden="true"></div>
+  <aside id="mobile-cat-drawer" aria-label="Categories & Navigation Drawer" class="kit-mobile-drawer fixed top-0 left-0 bottom-0 z-[70] w-80 max-w-[85vw] lg:hidden flex flex-col p-4 overflow-y-auto">
+    <div class="flex items-center justify-between pb-3 mb-3 border-b border-black/25">
+      <span class="text-xs font-black uppercase tracking-widest flex items-center gap-1.5 font-dotmatrix">
+        <span class="nothing-dot-led"></span> KIT EXPLORER
+      </span>
+      <button type="button" id="mobile-drawer-close" onclick="window.closeMobileDrawer && window.closeMobileDrawer()" aria-label="Close navigation drawer" class="w-8 h-8 rounded-xl border-2 border-black bg-red-500 text-white flex items-center justify-center">
+        <span class="material-symbols-outlined text-base font-black">close</span>
+      </button>
+    </div>
+    <div class="space-y-1 mb-4">
+      <button type="button" onclick="router.navigate('home'); window.closeMobileDrawer && window.closeMobileDrawer();" data-side-cat="home" class="kit-side-btn w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-black text-left">
+        <span class="material-symbols-outlined text-base">dashboard</span>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" onclick="router.navigate('universal'); window.closeMobileDrawer && window.closeMobileDrawer();" data-side-cat="universal" class="kit-side-btn w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-black bg-brand-pink/20 text-brand-pink hover:bg-brand-pink hover:text-white text-left">
+        <span class="material-symbols-outlined text-base">all_inclusive</span>
+        <span>OmniConvert Any➔Any</span>
+      </button>
+      <button type="button" onclick="window.filterAndScrollCategory('favorites'); window.closeMobileDrawer && window.closeMobileDrawer();" data-side-cat="favorites" class="kit-side-btn w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-black text-left">
+        <span class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-base text-brand-yellow">star</span>
+          <span>Favorites</span>
+        </span>
+        <span id="mobile-drawer-fav-cnt" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 font-black">0</span>
+      </button>
+    </div>
+    <div class="text-[10px] font-mono uppercase opacity-65 px-2 pb-1.5">Theme Style</div>
+    <div id="mobile-drawer-themes" class="flex flex-wrap gap-1.5 mb-4 px-1"></div>
+    <div class="text-[10px] font-mono uppercase opacity-65 px-2 pb-1.5">12 Categories</div>
+    <div id="mobile-drawer-cats" class="space-y-1 flex-1 pb-6"></div>
+  </aside>
 
   <!-- UNIFIED APP SHELL: COLLAPSIBLE NOTHING SIDEBAR + MAIN WORKSPACE -->
   <div class="flex items-start relative z-10">
@@ -649,20 +807,20 @@
         <span class="sidebar-section-title text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 font-dotmatrix">
           <span class="nothing-dot-led"></span> KIT EXPLORER
         </span>
-        <button type="button" onclick="toggleKitSidebar()" title="Collapse sidebar" class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center">
-          <span class="material-symbols-outlined text-base">dock_to_right</span>
+        <button type="button" id="kit-sidebar-toggle" onclick="toggleKitSidebar()" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" class="w-7 h-7 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center">
+          <span id="kit-sidebar-toggle-icon" class="material-symbols-outlined text-base">dock_to_right</span>
         </button>
       </div>
       <div class="space-y-1 mb-3">
-        <button type="button" onclick="router.navigate('home')" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black hover:bg-white/10 text-left">
+        <button type="button" onclick="router.navigate('home')" data-side-cat="home" title="Dashboard" class="kit-side-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black text-left">
           <span class="material-symbols-outlined text-base">dashboard</span>
           <span class="sidebar-label">Dashboard</span>
         </button>
-        <button type="button" onclick="router.navigate('universal')" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black bg-brand-pink/20 text-brand-pink hover:bg-brand-pink hover:text-white text-left">
+        <button type="button" onclick="router.navigate('universal')" data-side-cat="universal" title="OmniConvert Any->Any" class="kit-side-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black bg-brand-pink/20 text-brand-pink hover:bg-brand-pink hover:text-white text-left">
           <span class="material-symbols-outlined text-base">all_inclusive</span>
           <span class="sidebar-label">OmniConvert Any➔Any</span>
         </button>
-        <button type="button" onclick="window.filterAndScrollCategory('favorites')" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black hover:bg-white/10 text-left">
+        <button type="button" onclick="window.filterAndScrollCategory('favorites')" data-side-cat="favorites" title="Favorites" class="kit-side-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-black text-left">
           <span class="material-symbols-outlined text-base text-brand-yellow">star</span>
           <span class="sidebar-label">Favorites</span>
         </button>
@@ -755,7 +913,7 @@
                 <span class="sticker-badge px-2.5 py-0.5 rounded bg-black text-brand-lime text-[10px] font-black uppercase">ANY ➔ ANY</span>
                 <span class="text-xs font-mono font-bold text-neutral-300">100% CLIENT MEMORY</span>
               </div>
-              <h3 class="text-2xl sm:text-3xl font-black uppercase text-white group-hover:text-brand-yellow transition-colors">Universal Format Converter</h3>
+              <h3 class="text-2xl sm:text-3xl font-black uppercase group-hover:text-brand-yellow transition-colors" style="color: var(--fg)">Universal Format Converter</h3>
               <p class="text-xs sm:text-sm font-bold text-neutral-300 mt-1">Convert ANY file type: PDF ⇄ Word, Excel/CSV ⇄ PDF Table, Images ⇄ PDF/WebP/PNG, Text/Markdown ⇄ DOCX/PDF.</p>
             </div>
           </div>
@@ -767,20 +925,36 @@
       </section>
 
       <!-- TOOLS CATEGORY FILTER BAR -->
-      <section class="max-w-7xl mx-auto px-6 mb-8 space-y-4">
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 mb-8 space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-4 pb-4 border-b-4 border-black">
-          <div>
-            <span class="sticker-badge px-2.5 py-1 rounded bg-brand-orange text-black text-xs font-black font-dotmatrix">572+ TOOLS SUITE</span>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight uppercase mt-2">Pick Your Tool</h2>
+          <div class="flex items-center justify-between gap-3 w-full md:w-auto">
+            <div>
+              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-orange text-black text-xs font-black font-dotmatrix">572+ TOOLS SUITE</span>
+              <h2 class="text-3xl sm:text-4xl font-black tracking-tight uppercase mt-2">Pick Your Tool</h2>
+            </div>
+            <button type="button" id="mobile-cats-btn" onclick="window.openMobileDrawer && window.openMobileDrawer()" class="lg:hidden btn-boxy px-3.5 py-2 bg-card-bg text-xs font-black flex items-center gap-1.5 shrink-0" style="background-color: var(--card-bg); color: var(--fg)">
+              <span class="material-symbols-outlined text-base font-black">category</span>
+              <span>12 Categories</span>
+            </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <div class="relative flex-1 md:w-72">
-              <span class="material-symbols-outlined text-base absolute left-3 top-1/2 -translate-y-1/2 opacity-60">search</span>
+          <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            <div class="relative flex-1 min-w-[190px] md:w-64">
+              <span class="material-symbols-outlined text-base absolute left-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none">search</span>
               <input id="grid-search-input" type="text" oninput="filterGridByQuery()" placeholder="Filter 572+ tools instantly..."
-                class="w-full pl-9 pr-3 py-2 rounded-xl border-2 border-black bg-card-bg text-xs font-bold outline-none" style="background-color: var(--card-bg); color: var(--fg);"/>
+                class="w-full pl-9 pr-9 py-2 rounded-xl border-2 border-black bg-card-bg text-xs font-bold outline-none" style="background-color: var(--card-bg); color: var(--fg);"/>
+              <button type="button" id="grid-search-clear" onclick="window.clearGridSearch && window.clearGridSearch()" aria-label="Clear tool filter"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-black/20 hover:bg-brand-yellow hover:text-black flex items-center justify-center text-sm font-black">
+                &times;
+              </button>
             </div>
-            <span id="grid-shown-count" class="text-xs font-mono font-bold opacity-80">Showing 572 tools</span>
+            <select id="grid-sort-select" onchange="window.changeGridSort && window.changeGridSort(this.value)" aria-label="Sort tools"
+              class="kit-sort-select px-3 py-2 rounded-xl border-2 border-black text-xs font-black outline-none cursor-pointer">
+              <option value="recommended">Recommended</option>
+              <option value="az">A–Z</option>
+              <option value="favorites">Favorites First</option>
+            </select>
+            <span id="grid-shown-count" class="text-xs font-mono font-bold opacity-80 whitespace-nowrap">Showing 572 tools</span>
           </div>
         </div>
 
@@ -1512,7 +1686,7 @@
       </section>
 
       <!-- WHY CLIENT SIDE SECTION (NEO-BRUTALIST BENTO) -->
-      <section id="features" class="py-20 border-t-4 border-black bg-card-bg/40" style="background-color: rgba(20, 23, 36, 0.4);">
+      <section id="features" class="py-20 border-t-4 border-black" style="background-color: var(--card-bg-alt);">
         <div class="max-w-7xl mx-auto px-6">
           <div class="text-center max-w-3xl mx-auto mb-16">
             <span class="sticker-badge px-3 py-1 rounded bg-brand-pink text-white text-xs font-black">ZERO COMPROMISE</span>
@@ -1613,14 +1787,14 @@
         <div class="w-20 h-20 rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white text-4xl shrink-0">
           <span class="material-symbols-outlined text-5xl font-black">transform</span>
         </div>
-        <div class="text-center sm:text-left">
-          <div class="flex items-center gap-2 justify-center sm:justify-start mb-1">
-            <span class="sticker-badge px-2 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black uppercase">ANY-TO-ANY ENGINE</span>
-            <span class="text-xs font-mono font-bold text-neutral-300">100% IN-BROWSER</span>
+          <div class="text-center sm:text-left">
+            <div class="flex items-center gap-2 justify-center sm:justify-start mb-1">
+              <span class="sticker-badge px-2 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black uppercase">ANY-TO-ANY ENGINE</span>
+              <span class="text-xs font-mono font-bold text-neutral-300">100% IN-BROWSER</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight uppercase" style="color: var(--fg)">Universal Converter</h1>
+            <p class="text-neutral-300 text-sm sm:text-base mt-1.5 font-bold">Select any document, image, or data file and convert it into any compatible format with real-time browser acceleration.</p>
           </div>
-          <h1 class="text-3xl sm:text-4xl font-black tracking-tight uppercase text-white">Universal Converter</h1>
-          <p class="text-neutral-200 text-sm sm:text-base mt-1.5 font-bold">Select any document, image, or data file and convert it into any compatible format with real-time browser acceleration.</p>
-        </div>
       </div>
 
       <!-- MAIN INTERACTIVE WORKSPACE CARD -->
@@ -1659,44 +1833,46 @@
         <div id="univ-config-step" class="hidden space-y-8">
           <!-- Loaded File Strip -->
           <div class="flex items-center justify-between border-b-3 border-black pb-4 flex-wrap gap-3">
-            <div class="flex items-center gap-3">
-              <div id="univ-file-icon-box" class="w-12 h-12 rounded-xl bg-brand-yellow border-2 border-black flex items-center justify-center text-black font-black text-2xl">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div id="univ-file-icon-box" class="w-12 h-12 rounded-xl bg-brand-yellow border-2 border-black flex items-center justify-center text-black font-black text-2xl shrink-0">
                 <span id="univ-file-icon" class="material-symbols-outlined font-black">description</span>
               </div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <h3 id="univ-file-name" class="font-black text-lg truncate max-w-xs sm:max-w-md">filename.ext</h3>
-                  <span id="univ-source-badge" class="sticker-badge px-2 py-0.5 rounded bg-brand-lime text-black text-[10px] font-black">PDF</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 id="univ-file-name" class="font-black text-base sm:text-lg truncate max-w-full">filename.ext</h3>
+                  <span id="univ-source-badge" class="sticker-badge px-2 py-0.5 rounded bg-brand-lime text-black text-[10px] font-black shrink-0">PDF</span>
                 </div>
                 <p id="univ-file-size" class="text-xs font-mono font-bold text-neutral-400">124 KB</p>
               </div>
             </div>
-            <button type="button" onclick="resetUniversalWorkspace()" class="btn-boxy px-4 py-2 bg-red-500 text-white text-xs font-bold flex items-center gap-1.5">
+            <button type="button" onclick="resetUniversalWorkspace()" class="btn-boxy px-4 py-2 bg-red-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
               <span class="material-symbols-outlined text-sm font-black">restart_alt</span>
               <span>Change File</span>
             </button>
           </div>
 
+          <div id="univ-error-banner" class="hidden kit-error-card p-4 rounded-xl bg-red-500/15 border-2 border-red-500 text-left space-y-2"></div>
+
           <!-- FROM -> TO INTERACTIVE DIRECTION CONTROL -->
-          <div class="boxy-card p-6 bg-black/10 border-3 border-black space-y-6">
+          <div class="boxy-card p-4 sm:p-6 bg-black/10 border-3 border-black space-y-6">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div class="w-full sm:w-1/2 space-y-2">
+              <div class="w-full sm:flex-1 sm:min-w-0 space-y-2">
                 <label class="text-xs font-black uppercase text-neutral-400">Detected Source Format</label>
-                <div id="univ-source-display" class="p-3.5 rounded-xl border-2 border-black bg-card-bg flex items-center justify-between font-black text-sm" style="background-color: var(--card-bg)">
-                  <span id="univ-source-label">PDF Document</span>
-                  <span class="material-symbols-outlined text-brand-lime text-xl font-black">check_circle</span>
+                <div id="univ-source-display" class="p-3.5 rounded-xl border-2 border-black bg-card-bg flex items-center justify-between font-black text-sm gap-2" style="background-color: var(--card-bg)">
+                  <span id="univ-source-label" class="truncate">PDF Document</span>
+                  <span class="material-symbols-outlined text-brand-lime text-xl font-black shrink-0">check_circle</span>
                 </div>
               </div>
 
-              <div class="w-12 h-12 rounded-full bg-brand-yellow border-3 border-black boxy-shadow flex items-center justify-center text-black shrink-0 -my-2 sm:my-0 rotate-90 sm:rotate-0">
+              <div class="w-11 h-11 rounded-full bg-brand-yellow border-3 border-black boxy-shadow flex items-center justify-center text-black shrink-0 -my-1 sm:my-0 rotate-90 sm:rotate-0">
                 <span class="material-symbols-outlined text-2xl font-black">arrow_forward</span>
               </div>
 
-              <div class="w-full sm:w-1/2 space-y-2">
+              <div class="w-full sm:flex-1 sm:min-w-0 space-y-2">
                 <label class="text-xs font-black uppercase text-neutral-400">Target Output Format</label>
-                <div id="univ-target-display" class="p-3.5 rounded-xl border-2 border-black bg-brand-yellow text-black flex items-center justify-between font-black text-sm">
-                  <span id="univ-target-label">Word Document (.docx)</span>
-                  <span class="material-symbols-outlined text-black text-xl font-black">expand_more</span>
+                <div id="univ-target-display" class="p-3.5 rounded-xl border-2 border-black bg-brand-yellow text-black flex items-center justify-between font-black text-sm gap-2">
+                  <span id="univ-target-label" class="truncate">Word Document (.docx)</span>
+                  <span class="material-symbols-outlined text-black text-xl font-black shrink-0">expand_more</span>
                 </div>
               </div>
             </div>
@@ -1745,8 +1921,8 @@
         </div>
 
         <!-- STEP 4: SUCCESS & DOWNLOAD -->
-        <div id="univ-download-step" class="hidden py-12 text-center space-y-8">
-          <div class="w-24 h-24 rounded-3xl bg-brand-lime text-black border-4 border-black boxy-shadow flex items-center justify-center text-5xl mx-auto animate-bounce">
+        <div id="univ-download-step" class="hidden py-10 text-center space-y-6">
+          <div class="w-20 h-20 rounded-3xl bg-brand-lime text-black border-4 border-black boxy-shadow flex items-center justify-center text-5xl mx-auto">
             <span class="material-symbols-outlined text-5xl font-black">check_circle</span>
           </div>
           <div class="max-w-md mx-auto">
@@ -1754,6 +1930,8 @@
             <h3 class="text-3xl sm:text-4xl font-black uppercase mb-2">Transformed!</h3>
             <p id="univ-download-info" class="text-neutral-300 text-sm font-bold">Your converted file is compiled and ready for instant download.</p>
           </div>
+
+          <div id="univ-result-preview" class="max-w-xl mx-auto text-left"></div>
 
           <!-- Download Action Buttons -->
           <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -1819,12 +1997,12 @@
         <!-- STEP 2: TOOL CONFIGURATION & FILE MANAGEMENT -->
         <div id="config-step" class="hidden space-y-8">
           <!-- Files List / Summary Strip -->
-          <div class="flex items-center justify-between border-b-3 border-black pb-4">
-            <div class="flex items-center gap-3">
-              <span class="material-symbols-outlined text-brand-lime text-2xl font-black">description</span>
-              <h3 class="font-black text-lg uppercase" id="files-summary-title">Loaded Documents</h3>
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b-3 border-black pb-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-brand-lime text-2xl font-black shrink-0">description</span>
+              <h3 class="font-black text-lg uppercase truncate" id="files-summary-title">Loaded Documents</h3>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
               <button type="button" onclick="resetWorkspace()" class="btn-boxy px-3.5 py-1.5 bg-red-500 text-white text-xs font-bold flex items-center gap-1">
                 <span class="material-symbols-outlined text-sm font-black">restart_alt</span>
                 <span>Change File</span>
@@ -1835,6 +2013,8 @@
               </button>
             </div>
           </div>
+
+          <div id="tool-error-banner" class="hidden kit-error-card p-4 rounded-xl bg-red-500/15 border-2 border-red-500 text-left space-y-2"></div>
 
           <!-- Dynamic Tool Option Controls Container -->
           <div id="dynamic-tool-controls" class="space-y-6">
@@ -1871,14 +2051,16 @@
         </div>
 
         <!-- STEP 4: SUCCESS & DOWNLOAD -->
-        <div id="download-step" class="hidden py-12 text-center space-y-8">
-          <div class="w-24 h-24 rounded-3xl bg-brand-lime text-black border-4 border-black boxy-shadow flex items-center justify-center text-5xl mx-auto animate-bounce">
+        <div id="download-step" class="hidden py-10 text-center space-y-6">
+          <div class="w-20 h-20 rounded-3xl bg-brand-lime text-black border-4 border-black boxy-shadow flex items-center justify-center text-5xl mx-auto">
             <span class="material-symbols-outlined text-5xl font-black">download_done</span>
           </div>
           <div class="max-w-md mx-auto">
             <h3 class="text-3xl sm:text-4xl font-black uppercase mb-2">Done & Ready!</h3>
             <p id="download-info" class="text-neutral-300 text-sm font-bold">Your document was processed cleanly without leaving your browser.</p>
           </div>
+
+          <div id="tool-result-preview" class="max-w-xl mx-auto text-left"></div>
 
           <!-- Download Action Buttons -->
           <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -1904,7 +2086,7 @@
           <span>ALL 572+ TOOLS</span>
         </button>
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="px-3 py-1 rounded-full border border-black/40 bg-black/30 text-[11px] font-mono font-bold flex items-center gap-1.5">
+          <span class="px-3 py-1 rounded-full border border-black/40 bg-black/15 text-[11px] font-mono font-bold flex items-center gap-1.5" style="color: var(--fg)">
             <span class="nothing-dot-led"></span> Local · Nothing Uploaded
           </span>
           <button type="button" id="kit-tool-fav-btn" class="btn-boxy px-3.5 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1" style="background-color: var(--card-bg);">
@@ -1914,12 +2096,12 @@
         </div>
       </div>
 
-      <div class="boxy-card nothing-corner-dots p-6 mb-6 flex flex-col sm:flex-row items-center gap-5" style="background-color: var(--card-bg);">
+      <div class="boxy-card nothing-corner-dots p-5 sm:p-6 mb-6 flex flex-col sm:flex-row items-center gap-5" style="background-color: var(--card-bg);">
         <div class="w-16 h-16 rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center shrink-0">
           <span id="kit-tool-icon" class="material-symbols-outlined text-4xl font-black">bolt</span>
         </div>
-        <div class="text-center sm:text-left min-w-0 flex-1">
-          <h1 id="kit-tool-title" class="text-2xl sm:text-3xl font-black uppercase font-dotmatrix truncate">Tool Title</h1>
+        <div class="text-center sm:text-left min-w-0 flex-1 w-full">
+          <h1 id="kit-tool-title" class="text-2xl sm:text-3xl font-black uppercase font-dotmatrix break-words">Tool Title</h1>
           <p id="kit-tool-desc" class="text-neutral-300 text-xs sm:text-sm mt-1 font-bold">Description</p>
         </div>
       </div>
@@ -1983,6 +2165,14 @@
       <span class="text-[10px] font-black uppercase tracking-wider mt-0.5">Theme</span>
     </button>
   </nav>
+
+  <!-- FLOATING SCROLL-TO-TOP PILL -->
+  <button type="button" id="scroll-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Scroll to top"
+    class="scroll-top-pill btn-boxy btn-primary-nothing px-3.5 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
+    <span class="nothing-dot-led"></span>
+    <span class="material-symbols-outlined text-base font-black">arrow_upward</span>
+    <span class="font-dotmatrix">TOP</span>
+  </button>
 
   <!-- JAVASCRIPT LOGIC & TOOL ENGINE -->
   <script>
@@ -2407,7 +2597,7 @@
       if (hash.startsWith('tool-')) {
         const toolId = hash.replace('tool-', '');
         router.navigate(toolId, false);
-      } else if (TOOLS_DATABASE.some(t => t.id === hash)) {
+      } else if (TOOLS_DATABASE.some(t => t.id === hash) || (window.findToolById && window.findToolById(hash))) {
         router.navigate(hash, false);
       } else {
         router.navigate('home', false);
@@ -2447,6 +2637,7 @@
         const homeView = document.getElementById('view-home');
         const toolView = document.getElementById('view-tool');
         const universalView = document.getElementById('view-universal');
+        const kitView = document.getElementById('view-kit-tool');
 
         if (target === 'home') {
           if (updateHash && window.location.hash && !['#tools', '#features', '#faq'].includes(window.location.hash)) {
@@ -2458,6 +2649,7 @@
           homeView.classList.add('view-enter');
           toolView.classList.add('hidden');
           if (universalView) universalView.classList.add('hidden');
+          if (kitView) kitView.classList.add('hidden');
           announceA11y("Navigated to PDFZen homepage");
         } else if (target === 'universal') {
           if (updateHash) {
@@ -2465,6 +2657,7 @@
           }
           homeView.classList.add('hidden');
           toolView.classList.add('hidden');
+          if (kitView) kitView.classList.add('hidden');
           if (universalView) {
             universalView.classList.remove('hidden');
             universalView.classList.remove('view-enter');
@@ -2486,6 +2679,7 @@
             }
             homeView.classList.add('hidden');
             if (universalView) universalView.classList.add('hidden');
+            if (kitView) kitView.classList.add('hidden');
             toolView.classList.remove('hidden');
             toolView.classList.remove('view-enter');
             void toolView.offsetWidth;
@@ -2618,6 +2812,13 @@
       document.getElementById('download-step').classList.add('hidden');
       document.getElementById('dynamic-tool-controls').innerHTML = '';
       document.getElementById('add-more-btn').classList.add('hidden');
+      const errBanner = document.getElementById('tool-error-banner');
+      if (errBanner) { errBanner.classList.add('hidden'); errBanner.innerHTML = ''; }
+      const resPreview = document.getElementById('tool-result-preview');
+      if (resPreview) {
+        if (resPreview._previewUrl) { try { URL.revokeObjectURL(resPreview._previewUrl); } catch (e) {} resPreview._previewUrl = null; }
+        resPreview.innerHTML = '';
+      }
     }
     window.resetWorkspace = resetWorkspace;
 
@@ -2632,19 +2833,22 @@
         dropZone.addEventListener(eventName, (e) => {
           e.preventDefault();
           e.stopPropagation();
-          dropZone.classList.add('dragover');
+          dropZone.classList.add('dragover', 'kit-dz-bounce');
         }, false);
       });
 
-      ['dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dropZone.classList.remove('dragover');
-        }, false);
-      });
+      dropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!dropZone.contains(e.relatedTarget)) {
+          dropZone.classList.remove('dragover', 'kit-dz-bounce');
+        }
+      }, false);
 
       dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('dragover', 'kit-dz-bounce');
         const dt = e.dataTransfer;
         const files = Array.from(dt.files);
         handleSelectedFiles(files);
@@ -3393,7 +3597,7 @@
 
         <!-- Signature Pad Canvas in Boxy Border -->
         <div class="border-3 border-black rounded-2xl p-2 bg-white flex flex-col items-center justify-center boxy-shadow">
-          <canvas id="sig-canvas" width="550" height="180" class="w-full h-44 bg-white rounded-xl cursor-crosshair touch-none"></canvas>
+          <canvas id="sig-canvas" width="550" height="209" style="aspect-ratio: 1 / 0.38;" class="w-full h-auto bg-white rounded-xl cursor-crosshair touch-none"></canvas>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -3440,6 +3644,7 @@
         sigPadCanvas.width = Math.min(600, Math.max(280, containerWidth - 20));
         sigPadCanvas.height = Math.round(sigPadCanvas.width * 0.38);
       }
+      sigPadCanvas.style.aspectRatio = `${sigPadCanvas.width} / ${sigPadCanvas.height}`;
 
       sigPadCtx = sigPadCanvas.getContext('2d');
       sigPadCtx.strokeStyle = '#000000';
@@ -4663,6 +4868,8 @@
     // ==========================================
     async function executeCurrentTool() {
     window.executeCurrentTool = executeCurrentTool;
+      const errBanner = document.getElementById('tool-error-banner');
+      if (errBanner) { errBanner.classList.add('hidden'); errBanner.innerHTML = ''; }
       document.getElementById('config-step').classList.add('hidden');
       document.getElementById('progress-step').classList.remove('hidden');
       updateProgress(15, "Starting local execution in RAM...");
@@ -4708,6 +4915,12 @@
         showToast(`Error: ${err.message}`, "error");
         document.getElementById('progress-step').classList.add('hidden');
         document.getElementById('config-step').classList.remove('hidden');
+        if (errBanner) {
+          errBanner.innerHTML = `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><div class="text-xs font-black uppercase text-red-400">Execution Failed</div><p class="text-xs font-mono font-bold mt-0.5 break-words"></p></div><button type="button" onclick="this.closest('#tool-error-banner').classList.add('hidden')" class="px-2 py-1 rounded border border-black text-[10px] font-black shrink-0">Dismiss</button></div>`;
+          const p = errBanner.querySelector('p');
+          if (p) p.innerText = err.message || 'Unexpected error';
+          errBanner.classList.remove('hidden');
+        }
         window.lastExecutionError = err;
         throw err;
       }
@@ -4727,6 +4940,78 @@
       }
     }
 
+    function renderDownloadBlobPreview(blob, filename, hostEl, url) {
+      if (!hostEl || !blob) return;
+      if (hostEl._previewUrl && hostEl._previewUrl !== url) {
+        try { URL.revokeObjectURL(hostEl._previewUrl); } catch (e) {}
+      }
+      hostEl._previewUrl = url;
+      const type = String(blob.type || '').toLowerCase();
+      const fname = String(filename || '').toLowerCase();
+      const isImg = /^image\//.test(type) || /\.(png|jpe?g|webp|gif|svg|bmp)$/.test(fname);
+      const isPdf = /pdf/.test(type) || /\.pdf$/.test(fname);
+      const isTxt = /^text\//.test(type) || /\.(txt|csv|json|html?|md)$/.test(fname);
+
+      if (isImg) {
+        hostEl.innerHTML = `<div class="kit-result-card boxy-card p-3 flex flex-col items-center gap-2"><img alt="Output preview" class="max-h-56 max-w-full rounded-xl border-2 border-black object-contain"/><div class="shell-img-meta text-[11px] font-mono opacity-80"></div></div>`;
+        hostEl.querySelector('img').src = url;
+        hostEl.querySelector('.shell-img-meta').innerText = `${filename} • ${formatBytes(blob.size)}`;
+      } else if (isPdf) {
+        hostEl.innerHTML = `
+          <div class="kit-preview-pdf-card boxy-card p-3 flex items-center gap-4 flex-wrap">
+            <div class="shell-pdf-thumb w-16 h-24 rounded-lg border-2 border-black bg-white text-black flex flex-col items-center justify-center shrink-0 overflow-hidden">
+              <span class="material-symbols-outlined text-2xl text-red-600 font-black">picture_as_pdf</span>
+              <span class="text-[9px] font-mono font-black">PDF</span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-black uppercase flex items-center gap-2 flex-wrap">
+                <span class="truncate max-w-[260px]"></span>
+                <span class="shell-pdf-pages sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px]">PDF</span>
+              </div>
+              <div class="text-[11px] font-mono opacity-80">${formatBytes(blob.size)} • Ready locally</div>
+            </div>
+            <a target="_blank" rel="noopener" class="btn-boxy px-3.5 py-2 bg-card-bg text-xs font-black flex items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
+              <span class="material-symbols-outlined text-sm font-black">open_in_new</span>
+              <span>Preview</span>
+            </a>
+          </div>`;
+        hostEl.querySelector('span.truncate').innerText = filename;
+        hostEl.querySelector('a').href = url;
+        if (window.pdfjsLib) {
+          blob.arrayBuffer().then(ab => window.pdfjsLib.getDocument({ data: new Uint8Array(ab) }).promise).then(async pdf => {
+            if (!hostEl.isConnected) return;
+            const pgEl = hostEl.querySelector('.shell-pdf-pages');
+            if (pgEl) pgEl.innerText = `${pdf.numPages} Page${pdf.numPages === 1 ? '' : 's'}`;
+            const thumb = hostEl.querySelector('.shell-pdf-thumb');
+            if (thumb) {
+              const p = await pdf.getPage(1);
+              const vp0 = p.getViewport({ scale: 1 });
+              const vp = p.getViewport({ scale: Math.min(1.0, Math.max(0.2, 80 / Math.max(1, vp0.width))) });
+              const c = document.createElement('canvas');
+              c.width = Math.max(36, Math.round(vp.width));
+              c.height = Math.max(48, Math.round(vp.height));
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+              await p.render({ canvasContext: ctx, viewport: vp }).promise;
+              if (!hostEl.isConnected) return;
+              c.className = 'w-full h-full object-contain block';
+              thumb.innerHTML = ''; thumb.appendChild(c);
+            }
+          }).catch(() => {});
+        }
+      } else if (isTxt && blob.size < 128 * 1024) {
+        blob.text().then(txt => {
+          if (!hostEl.isConnected) return;
+          const sn = txt.length > 600 ? txt.slice(0, 600) + '\n...' : txt;
+          hostEl.innerHTML = `<div class="kit-result-card boxy-card p-3 space-y-2"><div class="flex items-center justify-between text-xs font-black uppercase"><span>Output Preview</span><button type="button" class="shell-copy-txt sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px]">Copy Text</button></div><pre class="p-2.5 rounded-xl bg-black/15 border border-black/25 font-mono text-[11px] max-h-40 overflow-auto whitespace-pre-wrap break-words"></pre></div>`;
+          hostEl.querySelector('pre').innerText = sn;
+          hostEl.querySelector('.shell-copy-txt').onclick = () => navigator.clipboard?.writeText(txt).then(() => showToast('Copied to clipboard!', 'success')).catch(() => {});
+        }).catch(() => {});
+      } else {
+        hostEl.innerHTML = '';
+      }
+    }
+
     function showDownloadStep() {
       if (!processedBlob) return;
       document.getElementById('progress-step').classList.add('hidden');
@@ -4741,9 +5026,13 @@
       }
 
       const btn = document.getElementById('main-download-btn');
+      if (btn && btn.href && btn.href.startsWith('blob:')) {
+        try { URL.revokeObjectURL(btn.href); } catch (e) {}
+      }
       const url = URL.createObjectURL(processedBlob);
       btn.href = url;
       btn.download = processedFilename;
+      renderDownloadBlobPreview(processedBlob, processedFilename, document.getElementById('tool-result-preview'), url);
       announceA11y("Document processing complete. Ready to download.");
     }
 
@@ -6545,6 +6834,62 @@ ${rowsXml}  </sheetData>
       }
     }
 
+    let searchActiveIdx = 0;
+    let searchPtrX = -1;
+    let searchPtrY = -1;
+    let searchHoverLockX = null;
+    let searchHoverLockY = null;
+
+    document.addEventListener('mousemove', (e) => {
+      searchPtrX = e.clientX;
+      searchPtrY = e.clientY;
+    }, { passive: true });
+
+    function lockSearchHoverToPointer() {
+      searchHoverLockX = searchPtrX;
+      searchHoverLockY = searchPtrY;
+      document.getElementById('search-results')?.classList.add('keyboard-nav');
+    }
+    window.lockSearchHoverToPointer = lockSearchHoverToPointer;
+
+    function handleSearchItemHover(idx, ev) {
+      if (!ev) return;
+      if (searchHoverLockX !== null && ev.clientX === searchHoverLockX && ev.clientY === searchHoverLockY) {
+        return;
+      }
+      searchHoverLockX = null;
+      searchHoverLockY = null;
+      document.getElementById('search-results')?.classList.remove('keyboard-nav');
+      syncSearchModalHighlight(idx, false);
+    }
+    window.handleSearchItemHover = handleSearchItemHover;
+
+    function syncSearchModalHighlight(newIdx, shouldScroll = true) {
+      const items = Array.from(document.querySelectorAll('#search-results .search-result-item'));
+      if (!items.length) { searchActiveIdx = -1; return; }
+      const len = items.length;
+      searchActiveIdx = ((newIdx % len) + len) % len;
+      items.forEach((el, i) => {
+        const active = i === searchActiveIdx;
+        el.classList.toggle('search-result-active', active);
+        el.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active && shouldScroll) {
+          el.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+    window.syncSearchModalHighlight = syncSearchModalHighlight;
+
+    function clearModalSearch() {
+      const input = document.getElementById('tool-search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      if (typeof window.filterToolsInModal === 'function') window.filterToolsInModal('');
+    }
+    window.clearModalSearch = clearModalSearch;
+
     function openSearchModal() {
       const modal = document.getElementById('search-modal');
       modal.classList.remove('hidden');
@@ -6560,7 +6905,7 @@ ${rowsXml}  </sheetData>
         input.value = '';
         input.focus();
       }
-      filterToolsInModal('');
+      if (typeof window.filterToolsInModal === 'function') window.filterToolsInModal('');
     }
 
     function closeSearchModal() {
@@ -6585,14 +6930,75 @@ ${rowsXml}  </sheetData>
       initSearchBackdrop();
     }
 
+    // Floating scroll-to-top pill visibility & card keyboard activation
+    (function setupShellScrollAndCards() {
+      let ticking = false;
+      const updateScrollTopBtn = () => {
+        ticking = false;
+        const btn = document.getElementById('scroll-top-btn');
+        if (btn) btn.classList.toggle('visible', window.scrollY > 360);
+      };
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateScrollTopBtn);
+        }
+      }, { passive: true });
+    })();
+
     document.addEventListener('keydown', (e) => {
       const modal = document.getElementById('search-modal');
       const isModalOpen = modal && !modal.classList.contains('hidden');
+      const drawer = document.getElementById('mobile-cat-drawer');
+      const isDrawerOpen = drawer && drawer.classList.contains('open');
 
       if (e.key === 'Escape' && isModalOpen) {
         e.preventDefault();
         closeSearchModal();
         return;
+      }
+
+      if (e.key === 'Escape' && isDrawerOpen) {
+        e.preventDefault();
+        if (window.closeMobileDrawer) window.closeMobileDrawer();
+        return;
+      }
+
+      if (isModalOpen) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          lockSearchHoverToPointer();
+          syncSearchModalHighlight(searchActiveIdx + 1, true);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          lockSearchHoverToPointer();
+          syncSearchModalHighlight(searchActiveIdx - 1, true);
+          return;
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          lockSearchHoverToPointer();
+          syncSearchModalHighlight(0, true);
+          return;
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          lockSearchHoverToPointer();
+          const items = document.querySelectorAll('#search-results .search-result-item');
+          if (items.length) syncSearchModalHighlight(items.length - 1, true);
+          return;
+        }
+        if (e.key === 'Enter') {
+          const items = document.querySelectorAll('#search-results .search-result-item');
+          const targetItem = items[searchActiveIdx] || items[0];
+          if (targetItem) {
+            e.preventDefault();
+            targetItem.click();
+          }
+          return;
+        }
       }
 
       const activeTag = document.activeElement ? document.activeElement.tagName : '';
@@ -6610,17 +7016,30 @@ ${rowsXml}  </sheetData>
         openSearchModal();
         return;
       }
+
+      if ((e.key === 'Enter' || e.key === ' ') && !isInputActive && !isModalOpen) {
+        const cardBtn = document.activeElement?.closest?.('[role="button"][tabindex="0"]');
+        if (cardBtn && cardBtn === document.activeElement) {
+          e.preventDefault();
+          cardBtn.click();
+        }
+      }
     });
 
     function filterToolsInModal(query) {
       const container = document.getElementById('search-results');
+      const clearBtn = document.getElementById('modal-search-clear');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !query);
+        clearBtn.classList.toggle('flex', !!query);
+      }
       const q = query.toLowerCase().trim();
       const matches = TOOLS_DATABASE.filter(t => t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q));
 
       let omniHtml = '';
       if (['word', 'doc', 'docx', 'convert', 'universal', 'omni'].some(k => q.includes(k) || k.includes(q))) {
         omniHtml = `
-          <div onclick="closeSearchModal(); router.navigate('universal')" class="search-result-item p-3.5 rounded-xl border-2 border-black bg-brand-pink/20 hover:bg-brand-pink hover:text-white flex items-center justify-between cursor-pointer transition-colors group mb-2">
+          <div role="option" onclick="closeSearchModal(); router.navigate('universal')" class="search-result-item p-3.5 rounded-xl border-2 border-black bg-brand-pink/20 hover:bg-brand-pink hover:text-white flex items-center justify-between cursor-pointer transition-colors group mb-2">
             <div class="flex items-center gap-3">
               <span class="material-symbols-outlined font-black text-xl text-brand-pink group-hover:text-white">all_inclusive</span>
               <div>
@@ -6634,11 +7053,12 @@ ${rowsXml}  </sheetData>
 
       if (matches.length === 0 && !omniHtml) {
         container.innerHTML = `<div class="py-6 text-center text-xs font-bold text-neutral-400">No matching tools found</div>`;
+        searchActiveIdx = -1;
         return;
       }
 
       const listHtml = matches.map(t => `
-        <div onclick="closeSearchModal(); router.navigate('${t.id}')" class="search-result-item p-3.5 rounded-xl border-2 border-black hover:bg-brand-lime hover:text-black flex items-center justify-between cursor-pointer transition-colors group">
+        <div role="option" onclick="closeSearchModal(); router.navigate('${t.id}')" class="search-result-item p-3.5 rounded-xl border-2 border-black hover:bg-brand-lime hover:text-black flex items-center justify-between cursor-pointer transition-colors group">
           <div class="flex items-center gap-3">
             <span class="material-symbols-outlined font-black text-xl">${t.icon}</span>
             <div>
@@ -6651,6 +7071,7 @@ ${rowsXml}  </sheetData>
       `).join('');
 
       container.innerHTML = omniHtml + listHtml;
+      syncSearchModalHighlight(0);
     }
 
     function showPrivacyModal() {
@@ -6748,6 +7169,10 @@ ${rowsXml}  </sheetData>
       document.getElementById('univ-config-step')?.classList.add('hidden');
       document.getElementById('univ-progress-step')?.classList.add('hidden');
       document.getElementById('univ-download-step')?.classList.add('hidden');
+      const errBanner = document.getElementById('univ-error-banner');
+      if (errBanner) { errBanner.classList.add('hidden'); errBanner.innerHTML = ''; }
+      const resPreview = document.getElementById('univ-result-preview');
+      if (resPreview) { resPreview._previewUrl = null; resPreview.innerHTML = ''; }
     }
 
     function detectFileFormat(filename) {
@@ -7203,6 +7628,8 @@ ${rowsXml}  </sheetData>
         return;
       }
 
+      const uErrBanner = document.getElementById('univ-error-banner');
+      if (uErrBanner) { uErrBanner.classList.add('hidden'); uErrBanner.innerHTML = ''; }
       document.getElementById('univ-config-step').classList.add('hidden');
       document.getElementById('univ-progress-step').classList.remove('hidden');
       updateUnivProgress(15, "Reading file bytes...", "Allocating memory buffers in browser RAM");
@@ -7325,6 +7752,13 @@ ${rowsXml}  </sheetData>
         showToast(`Conversion failed: ${err.message}`, "error");
         document.getElementById('univ-progress-step').classList.add('hidden');
         document.getElementById('univ-config-step').classList.remove('hidden');
+        const uErrBanner = document.getElementById('univ-error-banner');
+        if (uErrBanner) {
+          uErrBanner.innerHTML = `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><div class="text-xs font-black uppercase text-red-400">Conversion Failed</div><p class="text-xs font-mono font-bold mt-0.5 break-words"></p></div><button type="button" onclick="this.closest('#univ-error-banner').classList.add('hidden')" class="px-2 py-1 rounded border border-black text-[10px] font-black shrink-0">Dismiss</button></div>`;
+          const p = uErrBanner.querySelector('p');
+          if (p) p.innerText = err.message || 'Conversion error';
+          uErrBanner.classList.remove('hidden');
+        }
       }
     }
 
@@ -7361,6 +7795,7 @@ ${rowsXml}  </sheetData>
         const sizeStr = univState.convertedBlob ? formatBytes(univState.convertedBlob.size) : '0 B';
         info.innerText = `Created ${univState.convertedFilename} (${sizeStr}) in client memory.`;
       }
+      renderDownloadBlobPreview(univState.convertedBlob, univState.convertedFilename, document.getElementById('univ-result-preview'), url);
       announceA11y(`Conversion finished. ${univState.convertedFilename} is ready to download.`);
     }
 

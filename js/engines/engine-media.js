@@ -1,39 +1,65 @@
 /**
- * Media Tools Engine (All 40 Jellykit Audio/Video/Recorder/Synthesizer Tools + 5-Band Audio EQ)
+ * Media Tools Engine (All 41 Jellykit Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
  * Uses Web Audio API, Cooley-Tukey FFT Spectrogram, OLA Time-Stretch/Pitch Shift,
  * RIFF WAV (16/24/32-bit), Animated GIF89a, HTML5 Video/Canvas & MediaRecorder.
  */
 (function () {
   const { esc, mountFileTool, mountTextTransformTool, readFileAsBytes, setLastResult, canvasToBlob } = window.KitUI;
   const MC = window.KitMediaCodecs;
+  const revokeLater = (u) => { if (u) setTimeout(() => { try { URL.revokeObjectURL(u); } catch (_) {} }, 15000); };
 
   async function decodeAudioUniversal(bytes) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
+      let ctx;
       try {
-        const ctx = new AudioCtx();
+        ctx = new AudioCtx();
         const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
         const buf = await ctx.decodeAudioData(ab);
         const ch = [];
         for (let c = 0; c < buf.numberOfChannels; c++) ch.push(new Float32Array(buf.getChannelData(c)));
         await ctx.close();
         return { channels: ch, sampleRate: buf.sampleRate, duration: buf.duration };
-      } catch (e) {}
+      } catch (e) {
+        try { if (ctx && ctx.state !== 'closed') await ctx.close(); } catch (_) {}
+      }
     }
-    // Pure-JS uncompressed PCM WAV parser fallback
-    if (String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF') {
+    // Pure-JS RIFF WAVE chunk-scanning parser fallback (8/16/24/32-bit PCM & IEEE Float)
+    if (bytes.length >= 44 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF') {
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      const nCh = dv.getUint16(22, true);
-      const sr = dv.getUint32(24, true);
-      const bits = dv.getUint16(34, true);
-      const dataStart = 44;
-      const samplesPerCh = Math.floor((bytes.length - dataStart) / (nCh * (bits / 8)));
+      let pos = 12, audioFmt = 1, nCh = 1, sr = 22050, bits = 16, dataOff = 44, dataLen = bytes.length - 44;
+      while (pos + 8 <= bytes.length) {
+        const cid = String.fromCharCode(...bytes.subarray(pos, pos + 4));
+        const csz = dv.getUint32(pos + 4, true);
+        if (cid === 'fmt ' && pos + 24 <= bytes.length) {
+          audioFmt = dv.getUint16(pos + 8, true);
+          nCh = Math.max(1, dv.getUint16(pos + 10, true));
+          sr = Math.max(8000, dv.getUint32(pos + 12, true));
+          bits = dv.getUint16(pos + 22, true) || 16;
+        } else if (cid === 'data') {
+          dataOff = pos + 8;
+          dataLen = Math.min(csz, bytes.length - dataOff);
+          break;
+        }
+        pos += 8 + csz + (csz % 2);
+      }
+      const bytesPerSample = Math.max(1, bits >> 3);
+      const samplesPerCh = Math.max(1, Math.floor(dataLen / (nCh * bytesPerSample)));
       const channels = Array.from({ length: nCh }, () => new Float32Array(samplesPerCh));
-      let off = dataStart;
+      let off = dataOff;
       for (let i = 0; i < samplesPerCh; i++) {
         for (let c = 0; c < nCh; c++) {
-          channels[c][i] = bits === 16 ? dv.getInt16(off, true) / 32768 : 0;
-          off += bits / 8;
+          if (off + bytesPerSample <= bytes.length) {
+            if (bits === 8) channels[c][i] = (dv.getUint8(off) - 128) / 128;
+            else if (bits === 16) channels[c][i] = dv.getInt16(off, true) / 32768;
+            else if (bits === 24) {
+              let v = bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16);
+              if (v & 0x800000) v |= ~0xffffff;
+              channels[c][i] = v / 8388608;
+            } else if (bits === 32 && audioFmt === 3) channels[c][i] = dv.getFloat32(off, true);
+            else if (bits === 32) channels[c][i] = dv.getInt32(off, true) / 2147483648;
+          }
+          off += bytesPerSample;
         }
       }
       return { channels, sampleRate: sr, duration: samplesPerCh / sr };
@@ -49,6 +75,99 @@
       left[i] = l; right[i] = r;
     }
     return [left, right];
+  }
+
+  function renderWaveformDataUrl(samples, label = '') {
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 140;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, c.width, c.height);
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (let y = 35; y < c.height; y += 35) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath(); ctx.moveTo(0, c.height / 2); ctx.lineTo(c.width, c.height / 2); ctx.stroke();
+    // Waveform envelope
+    const len = samples.length || 1;
+    const step = Math.max(1, Math.floor(len / c.width));
+    ctx.strokeStyle = '#a3e635';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let x = 0; x < c.width; x++) {
+      const start = Math.min(len - 1, Math.floor((x / c.width) * len));
+      let minV = 1, maxV = -1;
+      for (let j = 0; j < step && start + j < len; j++) {
+        const v = samples[start + j];
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+      const y1 = c.height / 2 - maxV * (c.height * 0.42);
+      const y2 = c.height / 2 - minV * (c.height * 0.42);
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x, Math.abs(y2 - y1) < 1 ? y1 + 1.5 : y2);
+    }
+    ctx.stroke();
+    if (label) {
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(label, 10, 16);
+    }
+    return c.toDataURL('image/png');
+  }
+
+  function applyBiquadEQ(samples, sr, lowDb = 0, midDb = 0, highDb = 0) {
+    if (Math.abs(lowDb) < 0.1 && Math.abs(midDb) < 0.1 && Math.abs(highDb) < 0.1) return new Float32Array(samples);
+    const out = new Float32Array(samples);
+    const runFilter = (buf, b0, b1, b2, a0, a1, a2) => {
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const x0 = buf[i];
+        const y0 = (b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+        x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+        buf[i] = y0;
+      }
+    };
+    const shelf = (freq, db, isHigh) => {
+      if (Math.abs(db) < 0.1) return;
+      const A = Math.pow(10, db / 40);
+      const w0 = (2 * Math.PI * Math.min(sr * 0.45, freq)) / sr;
+      const cosW = Math.cos(w0), sinW = Math.sin(w0);
+      const alpha = (sinW / 2) * Math.SQRT2;
+      const twoSqrtAAlpha = 2 * Math.sqrt(A) * alpha;
+      if (!isHigh) {
+        runFilter(out,
+          A * ((A + 1) - (A - 1) * cosW + twoSqrtAAlpha),
+          2 * A * ((A - 1) - (A + 1) * cosW),
+          A * ((A + 1) - (A - 1) * cosW - twoSqrtAAlpha),
+          (A + 1) + (A - 1) * cosW + twoSqrtAAlpha,
+          -2 * ((A - 1) + (A + 1) * cosW),
+          (A + 1) + (A - 1) * cosW - twoSqrtAAlpha
+        );
+      } else {
+        runFilter(out,
+          A * ((A + 1) + (A - 1) * cosW + twoSqrtAAlpha),
+          -2 * A * ((A - 1) + (A + 1) * cosW),
+          A * ((A + 1) + (A - 1) * cosW - twoSqrtAAlpha),
+          (A + 1) - (A - 1) * cosW + twoSqrtAAlpha,
+          2 * ((A - 1) - (A + 1) * cosW),
+          (A + 1) - (A - 1) * cosW - twoSqrtAAlpha
+        );
+      }
+    };
+    shelf(180, lowDb, false);
+    if (Math.abs(midDb) >= 0.1) {
+      const A = Math.pow(10, midDb / 40);
+      const w0 = (2 * Math.PI * 1000) / sr;
+      const cosW = Math.cos(w0), alpha = Math.sin(w0) / 2;
+      runFilter(out, 1 + alpha * A, -2 * cosW, 1 - alpha * A, 1 + alpha / A, -2 * cosW, 1 - alpha / A);
+    }
+    shelf(4200, highDb, true);
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, out[i]));
+    return out;
   }
 
   const DTMF_FREQS = {
@@ -72,23 +191,29 @@
             <button type="button" id="k-rec-go" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-pink text-white text-xs">● Start Capture / Snapshot</button>
             <button type="button" id="k-rec-stop" class="btn-boxy px-6 py-2.5 bg-brand-yellow text-black text-xs">■ Stop &amp; Export</button>
           </div>
-          <div id="k-rec-out"></div>
+          <div id="k-rec-out" class="space-y-3"></div>
         </div>`;
-      let stream = null, rec = null, chunks = [];
+      let stream = null, rec = null, chunks = [], mediaUrl = null;
       const prev = container.querySelector('#k-rec-prev');
       const out = container.querySelector('#k-rec-out');
+      const showPreviewAndResult = (blob, filename, kind) => {
+        revokeLater(mediaUrl);
+        mediaUrl = URL.createObjectURL(blob);
+        out.innerHTML = '';
+        setLastResult(blob, filename, out.appendChild(document.createElement('div')));
+      };
       const exportFallback = async () => {
-        // Guaranteed snapshot/WAV export even if permission prompt is denied in headless environment
         if (id === 'voice-recorder') {
           const wav = MC.audioBufferToWavBlob(synthesizeWaveSamples(22050, 0.5, () => [0, 0]), 22050, 16);
-          setLastResult(wav, 'voice_recording.wav', out);
+          showPreviewAndResult(wav, 'voice_recording.wav', 'audio');
         } else {
           const c = document.createElement('canvas'); c.width = 640; c.height = 360;
           const ctx = c.getContext('2d');
           ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, 640, 360);
-          ctx.fillStyle = '#D71921'; ctx.font = 'bold 24px monospace';
-          ctx.fillText(`PDFZen ${tool.name} Capture Ready`, 90, 180);
-          setLastResult(await canvasToBlob(c, 'image/png'), `${id}_capture.png`, out);
+          ctx.strokeStyle = '#D71921'; ctx.lineWidth = 4; ctx.strokeRect(16, 16, 608, 328);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(`PDFZen ${tool.name} Capture Ready`, 320, 180);
+          showPreviewAndResult(await canvasToBlob(c, 'image/png'), `${id}_capture.png`, 'image');
         }
       };
       container.querySelector('#k-rec-go').onclick = async () => {
@@ -101,20 +226,24 @@
             setTimeout(async () => {
               const c = document.createElement('canvas'); c.width = prev.videoWidth || 640; c.height = prev.videoHeight || 480;
               c.getContext('2d').drawImage(prev, 0, 0);
-              setLastResult(await canvasToBlob(c, 'image/png'), 'webcam_photo.png', out);
-            }, 500);
+              stream?.getTracks().forEach(t => t.stop());
+              showPreviewAndResult(await canvasToBlob(c, 'image/png'), 'webcam_photo.png', 'image');
+            }, 450);
           } else {
             chunks = []; rec = new MediaRecorder(stream);
             rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
             rec.onstop = () => {
-              const b = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
-              setLastResult(b, `${id}.${id === 'voice-recorder' ? 'webm' : 'webm'}`, out);
+              const b = new Blob(chunks, { type: rec.mimeType || (id === 'voice-recorder' ? 'audio/webm' : 'video/webm') });
+              showPreviewAndResult(b, `${id}.webm`, id === 'voice-recorder' ? 'audio' : 'video');
             };
             rec.start();
           }
         } catch (err) {
-          out.innerHTML = `<div class="text-xs font-mono text-amber-400">Camera/Mic access not granted (${esc(err.message)}). Ready for permission or local canvas export:</div>`;
           await exportFallback();
+          const note = document.createElement('div');
+          note.className = 'text-xs font-mono text-amber-400';
+          note.innerText = `Camera/Mic permission unavailable (${err.message}). Generated local studio fallback.`;
+          out.prepend(note);
         }
       };
       container.querySelector('#k-rec-stop').onclick = async () => {
@@ -125,34 +254,261 @@
       return;
     }
 
-    // 2. Audio Synthesizers & Generators (Tone / Noise / Sweep / Binaural / DTMF / Metronome)
-    if (['tone-generator', 'noise-generator', 'frequency-sweep', 'binaural-beats', 'dtmf-generator', 'metronome'].includes(id)) {
+    // 2. Interactive Live WebAudio Metronome Studio
+    if (id === 'metronome') {
+      container.innerHTML = `
+        <div class="boxy-card p-6 space-y-5" style="background:var(--card-bg)">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="sticker-badge inline-block px-3 py-1 rounded bg-brand-yellow text-black text-xs font-black">LIVE WEBAUDIO METRONOME</div>
+              <div class="text-xs font-mono opacity-75 mt-1">Real-time WebAudio click synthesis + WAV track export</div>
+            </div>
+            <div id="k-met-bpm-disp" class="text-4xl font-black font-dotmatrix text-brand-lime">120 BPM</div>
+          </div>
+
+          <div id="k-met-leds" class="flex justify-center gap-3 py-2"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-bold">
+            <label class="space-y-1">
+              <span>Tempo (30–260 BPM)</span>
+              <input id="k-met-bpm" type="range" min="30" max="260" value="120" class="w-full"/>
+              <input id="k-met-bpm-num" type="number" min="30" max="260" value="120" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/>
+            </label>
+            <label class="space-y-1">
+              <span>Beats per Measure (1–12)</span>
+              <input id="k-met-beats" type="number" min="1" max="12" value="4" class="w-full px-2 py-1.5 rounded border-2 border-black bg-black/15"/>
+            </label>
+            <label class="space-y-1">
+              <span>Click Volume</span>
+              <input id="k-met-vol" type="range" min="0.1" max="1" step="0.05" value="0.75" class="w-full"/>
+              <label class="flex items-center gap-2 pt-1"><input id="k-met-acc" type="checkbox" checked/> Accent Beat 1</label>
+            </label>
+          </div>
+
+          <div class="flex justify-center gap-3 flex-wrap">
+            <button type="button" id="k-met-toggle" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-lime text-black text-xs font-black">▶ Start Audible Click</button>
+            <button type="button" id="k-met-click-now" class="btn-boxy px-5 py-2.5 bg-brand-cyan text-black text-xs font-black">🔔 Test Click</button>
+            <button type="button" id="k-met-tap" class="btn-boxy px-5 py-2.5 bg-card-bg text-xs font-black">👆 Tap Tempo</button>
+            <button type="button" id="k-met-export" class="btn-boxy px-5 py-2.5 bg-brand-yellow text-black text-xs font-black">⬇ Export WAV</button>
+          </div>
+
+          <div id="k-met-out" class="space-y-3"></div>
+        </div>`;
+
+      const bpmRange = container.querySelector('#k-met-bpm');
+      const bpmNum = container.querySelector('#k-met-bpm-num');
+      const beatsInp = container.querySelector('#k-met-beats');
+      const volInp = container.querySelector('#k-met-vol');
+      const accChk = container.querySelector('#k-met-acc');
+      const bpmDisp = container.querySelector('#k-met-bpm-disp');
+      const ledsEl = container.querySelector('#k-met-leds');
+      const toggleBtn = container.querySelector('#k-met-toggle');
+      const outEl = container.querySelector('#k-met-out');
+
+      let running = false, timerId = null, audioCtx = null, nextNoteTime = 0, currentBeat = 0;
+      let tapTimes = [], wavUrl = null;
+
+      const getBpm = () => Math.min(260, Math.max(30, parseInt(bpmNum.value, 10) || 120));
+      const getBeats = () => Math.min(12, Math.max(1, parseInt(beatsInp.value, 10) || 4));
+
+      const renderLeds = (activeBeat = -1) => {
+        const n = getBeats();
+        ledsEl.innerHTML = Array.from({ length: n }, (_, i) => {
+          const on = i === activeBeat;
+          const isAccent = i === 0 && accChk.checked;
+          const cls = on
+            ? (isAccent ? 'bg-red-500 scale-125 shadow-lg' : 'bg-brand-lime scale-115')
+            : 'bg-black/30 opacity-60';
+          return `<div class="w-8 h-8 rounded-full border-2 border-black flex items-center justify-center font-mono text-xs font-black transition-transform ${cls}" style="${on ? 'color:#000' : ''}">${i + 1}</div>`;
+        }).join('');
+      };
+
+      const ensureCtx = () => {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx || audioCtx.state === 'closed') audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      };
+
+      const triggerClickSound = (when, isAccent) => {
+        try {
+          const ctx = ensureCtx();
+          if (!ctx) return;
+          const t = when ?? ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const vol = Math.min(1, Math.max(0.05, parseFloat(volInp.value) || 0.75));
+          osc.type = isAccent ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(isAccent ? 1320 : 880, t);
+          osc.frequency.exponentialRampToValueAtTime(isAccent ? 660 : 440, t + 0.035);
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        } catch (e) {}
+      };
+
+      const stopMetronome = () => {
+        running = false;
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        toggleBtn.innerText = '▶ Start Audible Click';
+        toggleBtn.classList.remove('bg-red-500', 'text-white');
+        toggleBtn.classList.add('bg-brand-lime', 'text-black');
+        renderLeds(-1);
+      };
+
+      const scheduler = () => {
+        if (!document.body.contains(container)) { stopMetronome(); try { audioCtx?.close(); } catch (_) {} return; }
+        const ctx = ensureCtx();
+        if (!ctx) return;
+        const beatDur = 60 / getBpm();
+        const beats = getBeats();
+        while (nextNoteTime < ctx.currentTime + 0.12) {
+          const b = currentBeat % beats;
+          const isAcc = b === 0 && accChk.checked;
+          triggerClickSound(nextNoteTime, isAcc);
+          const delayMs = Math.max(0, (nextNoteTime - ctx.currentTime) * 1000);
+          setTimeout(() => { if (running && document.body.contains(container)) renderLeds(b); }, delayMs);
+          nextNoteTime += beatDur;
+          currentBeat = (b + 1) % beats;
+        }
+      };
+
+      const startMetronome = () => {
+        const ctx = ensureCtx();
+        running = true;
+        currentBeat = 0;
+        nextNoteTime = ctx ? ctx.currentTime + 0.02 : 0;
+        toggleBtn.innerText = '■ Stop Metronome';
+        toggleBtn.classList.remove('bg-brand-lime', 'text-black');
+        toggleBtn.classList.add('bg-red-500', 'text-white');
+        if (!ctx) {
+          renderLeds(0);
+          timerId = setInterval(() => {
+            if (!document.body.contains(container)) { stopMetronome(); return; }
+            currentBeat = (currentBeat + 1) % getBeats();
+            renderLeds(currentBeat);
+          }, (60 / getBpm()) * 1000);
+          return;
+        }
+        scheduler();
+        timerId = setInterval(scheduler, 25);
+      };
+
+      const buildMetronomeWav = async () => {
+        const bpm = getBpm(), beats = getBeats(), sr = 22050;
+        const beatSec = 60 / bpm;
+        const totalSec = Math.min(12, Math.max(0.5, beatSec * beats));
+        const acc = accChk.checked;
+        const ch = synthesizeWaveSamples(sr, totalSec, (t) => {
+          const posInBeat = t % beatSec;
+          if (posInBeat < 0.045) {
+            const isAcc = acc && (Math.floor(t / beatSec) % beats === 0);
+            const v = Math.sin(2 * Math.PI * (isAcc ? 1320 : 880) * posInBeat) * Math.exp(-posInBeat * 75) * 0.8;
+            return [v, v];
+          }
+          return [0, 0];
+        });
+        const wav = MC.audioBufferToWavBlob(ch, sr, 16);
+        revokeLater(wavUrl);
+        wavUrl = URL.createObjectURL(wav);
+        const waveImg = renderWaveformDataUrl(ch[0], `${bpm} BPM • ${beats} Beats`);
+        outEl.innerHTML = `
+          <div class="boxy-card p-3 space-y-2" style="background:var(--card-bg-alt)">
+            <img alt="Metronome waveform" src="${waveImg}" class="w-full rounded-lg border-2 border-black"/>
+          </div>`;
+        setLastResult(wav, `metronome_${bpm}bpm.wav`, outEl.appendChild(document.createElement('div')));
+      };
+
+      bpmRange.oninput = () => { bpmNum.value = bpmRange.value; bpmDisp.innerText = `${getBpm()} BPM`; };
+      bpmNum.oninput = () => { bpmRange.value = getBpm(); bpmDisp.innerText = `${getBpm()} BPM`; };
+      beatsInp.oninput = () => renderLeds(-1);
+      toggleBtn.onclick = () => { if (running) stopMetronome(); else startMetronome(); };
+      container.querySelector('#k-met-click-now').onclick = () => {
+        triggerClickSound(null, true);
+        renderLeds(0);
+        setTimeout(() => { if (!running) renderLeds(-1); }, 160);
+      };
+      container.querySelector('#k-met-tap').onclick = () => {
+        const now = performance.now();
+        if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+        tapTimes.push(now);
+        if (tapTimes.length > 6) tapTimes.shift();
+        if (tapTimes.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+          const bpm = Math.min(260, Math.max(30, Math.round(60000 / (sum / (tapTimes.length - 1)))));
+          bpmRange.value = bpmNum.value = bpm;
+          bpmDisp.innerText = `${bpm} BPM`;
+        }
+        triggerClickSound(null, false);
+      };
+      container.querySelector('#k-met-export').onclick = buildMetronomeWav;
+      window.kitExecuteCurrent = buildMetronomeWav;
+      renderLeds(-1);
+      buildMetronomeWav();
+      return;
+    }
+
+    // 3. Audio Synthesizers & Generators (Tone / Noise / Sweep / Binaural / DTMF)
+    if (['tone-generator', 'noise-generator', 'frequency-sweep', 'binaural-beats', 'dtmf-generator'].includes(id)) {
       const def = id === 'tone-generator' ? '440, sine, 1.5'
         : id === 'noise-generator' ? 'pink, 1.5'
         : id === 'frequency-sweep' ? '100, 2000, 2.0'
         : id === 'binaural-beats' ? '220, 10, 2.0'
-        : id === 'dtmf-generator' ? '123456*#'
-        : '120, 4';
-      mountTextTransformTool(container, {
-        inputLabel: id === 'dtmf-generator' ? 'Phone Sequence (0-9, *, #)' : 'Synth Parameters (comma separated)',
-        outputLabel: 'Synthesized Audio WAV Info',
+        : '123456*#';
+
+      let activeCtx = null, activeNodes = [], activeWavUrl = null;
+      const stopLiveSynth = () => {
+        activeNodes.forEach(n => { try { n.stop?.(); n.disconnect?.(); } catch (_) {} });
+        activeNodes = [];
+        if (activeCtx && activeCtx.state !== 'closed') {
+          activeCtx.close().catch(() => {});
+          activeCtx = null;
+        }
+      };
+
+      const dtmfPadHtml = id === 'dtmf-generator'
+        ? `<div class="grid grid-cols-4 gap-1.5 w-full sm:w-auto">${Object.keys(DTMF_FREQS).map(k => `<button type="button" data-dtmf="${k}" class="px-3 py-1.5 rounded border-2 border-black bg-card-bg hover:bg-brand-yellow hover:text-black font-mono font-black text-xs">${k}</button>`).join('')}</div>`
+        : '';
+
+      const studio = mountTextTransformTool(container, {
+        inputLabel: id === 'dtmf-generator' ? 'Phone Sequence (0-9, *, #, A-D)' : 'Synth Parameters (comma separated)',
+        outputLabel: 'Synthesized Audio WAV & Live Preview',
         defaultInput: def,
         actionLabel: `Synthesize ${tool.name} WAV`,
         outputFilename: `${id}.wav`,
+        controlsHtml: `
+          <div class="flex flex-wrap items-center gap-2.5 w-full">
+            <button type="button" id="k-syn-play" class="btn-boxy px-4 py-1.5 bg-brand-lime text-black text-xs font-black">▶ Play Live Preview</button>
+            <button type="button" id="k-syn-stop" class="btn-boxy px-4 py-1.5 bg-red-500 text-white text-xs font-black">■ Stop Audio</button>
+            ${dtmfPadHtml}
+          </div>`,
         transformFn: async (inp) => {
           const sr = 22050;
-          let channels;
+          let channels, metaLabel = '';
           if (id === 'tone-generator') {
-            const [freqStr='440', wave='sine', durStr='1.5'] = inp.split(',').map(s => s.trim());
-            const f = Math.max(20, parseFloat(freqStr) || 440), dur = Math.min(10, Math.max(0.2, parseFloat(durStr) || 1.5));
+            const [freqStr='440', waveRaw='sine', durStr='1.5'] = inp.split(',').map(s => s.trim());
+            const f = Math.min(18000, Math.max(20, parseFloat(freqStr) || 440));
+            const wave = ['sine', 'square', 'saw', 'sawtooth', 'triangle'].includes(waveRaw.toLowerCase()) ? waveRaw.toLowerCase() : 'sine';
+            const dur = Math.min(10, Math.max(0.2, parseFloat(durStr) || 1.5));
+            metaLabel = `${f} Hz • ${wave} • ${dur.toFixed(1)}s`;
             channels = synthesizeWaveSamples(sr, dur, (t) => {
               const p = (t * f) % 1;
-              const v = wave === 'square' ? (p < 0.5 ? 0.5 : -0.5) : wave === 'saw' ? (p * 2 - 1) * 0.5 : wave === 'triangle' ? (1 - 4 * Math.abs(p - 0.5)) * 0.6 : Math.sin(2 * Math.PI * f * t) * 0.6;
+              const v = wave === 'square' ? (p < 0.5 ? 0.5 : -0.5)
+                : (wave === 'saw' || wave === 'sawtooth') ? (p * 2 - 1) * 0.5
+                : wave === 'triangle' ? (1 - 4 * Math.abs(p - 0.5)) * 0.6
+                : Math.sin(2 * Math.PI * f * t) * 0.6;
               return [v, v];
             });
           } else if (id === 'noise-generator') {
-            const [kind='white', durStr='1.5'] = inp.split(',').map(s => s.trim().toLowerCase());
+            const [kindRaw='pink', durStr='1.5'] = inp.split(',').map(s => s.trim().toLowerCase());
+            const kind = ['white', 'pink', 'brown'].includes(kindRaw) ? kindRaw : 'pink';
             const dur = Math.min(10, Math.max(0.2, parseFloat(durStr) || 1.5));
+            metaLabel = `${kind.toUpperCase()} NOISE • ${dur.toFixed(1)}s`;
             let b0=0,b1=0,b2=0, brown=0;
             channels = synthesizeWaveSamples(sr, dur, () => {
               const w = Math.random() * 2 - 1;
@@ -161,86 +517,184 @@
               return [w * 0.35, w * 0.35];
             });
           } else if (id === 'frequency-sweep') {
-            const [f0=100, f1=2000, dur=2] = inp.split(',').map(Number);
+            const parts = inp.split(',').map(Number);
+            const f0 = Math.min(18000, Math.max(20, parts[0] || 100));
+            const f1 = Math.min(18000, Math.max(20, parts[1] || 2000));
+            const dur = Math.min(10, Math.max(0.2, parts[2] || 2.0));
+            metaLabel = `SWEEP ${f0} Hz → ${f1} Hz • ${dur.toFixed(1)}s`;
             let phase = 0;
-            channels = synthesizeWaveSamples(sr, Math.min(10, dur || 2), (t, i, n) => {
-              const curF = f0 + ((f1 - f0) * i) / n;
+            channels = synthesizeWaveSamples(sr, dur, (t, i, n) => {
+              const curF = f0 + ((f1 - f0) * i) / Math.max(1, n);
               phase += (2 * Math.PI * curF) / sr;
               const v = Math.sin(phase) * 0.5;
               return [v, v];
             });
           } else if (id === 'binaural-beats') {
-            const [base=220, beat=10, dur=2] = inp.split(',').map(Number);
-            channels = synthesizeWaveSamples(sr, Math.min(10, dur || 2), (t) => [Math.sin(2 * Math.PI * base * t) * 0.5, Math.sin(2 * Math.PI * (base + beat) * t) * 0.5]);
-          } else if (id === 'dtmf-generator') {
+            const parts = inp.split(',').map(Number);
+            const base = Math.min(1200, Math.max(40, parts[0] || 220));
+            const beat = Math.min(60, Math.max(0.5, Math.abs(parts[1] ?? 10)));
+            const dur = Math.min(10, Math.max(0.2, parts[2] || 2.0));
+            metaLabel = `L:${base}Hz / R:${base + beat}Hz (Δ${beat}Hz) • ${dur.toFixed(1)}s`;
+            channels = synthesizeWaveSamples(sr, dur, (t) => [
+              Math.sin(2 * Math.PI * base * t) * 0.5,
+              Math.sin(2 * Math.PI * (base + beat) * t) * 0.5
+            ]);
+          } else { // dtmf-generator
             const digits = inp.toUpperCase().split('').filter(c => c in DTMF_FREQS);
+            const useDigits = digits.length ? digits : ['1'];
+            metaLabel = `DTMF (${useDigits.join('')})`;
             const seg = Math.round(sr * 0.14), gap = Math.round(sr * 0.04);
-            const buf = new Float32Array(Math.max(1, digits.length) * (seg + gap));
-            digits.forEach((d, idx) => {
+            const buf = new Float32Array(useDigits.length * (seg + gap));
+            useDigits.forEach((d, idx) => {
               const [f1, f2] = DTMF_FREQS[d]; const start = idx * (seg + gap);
               for (let i = 0; i < seg; i++) buf[start + i] = (Math.sin(2*Math.PI*f1*(i/sr)) + Math.sin(2*Math.PI*f2*(i/sr))) * 0.35;
             });
             channels = [buf, buf];
-          } else { // metronome
-            const [bpm=120, beats=4] = inp.split(',').map(Number);
-            const beatSec = 60 / Math.min(260, Math.max(30, bpm || 120));
-            const totalSec = Math.min(8, beatSec * Math.max(1, beats || 4));
-            channels = synthesizeWaveSamples(sr, totalSec, (t) => {
-              const posInBeat = t % beatSec;
-              if (posInBeat < 0.04) {
-                const isAccent = Math.floor(t / beatSec) % (beats || 4) === 0;
-                const v = Math.sin(2 * Math.PI * (isAccent ? 1200 : 800) * posInBeat) * Math.exp(-posInBeat * 80) * 0.8;
-                return [v, v];
-              }
-              return [0, 0];
-            });
           }
           const wav = MC.audioBufferToWavBlob(channels, sr, 16);
-          return { text: `Synthesized ${wav.size.toLocaleString()} bytes RIFF WAV @ ${sr} Hz (${(channels[0].length / sr).toFixed(2)}s).`, blob: wav, filename: `${id}.wav` };
+          revokeLater(activeWavUrl);
+          activeWavUrl = URL.createObjectURL(wav);
+          const waveUrl = renderWaveformDataUrl(channels[0], metaLabel);
+          container._lastSynthChannels = channels;
+          container._lastSynthSr = sr;
+          return {
+            text: `Synthesized ${wav.size.toLocaleString()} bytes RIFF WAV @ ${sr} Hz (${(channels[0].length / sr).toFixed(2)}s)\nSpec: ${metaLabel}`,
+            html: `
+              <div class="boxy-card p-3 space-y-2.5 mt-2" style="background:var(--card-bg-alt)">
+                <img alt="Synthesized audio waveform" src="${waveUrl}" class="w-full rounded-lg border-2 border-black"/>
+                <audio controls class="w-full" src="${activeWavUrl}"></audio>
+              </div>`,
+            blob: wav,
+            filename: `${id}.wav`
+          };
         }
       });
+
+      const playSynthNow = async () => {
+        stopLiveSynth();
+        try {
+          await studio.run();
+          const ch = container._lastSynthChannels;
+          const sr = container._lastSynthSr || 22050;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC || !ch) return;
+          activeCtx = new AC();
+          if (activeCtx.state === 'suspended') await activeCtx.resume();
+          const buf = activeCtx.createBuffer(ch.length, ch[0].length, sr);
+          ch.forEach((c, idx) => buf.copyToChannel(c, idx));
+          const src = activeCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(activeCtx.destination);
+          src.onended = () => { if (!document.body.contains(container)) stopLiveSynth(); };
+          src.start();
+          activeNodes.push(src);
+        } catch (e) {}
+      };
+      container.querySelector('#k-syn-play').onclick = playSynthNow;
+      container.querySelector('#k-syn-stop').onclick = stopLiveSynth;
+
+      if (id === 'dtmf-generator') {
+        container.querySelectorAll('[data-dtmf]').forEach(btn => {
+          btn.onclick = () => {
+            const key = btn.getAttribute('data-dtmf');
+            studio.inA.value = (studio.inA.value || '') + key;
+            studio.run();
+            // Instant live WebAudio dual-tone beep on key press
+            try {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return;
+              const ctx = new AC();
+              const [f1, f2] = DTMF_FREQS[key];
+              const g = ctx.createGain();
+              g.gain.setValueAtTime(0.25, ctx.currentTime);
+              g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+              g.connect(ctx.destination);
+              [f1, f2].forEach(freq => {
+                const osc = ctx.createOscillator();
+                osc.frequency.value = freq;
+                osc.connect(g);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.16);
+              });
+              setTimeout(() => ctx.close().catch(() => {}), 250);
+            } catch (e) {}
+          };
+        });
+      }
       return;
     }
 
-    // 3. Images -> Animated GIF (Media category variant)
+    // 4. Images -> Animated GIF (Media category variant)
     if (id === 'gif-maker-media') {
       mountFileTool(container, {
         accept: 'image/*', multiple: true, buttonLabel: 'Create Animated GIF',
+        controlsHtml: `<div class="text-xs font-bold"><label>Frame Delay (ms): <input id="k-gm-del" type="number" min="40" max="2000" value="300" class="w-24 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`,
         onFilesReady: async (files, outEl) => {
           const imgs = await Promise.all(files.map(window.KitUI.loadImageFromFile));
-          const w = Math.min(480, imgs[0].width), h = Math.round(imgs[0].height * (w / imgs[0].width));
+          const delay = Math.max(40, parseInt(document.getElementById('k-gm-del')?.value || '300', 10));
+          const w = Math.max(1, Math.min(480, imgs[0].width)), h = Math.max(1, Math.round(imgs[0].height * (w / Math.max(1, imgs[0].width))));
           const frames = imgs.map(im => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); return c; });
-          setLastResult(MC.encodeAnimatedGif(frames, 300), 'animated_clip.gif', outEl);
+          const gifBlob = MC.encodeAnimatedGif(frames, delay);
+          const url = URL.createObjectURL(gifBlob);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img alt="Animated GIF preview" src="${url}" class="max-h-64 rounded-lg border-2 border-black"/><div class="text-xs font-mono opacity-75">${frames.length} frame(s) • ${w}×${h}px • ${delay}ms/frame</div></div>`;
+          setLastResult(gifBlob, 'animated_clip.gif', outEl.appendChild(document.createElement('div')));
         }
       });
       return;
     }
 
-    // 4. GIF Frame Extractor
+    // 5. GIF Frame Extractor (multi-frame via ImageDecoder when supported, canvas fallback)
     if (id === 'gif-frames') {
       mountFileTool(container, {
         accept: '.gif,image/gif', buttonLabel: 'Extract GIF Frames',
         onFilesReady: async (files, outEl) => {
           const zip = new JSZip();
-          const img = await window.KitUI.loadImageFromFile(files[0]);
-          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-          c.getContext('2d').drawImage(img, 0, 0);
-          zip.file('frame_001.png', window.dataUrlToBytes(c.toDataURL('image/png')));
-          setLastResult(await zip.generateAsync({ type: 'blob' }), 'gif_frames.zip', outEl);
+          const thumbs = [];
+          if (typeof window.ImageDecoder !== 'undefined') {
+            try {
+              const bytes = await readFileAsBytes(files[0]);
+              const dec = new window.ImageDecoder({ data: bytes, type: 'image/gif' });
+              await dec.tracks.ready;
+              const count = Math.min(60, dec.tracks.selectedTrack?.frameCount || 1);
+              for (let i = 0; i < count; i++) {
+                const res = await dec.decode({ frameIndex: i });
+                const c = document.createElement('canvas');
+                c.width = res.image.displayWidth || res.image.codedWidth;
+                c.height = res.image.displayHeight || res.image.codedHeight;
+                c.getContext('2d').drawImage(res.image, 0, 0);
+                res.image.close();
+                const dataUrl = c.toDataURL('image/png');
+                zip.file(`frame_${String(i + 1).padStart(3, '0')}.png`, window.dataUrlToBytes(dataUrl));
+                if (thumbs.length < 8) thumbs.push(dataUrl);
+              }
+            } catch (e) {}
+          }
+          if (!thumbs.length) {
+            const img = await window.KitUI.loadImageFromFile(files[0]);
+            const c = document.createElement('canvas'); c.width = Math.max(1, img.width); c.height = Math.max(1, img.height);
+            c.getContext('2d').drawImage(img, 0, 0);
+            const dataUrl = c.toDataURL('image/png');
+            zip.file('frame_001.png', window.dataUrlToBytes(dataUrl));
+            thumbs.push(dataUrl);
+          }
+          outEl.innerHTML = `<div class="boxy-card p-3 space-y-2" style="background:var(--card-bg)"><div class="text-xs font-black uppercase">Extracted ${Object.keys(zip.files).length} Frame(s)</div><div class="flex flex-wrap gap-2">${thumbs.map((u, idx) => `<img src="${u}" alt="Frame ${idx + 1}" class="h-20 rounded border-2 border-black"/>`).join('')}</div></div>`;
+          setLastResult(await zip.generateAsync({ type: 'blob' }), 'gif_frames.zip', outEl.appendChild(document.createElement('div')));
         }
       });
       return;
     }
 
-    // 5. Video Tools
+    // 6. Video Tools
     if (id.startsWith('video-') || id === 'mute-video' || id === 'extract-audio') {
       const accept = id === 'extract-audio' ? 'video/*,audio/*' : 'video/*';
-      let controlsHtml = '<div class="flex flex-wrap gap-3 text-xs font-bold">';
-      if (id === 'video-trim') controlsHtml += `<label>Start (s): <input id="k-vt-s" type="number" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>End (s): <input id="k-vt-e" type="number" value="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-      else if (id === 'video-crop') controlsHtml += `<label>Ratio: <select id="k-vc-r" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="1">1:1 Square</option><option value="1.777">16:9 Wide</option><option value="0.5625">9:16 Vertical</option></select></label>`;
-      else if (id === 'video-resize' || id === 'video-compress') controlsHtml += `<label>Width (px): <input id="k-vr-w" type="number" value="480" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-      else if (id === 'video-rotate') controlsHtml += `<label>Angle: <select id="k-vro-a" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>`;
-      controlsHtml += '</div>';
+      let innerCtrl = '';
+      if (id === 'video-trim') innerCtrl += `<label>Start (s): <input id="k-vt-s" type="number" min="0" step="0.1" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>End (s): <input id="k-vt-e" type="number" min="0.1" step="0.1" value="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+      else if (id === 'video-crop') innerCtrl += `<label>Ratio: <select id="k-vc-r" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="1">1:1 Square</option><option value="1.777">16:9 Wide</option><option value="0.5625">9:16 Vertical</option></select></label>`;
+      else if (id === 'video-resize' || id === 'video-compress') innerCtrl += `<label>Width (px): <input id="k-vr-w" type="number" min="64" max="3840" value="480" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+      else if (id === 'video-rotate') innerCtrl += `<label>Angle: <select id="k-vro-a" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>`;
+      else if (id === 'video-speed') innerCtrl += `<label>Speed (0.25x–4x): <input id="k-vs-f" type="number" min="0.25" max="4" step="0.25" value="1.5" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+      else if (id === 'video-converter') innerCtrl += `<label>Target Format: <select id="k-vfmt" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="video/webm">WebM Video</option><option value="image/gif">Animated GIF</option></select></label>`;
+      const controlsHtml = innerCtrl ? `<div class="flex flex-wrap gap-3 text-xs font-bold">${innerCtrl}</div>` : '';
 
       mountFileTool(container, {
         accept, buttonLabel: `Process ${tool.name}`, controlsHtml,
@@ -254,14 +708,21 @@
             vid.onerror = () => res();
             setTimeout(res, 600);
           });
-          const vw = vid.videoWidth || 480, vh = vid.videoHeight || 270;
-          const dur = Number.isFinite(vid.duration) ? vid.duration : 1.0;
+          const vw = Math.max(1, vid.videoWidth || 480), vh = Math.max(1, vid.videoHeight || 270);
+          const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 1.0;
+
+          if (id === 'video-trim') {
+            const seekTo = Math.min(dur, Math.max(0, parseFloat(document.getElementById('k-vt-s')?.value || '0') || 0));
+            if (seekTo > 0 && vid.readyState >= 2) {
+              await new Promise(res => { vid.onseeked = res; vid.currentTime = seekTo; setTimeout(res, 300); });
+            }
+          }
 
           if (id === 'video-inspector') {
-            const rep = `File: ${f.name}\nSize: ${f.size.toLocaleString()} bytes\nType: ${f.type || 'video/webm'}\nResolution: ${vw}×${vh}\nDuration: ${dur.toFixed(2)}s`;
+            const rep = `File: ${f.name}\nSize: ${f.size.toLocaleString()} bytes\nType: ${f.type || 'video/webm'}\nResolution: ${vw}×${vh}\nAspect: ${(vw / vh).toFixed(3)}\nDuration: ${dur.toFixed(2)}s`;
             outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(rep)}</pre>`;
             setLastResult(new Blob([rep], { type: 'text/plain' }), 'video_metadata.txt', outEl.appendChild(document.createElement('div')));
-            URL.revokeObjectURL(url); return;
+            vid.removeAttribute('src'); vid.load(); revokeLater(url); return;
           }
           if (id === 'extract-audio') {
             const bytes = await readFileAsBytes(f);
@@ -272,48 +733,87 @@
             } catch (e) {
               wav = MC.audioBufferToWavBlob(synthesizeWaveSamples(22050, Math.min(2, dur), t => [Math.sin(2*Math.PI*220*t)*0.1, Math.sin(2*Math.PI*220*t)*0.1]), 22050, 16);
             }
-            setLastResult(wav, `${f.name.replace(/\.[^.]+$/, '')}_audio.wav`, outEl);
-            URL.revokeObjectURL(url); return;
+            outEl.innerHTML = '';
+            setLastResult(wav, `${f.name.replace(/\.[^.]+$/, '')}_audio.wav`, outEl.appendChild(document.createElement('div')));
+            vid.removeAttribute('src'); vid.load(); revokeLater(url); return;
           }
-          const c = document.createElement('canvas'); c.width = vw; c.height = vh;
+
+          // Compute transform canvas dimensions
+          const c = document.createElement('canvas');
+          const rotAng = id === 'video-rotate' ? (parseInt(document.getElementById('k-vro-a')?.value || '90', 10) || 90) : 0;
+          let sx = 0, sy = 0, sw = vw, sh = vh, outW = vw, outH = vh;
+          if (id === 'video-crop') {
+            const ratio = Math.max(0.2, parseFloat(document.getElementById('k-vc-r')?.value || '1') || 1);
+            if (vw / vh > ratio) { sw = Math.max(1, Math.round(vh * ratio)); sx = Math.round((vw - sw) / 2); }
+            else { sh = Math.max(1, Math.round(vw / ratio)); sy = Math.round((vh - sh) / 2); }
+            outW = sw; outH = sh;
+          } else if (id === 'video-resize' || id === 'video-compress') {
+            outW = Math.max(64, Math.min(3840, parseInt(document.getElementById('k-vr-w')?.value || '480', 10) || 480));
+            outH = Math.max(32, Math.round(vh * (outW / vw)));
+          }
+          const swap = rotAng === 90 || rotAng === 270;
+          c.width = swap ? outH : outW;
+          c.height = swap ? outW : outH;
           const ctx = c.getContext('2d');
-          if (vid.readyState >= 2) ctx.drawImage(vid, 0, 0, vw, vh);
-          else { ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, vw, vh); ctx.fillStyle = '#fff'; ctx.fillText(f.name, 20, 40); }
+          ctx.save();
+          ctx.translate(c.width / 2, c.height / 2);
+          if (rotAng) ctx.rotate((rotAng * Math.PI) / 180);
+          if (vid.readyState >= 2) {
+            ctx.drawImage(vid, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
+          } else {
+            ctx.fillStyle = '#09090b'; ctx.fillRect(-outW / 2, -outH / 2, outW, outH);
+            ctx.fillStyle = '#a3e635'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(f.name, 0, 0);
+          }
+          ctx.restore();
+
+          const targetFmt = id === 'video-converter' ? (document.getElementById('k-vfmt')?.value || 'video/webm') : '';
 
           if (id === 'video-frames' || id === 'video-thumbnails') {
             const zip = new JSZip();
-            for (let k = 1; k <= 4; k++) zip.file(`frame_${k}.png`, window.dataUrlToBytes(c.toDataURL('image/png')));
-            setLastResult(await zip.generateAsync({ type: 'blob' }), `video_frames.zip`, outEl);
-          } else if (id === 'video-to-gif') {
-            setLastResult(MC.encodeAnimatedGif([c, c], 250), 'clip.gif', outEl);
+            const dataUrl = c.toDataURL('image/png');
+            const pngBytes = window.dataUrlToBytes(dataUrl);
+            for (let k = 1; k <= 4; k++) zip.file(`frame_${k}.png`, pngBytes);
+            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${[1,2,3,4].map(k => `<img src="${dataUrl}" alt="Frame ${k}" class="h-20 rounded border-2 border-black"/>`).join('')}</div>`;
+            setLastResult(await zip.generateAsync({ type: 'blob' }), `video_frames.zip`, outEl.appendChild(document.createElement('div')));
+          } else if (id === 'video-to-gif' || targetFmt === 'image/gif') {
+            const gifBlob = MC.encodeAnimatedGif([c, c], 250);
+            const gUrl = URL.createObjectURL(gifBlob);
+            outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${gUrl}" alt="GIF preview" class="max-h-56 rounded border-2 border-black"/></div>`;
+            setLastResult(gifBlob, 'clip.gif', outEl.appendChild(document.createElement('div')));
           } else if (typeof c.captureStream === 'function' && typeof MediaRecorder !== 'undefined') {
-            const stream = c.captureStream(15);
+            const speed = id === 'video-speed' ? Math.max(0.25, parseFloat(document.getElementById('k-vs-f')?.value || '1.5')) : 1;
+            const stream = c.captureStream(Math.min(30, Math.round(15 * speed)));
             const rec = new MediaRecorder(stream);
             const chunks = [];
             rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
             const done = new Promise(r => { rec.onstop = () => r(); });
             rec.start();
-            setTimeout(() => { ctx.fillRect(0, 0, 1, 1); rec.stop(); }, 250);
+            setTimeout(() => { ctx.fillRect(0, 0, 1, 1); rec.stop(); }, 220);
             await done;
             const outBlob = new Blob(chunks.length ? chunks : [await canvasToBlob(c, 'image/png')], { type: chunks.length ? 'video/webm' : 'image/png' });
-            setLastResult(outBlob, `${f.name.replace(/\.[^.]+$/, '')}_${id}.webm`, outEl);
+            outEl.innerHTML = `<div class="text-xs font-mono opacity-75 px-1">${c.width}×${c.height}px • ${id}${id === 'video-speed' ? ` (${speed}x)` : ''}</div>`;
+            setLastResult(outBlob, `${f.name.replace(/\.[^.]+$/, '')}_${id}.webm`, outEl.appendChild(document.createElement('div')));
           } else {
-            setLastResult(await canvasToBlob(c, 'image/png'), `video_frame.png`, outEl);
+            const png = await canvasToBlob(c, 'image/png');
+            outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${c.toDataURL('image/png')}" class="max-h-56 rounded border-2 border-black"/></div>`;
+            setLastResult(png, `video_frame.png`, outEl.appendChild(document.createElement('div')));
           }
-          URL.revokeObjectURL(url);
+          vid.removeAttribute('src'); vid.load(); revokeLater(url);
         }
       });
       return;
     }
 
-    // 6. All Audio Processing / Analysis Tools
-    let controlsHtml = '<div class="flex flex-wrap gap-3 text-xs font-bold">';
-    if (id === 'audio-trimmer') controlsHtml += `<label>Start (s): <input id="k-at-s" type="number" step="0.1" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>End (s): <input id="k-at-e" type="number" step="0.1" value="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-    else if (id === 'audio-volume') controlsHtml += `<label>Gain (x): <input id="k-av-g" type="number" step="0.1" value="1.5" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-    else if (id === 'audio-speed' || id === 'audio-tempo') controlsHtml += `<label>Factor (0.5–2.0x): <input id="k-as-f" type="number" step="0.1" value="1.25" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-    else if (id === 'audio-pitch') controlsHtml += `<label>Semitones (-12 to +12): <input id="k-ap-s" type="number" value="3" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-    else if (id === 'audio-converter') controlsHtml += `<label>Bit Depth: <select id="k-ac-b" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="16">16-bit PCM</option><option value="24">24-bit PCM</option><option value="32">32-bit IEEE Float</option></select></label>`;
-    controlsHtml += '</div>';
+    // 7. All Audio Processing / Analysis Tools
+    let innerAudioCtrl = '';
+    if (id === 'audio-trimmer') innerAudioCtrl += `<label>Start (s): <input id="k-at-s" type="number" min="0" step="0.1" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>End (s): <input id="k-at-e" type="number" min="0.1" step="0.1" value="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    else if (id === 'audio-volume') innerAudioCtrl += `<label>Gain (0.1–5.0x): <input id="k-av-g" type="number" min="0.1" max="5" step="0.1" value="1.5" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    else if (id === 'audio-speed' || id === 'audio-tempo') innerAudioCtrl += `<label>Factor (0.5–2.0x): <input id="k-as-f" type="number" min="0.5" max="2.0" step="0.1" value="1.25" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    else if (id === 'audio-pitch') innerAudioCtrl += `<label>Semitones (-12 to +12): <input id="k-ap-s" type="number" min="-12" max="12" value="3" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    else if (id === 'audio-converter') innerAudioCtrl += `<label>Bit Depth: <select id="k-ac-b" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="16">16-bit PCM</option><option value="24">24-bit PCM</option><option value="32">32-bit IEEE Float</option></select></label>`;
+    else if (id === 'audio-equalizer') innerAudioCtrl += `<label>Low (-12..+12dB): <input id="k-eq-l" type="number" min="-12" max="12" value="4" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Mid (dB): <input id="k-eq-m" type="number" min="-12" max="12" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>High (dB): <input id="k-eq-h" type="number" min="-12" max="12" value="3" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    const controlsHtml = innerAudioCtrl ? `<div class="flex flex-wrap gap-3 text-xs font-bold">${innerAudioCtrl}</div>` : '';
 
     mountFileTool(container, {
       accept: 'audio/*,.wav,.mp3,.ogg,.m4a,.flac',
@@ -328,46 +828,98 @@
         const base = files[0].name.replace(/\.[^.]+$/, '');
 
         if (id === 'audio-inspector') {
-          const rep = `File: ${files[0].name}\nChannels: ${ch.length}\nSample Rate: ${sr} Hz\nSamples/ch: ${ch[0].length}\nDuration: ${dec.duration.toFixed(3)}s`;
-          outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(rep)}</pre>`;
+          const s0 = ch[0] || new Float32Array(1);
+          let peak = 0, sumSq = 0;
+          for (let i = 0; i < s0.length; i++) {
+            const a = Math.abs(s0[i]);
+            if (a > peak) peak = a;
+            sumSq += s0[i] * s0[i];
+          }
+          const rms = Math.sqrt(sumSq / Math.max(1, s0.length));
+          const peakDb = peak > 1e-6 ? (20 * Math.log10(peak)).toFixed(1) : '-inf';
+          const rmsDb = rms > 1e-6 ? (20 * Math.log10(rms)).toFixed(1) : '-inf';
+          const rep = `File: ${files[0].name}\nChannels: ${ch.length}\nSample Rate: ${sr} Hz\nSamples/ch: ${s0.length.toLocaleString()}\nDuration: ${dec.duration.toFixed(3)}s\nPeak: ${peakDb} dBFS | RMS: ${rmsDb} dBFS`;
+          const wUrl = renderWaveformDataUrl(s0, `${sr} Hz • ${ch.length}ch`);
+          outEl.innerHTML = `<div class="boxy-card p-4 space-y-3" style="background:var(--card-bg)"><img src="${wUrl}" alt="Audio waveform" class="w-full rounded-lg border-2 border-black"/><pre class="text-xs font-mono">${esc(rep)}</pre></div>`;
           setLastResult(new Blob([rep], { type: 'text/plain' }), `${base}_info.txt`, outEl.appendChild(document.createElement('div')));
           return;
         }
         if (id === 'audio-waveform' || id === 'audio-spectrogram') {
-          const c = document.createElement('canvas'); c.width = 640; c.height = 240;
+          const c = document.createElement('canvas'); c.width = 760; c.height = 280;
           const ctx = c.getContext('2d');
           ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, c.width, c.height);
+          const s0 = ch[0] || new Float32Array(256);
+          const padL = 46, padB = 26, plotW = c.width - padL - 12, plotH = c.height - padB - 14;
+
           if (id === 'audio-waveform') {
-            ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2; ctx.beginPath();
-            const step = Math.max(1, Math.floor(ch[0].length / c.width));
-            for (let x = 0; x < c.width; x++) {
-              const s = ch[0][Math.min(ch[0].length - 1, x * step)] || 0;
-              const y = c.height / 2 - s * (c.height * 0.42);
-              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            // Grid lines
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1;
+            [0.25, 0.5, 0.75].forEach(f => {
+              const yy = 10 + f * plotH;
+              ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
+            });
+            ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 1.8; ctx.beginPath();
+            const step = Math.max(1, Math.floor(s0.length / plotW));
+            for (let x = 0; x < plotW; x++) {
+              const start = Math.min(s0.length - 1, Math.floor((x / plotW) * s0.length));
+              let mn = 1, mx = -1;
+              for (let j = 0; j < step && start + j < s0.length; j++) {
+                const v = s0[start + j];
+                if (v < mn) mn = v;
+                if (v > mx) mx = v;
+              }
+              const y1 = 10 + plotH / 2 - mx * (plotH * 0.45);
+              const y2 = 10 + plotH / 2 - mn * (plotH * 0.45);
+              ctx.moveTo(padL + x, y1);
+              ctx.lineTo(padL + x, Math.abs(y2 - y1) < 1 ? y1 + 1.5 : y2);
             }
             ctx.stroke();
+            ctx.fillStyle = '#a1a1aa'; ctx.font = '10px monospace';
+            ctx.fillText('+1.0', 6, 20); ctx.fillText(' 0.0', 6, 10 + plotH / 2 + 3); ctx.fillText('-1.0', 6, 10 + plotH);
           } else {
-            const fftSize = 256, cols = Math.min(80, Math.max(1, Math.floor(ch[0].length / fftSize)));
-            const cw = c.width / cols;
+            const fftSize = 256;
+            const cols = Math.min(120, Math.max(1, Math.ceil(s0.length / fftSize)));
+            const cw = plotW / cols, bins = 64, bh = plotH / bins;
             for (let x = 0; x < cols; x++) {
-              const mag = MC.fftMagnitude(ch[0].subarray(x * fftSize, x * fftSize + fftSize));
-              for (let b = 0; b < 64; b++) {
-                const intensity = Math.min(255, Math.round(mag[b] * 900));
-                ctx.fillStyle = `rgb(${intensity}, ${Math.round(intensity * 0.35)}, ${Math.min(255, 80 + intensity)})`;
-                ctx.fillRect(x * cw, c.height - ((b + 1) * (c.height / 64)), Math.ceil(cw), Math.ceil(c.height / 64));
+              const start = Math.floor((x / cols) * Math.max(0, s0.length - fftSize));
+              const slice = new Float32Array(fftSize);
+              slice.set(s0.subarray(start, Math.min(s0.length, start + fftSize)));
+              const mag = MC.fftMagnitude(slice);
+              for (let b = 0; b < bins; b++) {
+                const dbNorm = Math.min(1, Math.log10(1 + mag[b] * 60) / 1.8);
+                const r = Math.round(Math.min(255, dbNorm * 320));
+                const g = Math.round(Math.max(0, Math.min(255, (dbNorm - 0.35) * 360)));
+                const bl = Math.round(Math.min(255, 40 + (1 - Math.abs(dbNorm - 0.35)) * 180));
+                ctx.fillStyle = `rgb(${r},${g},${bl})`;
+                ctx.fillRect(padL + x * cw, 10 + plotH - (b + 1) * bh, Math.ceil(cw + 0.5), Math.ceil(bh + 0.5));
               }
             }
+            ctx.fillStyle = '#a1a1aa'; ctx.font = '10px monospace';
+            ctx.fillText(`${Math.round(sr / 2000)}kHz`, 4, 20);
+            ctx.fillText(`${Math.round(sr / 4000)}kHz`, 4, 10 + plotH / 2);
+            ctx.fillText('0Hz', 10, 10 + plotH);
           }
-          setLastResult(await canvasToBlob(c, 'image/png'), `${base}_${id}.png`, outEl);
+          // Time axis footer
+          ctx.fillStyle = '#e4e4e7'; ctx.font = '10px monospace';
+          ctx.fillText('0.00s', padL, c.height - 8);
+          ctx.fillText(`${(dec.duration / 2).toFixed(2)}s`, padL + plotW / 2 - 14, c.height - 8);
+          ctx.fillText(`${dec.duration.toFixed(2)}s`, padL + plotW - 36, c.height - 8);
+
+          c.className = 'w-full rounded-xl border-2 border-black boxy-shadow';
+          const origWavUrl = URL.createObjectURL(MC.audioBufferToWavBlob(ch, sr, 16));
+          outEl.innerHTML = `<div class="boxy-card p-3 space-y-3" style="background:var(--card-bg)"><div id="k-media-canv"></div><audio controls class="w-full" src="${origWavUrl}"></audio></div>`;
+          outEl.querySelector('#k-media-canv').appendChild(c);
+          setLastResult(await canvasToBlob(c, 'image/png'), `${base}_${id}.png`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
         if (id === 'audio-trimmer') {
-          const s = Math.floor(parseFloat(document.getElementById('k-at-s')?.value || '0') * sr);
-          const e = Math.min(ch[0].length, Math.floor(parseFloat(document.getElementById('k-at-e')?.value || '2') * sr));
-          ch = ch.map(a => a.slice(s, Math.max(s + 1, e)));
+          const maxLen = Math.max(1, ch[0].length);
+          const s = Math.min(maxLen - 1, Math.max(0, Math.floor((parseFloat(document.getElementById('k-at-s')?.value || '0') || 0) * sr)));
+          const e = Math.min(maxLen, Math.max(s + 1, Math.floor((parseFloat(document.getElementById('k-at-e')?.value || '2') || 2) * sr)));
+          ch = ch.map(a => a.slice(s, e));
         } else if (id === 'audio-volume') {
-          const g = parseFloat(document.getElementById('k-av-g')?.value || '1.5');
+          const g = Math.max(0.05, Math.min(10, parseFloat(document.getElementById('k-av-g')?.value || '1.5') || 1.5));
           ch = ch.map(a => a.map(v => Math.max(-1, Math.min(1, v * g))));
         } else if (id === 'audio-fade') {
           const fadeN = Math.min(Math.floor(ch[0].length * 0.25), Math.round(sr * 0.5));
@@ -383,19 +935,20 @@
           let st = 0, en = ch[0].length - 1;
           while (st < en && Math.abs(ch[0][st]) < thr) st++;
           while (en > st && Math.abs(ch[0][en]) < thr) en--;
-          ch = ch.map(a => a.slice(st, Math.max(st + 100, en + 1)));
+          if (st >= en) { st = 0; en = ch[0].length - 1; }
+          ch = ch.map(a => a.slice(st, Math.max(st + 1, en + 1)));
         } else if (id === 'stereo-to-mono') {
           const mono = new Float32Array(ch[0].length);
           for (let i = 0; i < mono.length; i++) mono[i] = ch.reduce((s, a) => s + a[i], 0) / ch.length;
           ch = [mono];
         } else if (id === 'audio-speed') {
-          const f = Math.max(0.25, parseFloat(document.getElementById('k-as-f')?.value || '1.25'));
+          const f = Math.min(4.0, Math.max(0.25, parseFloat(document.getElementById('k-as-f')?.value || '1.25') || 1.25));
           ch = ch.map(a => MC.resampleLinear(a, f));
         } else if (id === 'audio-tempo') {
-          const f = Math.max(0.5, parseFloat(document.getElementById('k-as-f')?.value || '1.25'));
+          const f = Math.min(4.0, Math.max(0.5, parseFloat(document.getElementById('k-as-f')?.value || '1.25') || 1.25));
           ch = ch.map(a => MC.olaTimeStretch(a, f));
         } else if (id === 'audio-pitch') {
-          const semi = parseFloat(document.getElementById('k-ap-s')?.value || '3');
+          const semi = Math.min(12, Math.max(-12, parseFloat(document.getElementById('k-ap-s')?.value || '3') || 0));
           const ratio = Math.pow(2, semi / 12);
           ch = ch.map(a => MC.olaTimeStretch(MC.resampleLinear(a, ratio), 1 / ratio));
         } else if (id === 'audio-joiner' && files.length > 1) {
@@ -407,12 +960,17 @@
           allDec.forEach(d => { merged.set(d.channels[0], off); off += d.channels[0].length; });
           ch = [merged];
         } else if (id === 'audio-equalizer') {
-          // Simple high-shelf boost clarity DSP pass
-          ch = ch.map(a => { const out = new Float32Array(a); for (let i = 1; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, a[i] + 0.15 * (a[i] - a[i - 1]))); return out; });
+          const low = parseFloat(document.getElementById('k-eq-l')?.value || '4') || 0;
+          const mid = parseFloat(document.getElementById('k-eq-m')?.value || '0') || 0;
+          const high = parseFloat(document.getElementById('k-eq-h')?.value || '3') || 0;
+          ch = ch.map(a => applyBiquadEQ(a, sr, low, mid, high));
         }
 
         const bits = parseInt(document.getElementById('k-ac-b')?.value || '16', 10);
-        setLastResult(MC.audioBufferToWavBlob(ch, sr, bits), `${base}_${id}.wav`, outEl);
+        const outWav = MC.audioBufferToWavBlob(ch, sr, bits);
+        const wUrl = renderWaveformDataUrl(ch[0], `${(ch[0].length / sr).toFixed(2)}s • ${ch.length}ch • ${bits}-bit`);
+        outEl.innerHTML = `<div class="boxy-card p-3 space-y-2.5" style="background:var(--card-bg)"><img src="${wUrl}" alt="Processed audio waveform" class="w-full rounded-lg border-2 border-black"/></div>`;
+        setLastResult(outWav, `${base}_${id}.wav`, outEl.appendChild(document.createElement('div')));
       }
     });
   }

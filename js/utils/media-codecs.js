@@ -107,10 +107,10 @@
 
   function encodeAnimatedGif(canvases, delayMs = 250) {
     if (!canvases || canvases.length === 0) throw new Error('No frames provided for GIF');
-    const w = canvases[0].width;
-    const h = canvases[0].height;
+    const w = Math.max(1, Math.round(canvases[0].width || 1));
+    const h = Math.max(1, Math.round(canvases[0].height || 1));
     const palette = buildDefaultPalette();
-    const delayCs = Math.max(2, Math.round(delayMs / 10));
+    const delayCs = Math.max(2, Math.round((Number(delayMs) || 250) / 10));
     const chunks = [];
     const pushStr = (s) => { for (let i = 0; i < s.length; i++) chunks.push(s.charCodeAt(i)); };
     const pushU16 = (v) => { chunks.push(v & 0xff, (v >> 8) & 0xff); };
@@ -165,6 +165,7 @@
   // ---------------- 2. MULTI-SIZE .ICO ENCODER ----------------
   async function canvasesToIcoBlob(sizedPngs) {
     // sizedPngs: array of { size: number, pngBytes: Uint8Array }
+    if (!sizedPngs || !sizedPngs.length) throw new Error('No icon frames provided for ICO');
     const count = sizedPngs.length;
     const headerSize = 6 + count * 16;
     const totalPayload = sizedPngs.reduce((s, p) => s + p.pngBytes.length, 0);
@@ -194,9 +195,12 @@
 
   // ---------------- 3. WAV ENCODER & AUDIO DSP ----------------
   function audioBufferToWavBlob(channels, sampleRate, bitDepth = 16) {
-    const numChannels = channels.length;
-    const numFrames = channels[0].length;
-    const bytesPerSample = bitDepth / 8;
+    const safeChannels = (channels && channels.length) ? channels : [new Float32Array(1)];
+    const numChannels = safeChannels.length;
+    const numFrames = Math.max(1, safeChannels[0].length);
+    const bd = [16, 24, 32].includes(Number(bitDepth)) ? Number(bitDepth) : 16;
+    const sr = Math.max(8000, Math.round(Number(sampleRate) || 22050));
+    const bytesPerSample = bd / 8;
     const blockAlign = numChannels * bytesPerSample;
     const dataSize = numFrames * blockAlign;
     const buffer = new ArrayBuffer(44 + dataSize);
@@ -208,22 +212,23 @@
     writeStr(8, 'WAVE');
     writeStr(12, 'fmt ');
     dv.setUint32(16, 16, true);
-    dv.setUint16(20, bitDepth === 32 ? 3 : 1, true); // 3 = IEEE float, 1 = PCM
+    dv.setUint16(20, bd === 32 ? 3 : 1, true); // 3 = IEEE float, 1 = PCM
     dv.setUint16(22, numChannels, true);
-    dv.setUint32(24, sampleRate, true);
-    dv.setUint32(28, sampleRate * blockAlign, true);
+    dv.setUint32(24, sr, true);
+    dv.setUint32(28, sr * blockAlign, true);
     dv.setUint16(32, blockAlign, true);
-    dv.setUint16(34, bitDepth, true);
+    dv.setUint16(34, bd, true);
     writeStr(36, 'data');
     dv.setUint32(40, dataSize, true);
 
     let offset = 44;
     for (let i = 0; i < numFrames; i++) {
       for (let ch = 0; ch < numChannels; ch++) {
-        let s = Math.max(-1, Math.min(1, channels[ch][i]));
-        if (bitDepth === 32) {
+        const raw = safeChannels[ch][i];
+        const s = Number.isFinite(raw) ? Math.max(-1, Math.min(1, raw)) : 0;
+        if (bd === 32) {
           dv.setFloat32(offset, s, true);
-        } else if (bitDepth === 24) {
+        } else if (bd === 24) {
           const v = Math.round(s * 8388607);
           dv.setUint8(offset, v & 0xff);
           dv.setUint8(offset + 1, (v >> 8) & 0xff);
@@ -237,10 +242,13 @@
     return new Blob([buffer], { type: 'audio/wav' });
   }
 
-  // Cooley-Tukey Radix-2 FFT
+  // Cooley-Tukey Radix-2 FFT (auto zero-pads to next power of 2)
   function fftMagnitude(realInput) {
-    const N = realInput.length;
-    const re = new Float32Array(realInput);
+    const rawLen = realInput ? realInput.length : 0;
+    let N = 2;
+    while (N < rawLen) N <<= 1;
+    const re = new Float32Array(N);
+    if (rawLen) re.set(realInput.subarray ? realInput.subarray(0, N) : realInput);
     const im = new Float32Array(N);
     let j = 0;
     for (let i = 1; i < N; i++) {
@@ -273,18 +281,20 @@
 
   // OLA Time-Scale / Pitch Shift DSP
   function olaTimeStretch(input, factor = 1.0) {
-    if (Math.abs(factor - 1.0) < 0.01) return new Float32Array(input);
-    const winSize = 1024;
-    const hopOut = Math.round(winSize / 4);
-    const hopIn = Math.max(8, Math.round(hopOut * factor));
-    const outLen = Math.max(winSize, Math.round(input.length / factor));
+    if (!input || !input.length) return new Float32Array(1);
+    const f = Math.max(0.25, Math.min(4.0, Number(factor) || 1.0));
+    if (Math.abs(f - 1.0) < 0.01 || input.length < 128) return new Float32Array(input);
+    const winSize = Math.min(1024, Math.max(64, 1 << Math.floor(Math.log2(input.length / 2))));
+    const hopOut = Math.max(8, Math.round(winSize / 4));
+    const hopIn = Math.max(4, Math.round(hopOut * f));
+    const outLen = Math.max(winSize, Math.round(input.length / f));
     const out = new Float32Array(outLen);
     const norm = new Float32Array(outLen);
     const hann = new Float32Array(winSize);
     for (let i = 0; i < winSize; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (winSize - 1)));
 
     let inPos = 0, outPos = 0;
-    while (inPos + winSize < input.length && outPos + winSize < outLen) {
+    while (inPos + winSize <= input.length && outPos + winSize <= outLen) {
       for (let i = 0; i < winSize; i++) {
         out[outPos + i] += input[inPos + i] * hann[i];
         norm[outPos + i] += hann[i];
@@ -299,13 +309,15 @@
   }
 
   function resampleLinear(input, ratio) {
-    const outLen = Math.max(1, Math.round(input.length / ratio));
+    if (!input || !input.length) return new Float32Array(1);
+    const r = Math.max(0.1, Math.min(8.0, Number(ratio) || 1.0));
+    const outLen = Math.max(1, Math.round(input.length / r));
     const out = new Float32Array(outLen);
     for (let i = 0; i < outLen; i++) {
-      const idx = i * ratio;
+      const idx = i * r;
       const i0 = Math.floor(idx);
       const frac = idx - i0;
-      const s0 = input[i0] || 0;
+      const s0 = input[Math.min(input.length - 1, i0)] || 0;
       const s1 = input[Math.min(input.length - 1, i0 + 1)] || 0;
       out[i] = s0 + (s1 - s0) * frac;
     }
@@ -314,6 +326,7 @@
 
   // ---------------- 4. EXIF / JPEG / PNG METADATA ----------------
   function parseImageMetadata(bytes) {
+    if (!bytes || bytes.length < 4) return { format: 'Unknown', size: bytes ? bytes.length : 0, tags: {}, gps: null, chunks: [] };
     const info = { format: 'Unknown', size: bytes.length, tags: {}, gps: null, chunks: [] };
     if (bytes[0] === 0xFF && bytes[1] === 0xD8) {
       info.format = 'JPEG';
@@ -323,6 +336,7 @@
         const marker = bytes[pos + 1];
         if (marker === 0xDA || marker === 0xD9) break;
         const segLen = (bytes[pos + 2] << 8) | bytes[pos + 3];
+        if (segLen < 2) break;
         if (marker === 0xE1 && pos + 10 < bytes.length) {
           const header = String.fromCharCode(...bytes.subarray(pos + 4, pos + 10));
           if (header.startsWith('Exif\0')) {
@@ -408,6 +422,7 @@
         }
         if (marker === 0xD9) { out.push(bytes.subarray(pos, pos + 2)); break; }
         const len = (bytes[pos + 2] << 8) | bytes[pos + 3];
+        if (len < 2) break;
         const segEnd = Math.min(bytes.length, pos + 2 + len);
         // Strip APP1(0xE1 EXIF/XMP), APP13(0xED IPTC), COM(0xFE)
         if (marker !== 0xE1 && marker !== 0xED && marker !== 0xFE) {
@@ -430,7 +445,8 @@
       while (pos + 12 <= bytes.length) {
         const len = dv.getUint32(pos, false);
         const type = String.fromCharCode(...bytes.subarray(pos + 4, pos + 8));
-        const end = Math.min(bytes.length, pos + 12 + len);
+        if (pos + 12 + len > bytes.length) break;
+        const end = pos + 12 + len;
         if (!STRIP.has(type)) out.push(bytes.subarray(pos, end));
         pos = end;
         if (type === 'IEND') break;

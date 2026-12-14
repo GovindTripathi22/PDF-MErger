@@ -9,7 +9,7 @@
   function parseCsv(text, delimiter = ',') {
     const rows = [];
     let row = [], cell = '', inQuotes = false;
-    const src = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const src = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     for (let i = 0; i < src.length; i++) {
       const ch = src[i];
       if (inQuotes) {
@@ -262,13 +262,15 @@
 
   function unflattenJson(flat) {
     const res = {};
-    for (const flatKey of Object.keys(flat)) {
+    const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+    for (const flatKey of Object.keys(flat || {})) {
       const parts = flatKey.replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean);
+      if (!parts.length || parts.some(p => BAD_KEYS.has(p))) continue;
       let cur = res;
       for (let i = 0; i < parts.length - 1; i++) {
         const k = parts[i];
         const nextIsIdx = /^\d+$/.test(parts[i + 1]);
-        if (!(k in cur)) cur[k] = nextIsIdx ? [] : {};
+        if (!(k in cur) || typeof cur[k] !== 'object' || cur[k] === null) cur[k] = nextIsIdx ? [] : {};
         cur = cur[k];
       }
       cur[parts[parts.length - 1]] = flat[flatKey];
@@ -374,13 +376,14 @@
   function markdownToHtml(md) {
     const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
     let html = '', inCode = false, codeLang = '', inList = false;
+    const safeUrl = (u) => (/^(https?:|mailto:|\/|#)/i.test(u.trim()) ? u.trim() : '#');
     const inline = (txt) => escapeHtml(txt)
       .replace(/`([^`]+)`/g, '<code style="background:rgba(128,128,128,0.2);padding:2px 5px;border-radius:4px;">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/~~([^~]+)~~/g, '<del>$1</del>')
-      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%"/>')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="text-decoration:underline;color:#06b6d4;">$1</a>');
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" style="max-width:100%"/>`)
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, lbl, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener" style="text-decoration:underline;color:#06b6d4;">${lbl}</a>`);
 
     for (const raw of lines) {
       if (raw.trim().startsWith('```')) {

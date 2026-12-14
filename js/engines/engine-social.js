@@ -1,9 +1,10 @@
 /**
  * Social Media Studio & Formatter Engine (All 17 Jellykit Social Tools)
- * Platform Canvas Studios with Safe-Area Overlays + Character/Thread/Hashtag Tools.
+ * Live Visual Platform Canvas Studios with Safe-Area Overlays, Word-Wrapping, Optional Photo Backdrop
+ * + Visual Character Limit Bars & Thread/Hashtag Formatters.
  */
 (function () {
-  const { mountTextTransformTool, canvasToBlob } = window.KitUI;
+  const { esc, mountTextTransformTool, canvasToBlob, loadImageFromFile } = window.KitUI;
 
   const PLATFORMS = {
     'social-image-maker': [1200, 1200, 'Universal Post (1200×1200)'],
@@ -20,79 +21,185 @@
     'profile-picture-maker': [800, 800, 'Circular / Square Avatar (800×800)']
   };
 
+  function wrapLines(ctx, text, maxW, maxLines = 4) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = w;
+        if (lines.length >= maxLines) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
   function mountSocialTool(tool, container) {
     const id = tool.id;
     const spec = PLATFORMS[id];
 
     if (spec) {
-      const [w, h, label] = spec;
-      mountTextTransformTool(container, {
+      let [baseW, baseH, baseLabel] = spec;
+      let uploadedBgImg = null;
+
+      const sizeSelector = id === 'social-image-resizer'
+        ? `<label>Target Preset: <select id="k-soc-dim" class="px-2 py-1 rounded border-2 border-black bg-black/15">
+            <option value="1080x1080">1080×1080 (Square)</option>
+            <option value="1200x630">1200×630 (OG Card)</option>
+            <option value="1080x1920">1080×1920 (Story 9:16)</option>
+            <option value="1600x900">1600×900 (X Feed 16:9)</option>
+            <option value="1280x720">1280×720 (YouTube HD)</option>
+          </select></label>`
+        : '';
+
+      const studio = mountTextTransformTool(container, {
         inputLabel: 'Headline | Subheadline',
-        outputLabel: 'Exported Social Creative Details',
-        defaultInput: 'SHIPPED 575+ FREE TOOLS | Zero server uploads. 100% browser RAM.',
-        actionLabel: `Render ${label} PNG`,
+        outputLabel: 'Exported Social Creative & Live Preview',
+        defaultInput: 'SHIPPED 572+ FREE TOOLS | Zero server uploads. 100% browser RAM.',
+        actionLabel: `Render ${baseLabel} PNG`,
         outputFilename: `${id}.png`,
         controlsHtml: `
-          <div class="flex flex-wrap gap-3 text-xs font-bold items-center">
+          <div class="flex flex-wrap gap-3 text-xs font-bold items-center w-full">
+            <label>Style: <select id="k-soc-style" class="px-2 py-1 rounded border-2 border-black bg-black/15">
+              <option value="nothing">Nothing Matrix</option>
+              <option value="gradient">Candy Gradient</option>
+              <option value="brutal">Neo-Brutalism</option>
+            </select></label>
+            ${sizeSelector}
             <label>Accent: <input id="k-soc-col" type="color" value="#D71921"/></label>
             <label>BG: <input id="k-soc-bg" type="color" value="#09090b"/></label>
-            <label><input type="checkbox" id="k-soc-safe" checked/> Show Safe-Area Guides</label>
+            <label><input type="checkbox" id="k-soc-safe" checked/> Safe-Area Guides</label>
+            <label class="cursor-pointer px-2.5 py-1 rounded border-2 border-black bg-brand-cyan text-black">
+              Upload Photo BG
+              <input id="k-soc-file" type="file" accept="image/*" class="hidden"/>
+            </label>
           </div>`,
         transformFn: async (inp) => {
-          const [head = 'Headline', sub = ''] = inp.split('|').map(s => s.trim());
+          let w = baseW, h = baseH, label = baseLabel;
+          const dimVal = document.getElementById('k-soc-dim')?.value;
+          if (dimVal && dimVal.includes('x')) {
+            const [dw, dh] = dimVal.split('x').map(Number);
+            if (dw > 0 && dh > 0) { w = dw; h = dh; label = `Resized (${w}×${h})`; }
+          }
+
+          const parts = String(inp || '').split('|').map(s => s.trim());
+          const head = parts[0] || 'Headline';
+          const sub = parts.slice(1).join(' | ');
           const col = document.getElementById('k-soc-col')?.value || '#D71921';
           const bg = document.getElementById('k-soc-bg')?.value || '#09090b';
+          const styleMode = document.getElementById('k-soc-style')?.value || 'nothing';
           const showSafe = document.getElementById('k-soc-safe')?.checked;
 
           const c = document.createElement('canvas'); c.width = w; c.height = h;
           const ctx = c.getContext('2d');
-          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          if (styleMode === 'gradient') {
+            const gr = ctx.createLinearGradient(0, 0, w, h);
+            gr.addColorStop(0, bg);
+            gr.addColorStop(1, col);
+            ctx.fillStyle = gr;
+            ctx.fillRect(0, 0, w, h);
+          } else {
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          if (uploadedBgImg) {
+            const scale = Math.max(w / Math.max(1, uploadedBgImg.width), h / Math.max(1, uploadedBgImg.height));
+            const dw = uploadedBgImg.width * scale, dh = uploadedBgImg.height * scale;
+            ctx.drawImage(uploadedBgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(0, 0, w, h);
+          }
 
           // Dot matrix motif
           ctx.fillStyle = 'rgba(255,255,255,0.12)';
-          const step = Math.max(24, Math.round(w / 40));
+          const step = Math.max(24, Math.round(w / 36));
           for (let y = step; y < h; y += step) for (let x = step; x < w; x += step) {
-            ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
           }
 
-          // Accent stripe / circle avatar frame
+          // Accent frame / neo-brutal badge / avatar circle
           ctx.fillStyle = col;
           if (id === 'profile-picture-maker') {
             ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.42, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(6, Math.round(w * 0.015)); ctx.stroke();
+          } else if (styleMode === 'brutal') {
+            const bx = Math.round(w * 0.06), by = Math.round(h * 0.14), bw = Math.round(w * 0.88), bh = Math.round(h * 0.72);
+            ctx.fillStyle = '#000000'; ctx.fillRect(bx + 14, by + 14, bw, bh);
+            ctx.fillStyle = '#18181b'; ctx.fillRect(bx, by, bw, bh);
+            ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(bx, by, bw, bh);
           } else {
-            ctx.fillRect(Math.round(w * 0.06), Math.round(h * 0.14), 16, Math.round(h * 0.72));
+            ctx.fillRect(Math.round(w * 0.06), Math.round(h * 0.16), Math.max(12, Math.round(w * 0.012)), Math.round(h * 0.68));
           }
 
           if (showSafe && (id === 'x-header-image' || id === 'linkedin-banner-image' || id === 'youtube-banner-image' || id === 'instagram-story-image')) {
-            ctx.strokeStyle = 'rgba(250,204,21,0.5)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+            ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 4; ctx.setLineDash([14, 8]);
             ctx.strokeRect(w * 0.15, h * 0.2, w * 0.7, h * 0.6);
             ctx.setLineDash([]);
           }
 
+          const isAvatar = id === 'profile-picture-maker';
           ctx.fillStyle = '#ffffff';
-          ctx.textAlign = id === 'profile-picture-maker' ? 'center' : 'left';
-          const tx = id === 'profile-picture-maker' ? w / 2 : Math.round(w * 0.1);
-          const fontSize = Math.max(28, Math.round(Math.min(w, h) * 0.095));
+          ctx.textAlign = isAvatar ? 'center' : 'left';
+          ctx.textBaseline = 'middle';
+          const tx = isAvatar ? w / 2 : Math.round(w * 0.11);
+          const maxTextW = isAvatar ? w * 0.72 : w * 0.78;
+          const fontSize = Math.max(26, Math.round(Math.min(w, h) * (isAvatar ? 0.11 : 0.09)));
           ctx.font = `900 ${fontSize}px sans-serif`;
-          ctx.fillText(head.slice(0, 36), tx, Math.round(h * 0.48));
+          const headLines = wrapLines(ctx, head, maxTextW, 3);
+          const lineH = fontSize * 1.15;
+          const startY = h * 0.44 - ((headLines.length - 1) * lineH) / 2;
+          headLines.forEach((ln, idx) => ctx.fillText(ln, tx, startY + idx * lineH, maxTextW));
+
           if (sub) {
             ctx.fillStyle = '#e4e4e7';
-            ctx.font = `bold ${Math.round(fontSize * 0.45)}px monospace`;
-            ctx.fillText(sub.slice(0, 64), tx, Math.round(h * 0.62));
+            const subSz = Math.max(18, Math.round(fontSize * 0.42));
+            ctx.font = `bold ${subSz}px monospace`;
+            const subLines = wrapLines(ctx, sub, maxTextW, 2);
+            const subStartY = startY + headLines.length * lineH + subSz * 0.6;
+            subLines.forEach((ln, idx) => ctx.fillText(ln, tx, subStartY + idx * (subSz * 1.25), maxTextW));
           }
+
           const blob = await canvasToBlob(c, 'image/png');
-          return { text: `Rendered ${label} (${w}×${h}px, ${blob.size.toLocaleString()} bytes PNG).`, blob, filename: `${id}.png` };
+          const previewUrl = c.toDataURL('image/png');
+          return {
+            text: `Rendered ${label} (${w}×${h}px, ${blob.size.toLocaleString()} bytes PNG).`,
+            html: `
+              <div class="boxy-card p-3 flex flex-col items-center gap-2 mt-2" style="background:var(--card-bg-alt)">
+                <img src="${previewUrl}" alt="${esc(label)} preview" class="max-h-72 w-auto rounded-xl border-2 border-black shadow"/>
+                <div class="text-[11px] font-mono opacity-80">${esc(label)} • ${w}×${h} px • PNG (${blob.size.toLocaleString()} B)</div>
+              </div>`,
+            blob,
+            filename: `${id}.png`
+          };
         }
       });
+
+      const fileInp = container.querySelector('#k-soc-file');
+      if (fileInp) {
+        fileInp.onchange = async () => {
+          if (fileInp.files?.[0]) {
+            uploadedBgImg = await loadImageFromFile(fileInp.files[0]);
+            studio.run();
+          }
+        };
+      }
       return;
     }
 
     const DEFAULTS = {
-      'social-character-counter': 'Shipping PDFZen + Nothing OS inspired 575+ free tools today! Every file stays inside your browser RAM. Zero uploads. #Privacy #WebAssembly',
-      'caption-formatter': 'Day 1 shipping 575+ client-side tools!\n\nEvery single file stays in browser RAM.\n\n#pdfzen #nothingos #webdev',
+      'social-character-counter': 'Shipping PDFZen + Nothing OS inspired 572+ free tools today! Every file stays inside your browser RAM. Zero uploads. #Privacy #WebAssembly',
+      'caption-formatter': 'Day 1 shipping 572+ client-side tools!\n\nEvery single file stays in browser RAM.\n\n#pdfzen #nothingos #webdev',
       'line-break-formatter': 'Line one hook!\n\nLine two story.\n\nLine three CTA.',
       'hashtag-formatter': 'nothing os, boxy design, client side pdf, webassembly tools',
-      'thread-splitter': '1/ Building 575 client-side tools without any server backend requires smart modular codecs. Canvas 2D handles image transformations, Web Audio handles spectral DSP and WAV export, WebCrypto powers AES-256-GCM and Ed25519 keys, and PDF-Lib plus PDF.js give full document control directly inside Chrome and Safari memory with complete privacy for every user.'
+      'thread-splitter': '1/ Building 572+ client-side tools without any server backend requires smart modular codecs. Canvas 2D handles image transformations, Web Audio handles spectral DSP and WAV export, WebCrypto powers AES-256-GCM and Ed25519 keys, and PDF-Lib plus PDF.js give full document control directly inside Chrome and Safari memory with complete privacy for every user.'
     };
 
     mountTextTransformTool(container, {
@@ -102,31 +209,41 @@
       actionLabel: `Format ${tool.name}`,
       outputFilename: `${id}.txt`,
       transformFn: async (txt) => {
+        const cleanTxt = String(txt || '');
         if (id === 'social-character-counter') {
-          const n = txt.length;
+          const n = Array.from(cleanTxt).length;
+          const words = cleanTxt.trim() ? cleanTxt.trim().split(/\s+/).length : 0;
           const limits = [['X / Twitter', 280], ['Instagram', 2200], ['LinkedIn', 3000], ['TikTok', 2200], ['YouTube Title', 100], ['SEO Meta', 160], ['SMS', 160]];
-          return `Length: ${n} chars | Words: ${txt.trim().split(/\s+/).filter(Boolean).length}\n\n` +
+          const report = `Characters: ${n} | UTF-16 Units: ${cleanTxt.length} | Words: ${words}\n\n` +
             limits.map(([p, l]) => `${p.padEnd(14)}: ${n}/${l} (${n <= l ? `${l - n} left ✓` : `OVER by ${n - l} ✕`})`).join('\n');
+          const barsHtml = `<div class="space-y-1.5 mt-2">${limits.map(([p, l]) => {
+            const pct = Math.min(100, Math.round((n / l) * 100));
+            const col = n > l ? '#ef4444' : pct > 80 ? '#facc15' : '#a3e635';
+            return `<div class="text-[11px] font-mono"><div class="flex justify-between"><span>${esc(p)}</span><span>${n}/${l}</span></div><div class="w-full h-2 rounded-full bg-black/30 overflow-hidden"><div style="width:${pct}%;height:100%;background:${col}"></div></div></div>`;
+          }).join('')}</div>`;
+          return { text: report, html: barsHtml };
         }
         if (id === 'caption-formatter' || id === 'line-break-formatter') {
-          return txt.replace(/\n\s*\n/g, '\n\u2800\n');
+          return cleanTxt.replace(/\n\s*\n/g, '\n\u2800\n');
         }
         if (id === 'hashtag-formatter') {
-          const tags = Array.from(new Set(txt.split(/[,\n]+/).map(s => s.trim()).filter(Boolean)))
-            .map(t => '#' + t.replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(''));
+          const tags = Array.from(new Set(cleanTxt.split(/[,\n]+/).map(s => s.trim()).filter(Boolean)))
+            .map(t => '#' + t.replace(/^#+/, '').replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(''))
+            .filter(t => t.length > 1);
           return tags.join(' ');
         }
         if (id === 'thread-splitter') {
-          const words = txt.trim().split(/\s+/);
+          const words = cleanTxt.trim().split(/\s+/).filter(Boolean);
+          if (!words.length) return '';
           const posts = []; let cur = '';
           words.forEach(w => {
-            if ((cur + ' ' + w).length > 250) { posts.push(cur.trim()); cur = w; }
+            if (cur && (cur + ' ' + w).length > 250) { posts.push(cur.trim()); cur = w; }
             else cur += (cur ? ' ' : '') + w;
           });
           if (cur.trim()) posts.push(cur.trim());
           return posts.map((p, i) => `[${i + 1}/${posts.length}] ${p}`).join('\n\n---\n\n');
         }
-        return txt;
+        return cleanTxt;
       }
     });
   }

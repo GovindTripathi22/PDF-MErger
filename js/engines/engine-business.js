@@ -1,7 +1,8 @@
 /**
  * Business & Accounting Suite (All 23 Jellykit Business Tools)
- * 10 Live PDF Generators (Invoice, Receipt, Quote, Bill, Expense Report, Packing Slip,
- * Timesheet Invoice, Purchase Order, Proforma Invoice, Credit Note) + 13 Finance/Marketing Calculators.
+ * 10 Live PDF Generators with Crisp Live HTML Document Previews + Multi-Page Pagination
+ * (Invoice, Receipt, Quote, Bill, Expense Report, Packing Slip, Timesheet Invoice, Purchase Order,
+ * Proforma Invoice, Credit Note) + 13 Division-Safe Finance/Marketing Calculators.
  */
 (function () {
   const { esc, mountTextTransformTool } = window.KitUI;
@@ -29,74 +30,151 @@
 
       mountTextTransformTool(container, {
         inputLabel: 'Line Items (Item | Qty | Unit Price)',
-        outputLabel: 'Compiled PDF Document Details',
+        outputLabel: 'Compiled PDF & Live Document Preview',
         defaultInput: defItems,
         actionLabel: `Generate ${titles[id]} PDF`,
         outputFilename: `${id}.pdf`,
         live: true,
         controlsHtml: `
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-bold w-full">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-bold w-full">
             <label>From Business: <input id="k-bz-from" value="PDFZen Studio Inc." class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
             <label>Bill To / Client: <input id="k-bz-to" value="Acme Corp" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
-            <label>Doc # / Date: <input id="k-bz-num" value="DOC-2026-001" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
-            <label>Tax (%) / Currency: <input id="k-bz-tax" type="number" value="18" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label>Doc # / Ref: <input id="k-bz-num" value="DOC-2026-001" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label>Tax (%): <input id="k-bz-tax" type="number" min="0" max="100" step="0.5" value="18" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label>Currency: <select id="k-bz-cur" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="$">$ USD</option><option value="€">€ EUR</option><option value="£">£ GBP</option><option value="₹">₹ INR</option></select></label>
           </div>`,
         transformFn: async (itemsRaw) => {
-          const from = SAFE(document.getElementById('k-bz-from')?.value || 'Sender');
-          const to = SAFE(document.getElementById('k-bz-to')?.value || 'Client');
-          const num = SAFE(document.getElementById('k-bz-num')?.value || 'DOC-001');
-          const taxPct = parseFloat(document.getElementById('k-bz-tax')?.value || '0') || 0;
+          const fromRaw = document.getElementById('k-bz-from')?.value || 'Sender';
+          const toRaw = document.getElementById('k-bz-to')?.value || 'Client';
+          const numRaw = document.getElementById('k-bz-num')?.value || 'DOC-001';
+          const taxPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('k-bz-tax')?.value || '0') || 0));
+          const curSym = document.getElementById('k-bz-cur')?.value || '$';
+          const curPdf = curSym === '₹' ? 'Rs.' : curSym;
+          const dateStr = new Date().toISOString().slice(0, 10);
 
-          const items = itemsRaw.split('\n').filter(Boolean).map(line => {
-            const [name='Item', qty='1', rate='0'] = line.split('|').map(s => s.trim());
-            const q = parseFloat(qty) || 1, r = parseFloat(rate) || 0;
-            return { name: SAFE(name), q, r, total: q * r };
+          const items = String(itemsRaw || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+            const [name = 'Item', qty = '1', rate = '0'] = line.split('|').map(s => s.trim());
+            const qRaw = parseFloat(qty);
+            const rRaw = parseFloat(rate);
+            const q = Number.isFinite(qRaw) && qRaw >= 0 ? qRaw : 1;
+            const r = Number.isFinite(rRaw) ? rRaw : 0;
+            return { rawName: name || 'Item', name: SAFE(name || 'Item'), q, r, total: q * r };
           });
           const sub = items.reduce((s, x) => s + x.total, 0);
           const taxAmt = id === 'packing-slip' ? 0 : (sub * taxPct) / 100;
           const grand = sub + taxAmt;
 
+          // Build clean multi-page PDF with vector rules
           const doc = await PDFLib.PDFDocument.create();
           const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
           const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-          const pg = doc.addPage([595.28, 841.89]);
-          pg.drawRectangle({ x: 0, y: 760, width: 595.28, height: 82, color: PDFLib.rgb(0.06, 0.06, 0.08) });
-          pg.drawText(SAFE(titles[id]), { x: 40, y: 794, size: 22, font: bold, color: PDFLib.rgb(1, 1, 1) });
-          pg.drawText(SAFE(`No: ${num} | Date: ${new Date().toISOString().slice(0, 10)}`), { x: 350, y: 798, size: 10, font, color: PDFLib.rgb(0.85, 0.15, 0.2) });
-          pg.drawText(SAFE(`From: ${from}`), { x: 40, y: 725, size: 11, font: bold });
-          pg.drawText(SAFE(`To: ${to}`), { x: 320, y: 725, size: 11, font: bold });
 
-          let y = 675;
-          pg.drawText('DESCRIPTION', { x: 40, y, size: 9, font: bold });
-          pg.drawText('QTY', { x: 340, y, size: 9, font: bold });
-          if (id !== 'packing-slip') {
-            pg.drawText('RATE', { x: 410, y, size: 9, font: bold });
-            pg.drawText('TOTAL', { x: 490, y, size: 9, font: bold });
-          }
-          y -= 20;
+          const drawHeader = (pg, pageIdx) => {
+            pg.drawRectangle({ x: 0, y: 760, width: 595.28, height: 82, color: PDFLib.rgb(0.06, 0.06, 0.08) });
+            pg.drawText(SAFE(titles[id]), { x: 40, y: 794, size: 22, font: bold, color: PDFLib.rgb(1, 1, 1) });
+            pg.drawText(SAFE(`No: ${numRaw} | Date: ${dateStr}${pageIdx > 0 ? ` (p.${pageIdx + 1})` : ''}`), { x: 330, y: 798, size: 10, font, color: PDFLib.rgb(0.95, 0.25, 0.3) });
+            if (pageIdx === 0) {
+              pg.drawText(SAFE(`From: ${fromRaw}`), { x: 40, y: 725, size: 11, font: bold });
+              pg.drawText(SAFE(`To: ${toRaw}`), { x: 320, y: 725, size: 11, font: bold });
+            }
+            const hdrY = pageIdx === 0 ? 680 : 730;
+            pg.drawRectangle({ x: 36, y: hdrY - 6, width: 523, height: 22, color: PDFLib.rgb(0.93, 0.94, 0.96) });
+            pg.drawText('DESCRIPTION', { x: 44, y: hdrY, size: 9, font: bold });
+            pg.drawText('QTY', { x: 340, y: hdrY, size: 9, font: bold });
+            if (id !== 'packing-slip') {
+              pg.drawText('RATE', { x: 408, y: hdrY, size: 9, font: bold });
+              pg.drawText('TOTAL', { x: 486, y: hdrY, size: 9, font: bold });
+            }
+            return hdrY - 24;
+          };
+
+          let pageIdx = 0;
+          let pg = doc.addPage([595.28, 841.89]);
+          let y = drawHeader(pg, pageIdx);
+
           items.forEach(it => {
-            pg.drawText(it.name.slice(0, 42), { x: 40, y, size: 10, font });
+            if (y < 110) {
+              pageIdx++;
+              pg = doc.addPage([595.28, 841.89]);
+              y = drawHeader(pg, pageIdx);
+            }
+            pg.drawText(it.name.slice(0, 44), { x: 44, y, size: 10, font });
             pg.drawText(String(it.q), { x: 340, y, size: 10, font });
             if (id !== 'packing-slip') {
-              pg.drawText(`$${it.r.toFixed(2)}`, { x: 410, y, size: 10, font });
-              pg.drawText(`$${it.total.toFixed(2)}`, { x: 490, y, size: 10, font });
+              pg.drawText(SAFE(`${curPdf}${it.r.toFixed(2)}`), { x: 408, y, size: 10, font });
+              pg.drawText(SAFE(`${curPdf}${it.total.toFixed(2)}`), { x: 486, y, size: 10, font });
             }
-            y -= 18;
+            pg.drawLine({ start: { x: 36, y: y - 6 }, end: { x: 559, y: y - 6 }, thickness: 0.5, color: PDFLib.rgb(0.85, 0.85, 0.88) });
+            y -= 20;
           });
 
           if (id !== 'packing-slip') {
             y -= 16;
-            pg.drawText(`Subtotal: $${sub.toFixed(2)}`, { x: 400, y, size: 10, font });
-            pg.drawText(`Tax (${taxPct}%): $${taxAmt.toFixed(2)}`, { x: 400, y: y - 16, size: 10, font });
-            pg.drawText(`GRAND TOTAL: $${grand.toFixed(2)}`, { x: 400, y: y - 38, size: 13, font: bold, color: PDFLib.rgb(0.84, 0.1, 0.13) });
+            if (y < 80) {
+              pageIdx++;
+              pg = doc.addPage([595.28, 841.89]);
+              y = 740;
+            }
+            pg.drawText(SAFE(`Subtotal: ${curPdf}${sub.toFixed(2)}`), { x: 390, y, size: 10, font });
+            pg.drawText(SAFE(`Tax (${taxPct}%): ${curPdf}${taxAmt.toFixed(2)}`), { x: 390, y: y - 16, size: 10, font });
+            pg.drawText(SAFE(`GRAND TOTAL: ${curPdf}${grand.toFixed(2)}`), { x: 390, y: y - 38, size: 13, font: bold, color: PDFLib.rgb(0.84, 0.1, 0.13) });
           }
 
           const bytes = await doc.save();
           const blob = new Blob([bytes], { type: 'application/pdf' });
+
+          const rowsHtml = items.map(it => `
+            <tr style="border-bottom:1px solid #e4e4e7;background:#ffffff;color:#09090b;">
+              <td style="padding:8px 10px;font-weight:600;color:#09090b;">${esc(it.rawName)}</td>
+              <td style="padding:8px 10px;text-align:right;color:#09090b;">${esc(it.q)}</td>
+              ${id !== 'packing-slip' ? `<td style="padding:8px 10px;text-align:right;color:#09090b;">${esc(curSym)}${it.r.toFixed(2)}</td><td style="padding:8px 10px;text-align:right;font-weight:700;color:#09090b;">${esc(curSym)}${it.total.toFixed(2)}</td>` : ''}
+            </tr>`).join('');
+
+          const invoiceHtml = `
+            <div class="rounded-xl border-2 border-black overflow-hidden shadow-lg mt-2" style="background:#ffffff;color:#09090b;font-family:sans-serif;">
+              <div style="background:#09090b;color:#ffffff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <div style="font-size:18px;font-weight:900;letter-spacing:0.04em;">${esc(titles[id])}</div>
+                  <div style="font-size:11px;color:#a1a1aa;">${esc(fromRaw)}</div>
+                </div>
+                <div style="text-align:right;font-family:monospace;font-size:11px;">
+                  <div style="color:#f43f5e;font-weight:800;">#${esc(numRaw)}</div>
+                  <div style="color:#d4d4d8;">Date: ${esc(dateStr)}</div>
+                </div>
+              </div>
+              <div style="padding:16px 20px;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px;">
+                  <div><div style="font-size:10px;text-transform:uppercase;color:#71717a;font-weight:700;">From</div><div style="font-weight:800;">${esc(fromRaw)}</div></div>
+                  <div><div style="font-size:10px;text-transform:uppercase;color:#71717a;font-weight:700;">Bill To</div><div style="font-weight:800;">${esc(toRaw)}</div></div>
+                </div>
+                <table class="bg-white" style="width:100%;border-collapse:collapse;font-size:12px;background:#ffffff;color:#09090b;">
+                  <thead>
+                    <tr style="background:#f4f4f5;text-align:left;font-size:10px;text-transform:uppercase;color:#3f3f46;">
+                      <th style="padding:7px 10px;color:#3f3f46;">Description</th>
+                      <th style="padding:7px 10px;text-align:right;color:#3f3f46;">Qty</th>
+                      ${id !== 'packing-slip' ? '<th style="padding:7px 10px;text-align:right;color:#3f3f46;">Rate</th><th style="padding:7px 10px;text-align:right;color:#3f3f46;">Amount</th>' : ''}
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml || '<tr><td colspan="4" style="padding:12px;text-align:center;color:#71717a;">No line items</td></tr>'}</tbody>
+                </table>
+                ${id !== 'packing-slip' ? `
+                <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+                  <div style="min-width:210px;font-size:12px;line-height:1.7;">
+                    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${esc(curSym)}${sub.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Tax (${taxPct}%)</span><span>${esc(curSym)}${taxAmt.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;border-top:2px solid #09090b;margin-top:4px;padding-top:4px;font-weight:900;font-size:14px;color:#D71921;">
+                      <span>TOTAL</span><span>${esc(curSym)}${grand.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>` : ''}
+              </div>
+            </div>`;
+
           return {
-            text: `${titles[id]} #${num}\nFrom: ${from} -> To: ${to}\nItems: ${items.length}\nSubtotal: $${sub.toFixed(2)} | Tax: $${taxAmt.toFixed(2)} | Total: $${grand.toFixed(2)}\nPDF Compiled: ${bytes.length.toLocaleString()} bytes`,
+            text: `${titles[id]} #${numRaw}\nFrom: ${fromRaw} -> To: ${toRaw}\nItems: ${items.length}\nSubtotal: ${curSym}${sub.toFixed(2)} | Tax: ${curSym}${taxAmt.toFixed(2)} | Total: ${curSym}${grand.toFixed(2)}\nPDF Compiled: ${bytes.length.toLocaleString()} bytes`,
+            html: invoiceHtml,
             blob,
-            filename: `${id}_${num.replace(/\W+/g, '_')}.pdf`
+            filename: `${id}_${(numRaw.replace(/\W+/g, '_') || 'doc')}.pdf`
           };
         }
       });
@@ -119,6 +197,9 @@
       'freelance-rate-calculator': '90000, 12000, 25'
     };
 
+    const pct = (num, den) => (den !== 0 ? ((num / den) * 100).toFixed(2) : '0.00');
+    const divSafe = (num, den) => (den !== 0 ? num / den : 0);
+
     mountTextTransformTool(container, {
       inputLabel: 'Business Inputs (comma separated numbers)',
       outputLabel: 'Financial Metrics Breakdown',
@@ -126,22 +207,70 @@
       actionLabel: `Compute ${tool.name}`,
       outputFilename: `${id}.txt`,
       transformFn: async (txt) => {
-        const nums = txt.split(/[\s,;]+/).map(Number).filter(n => Number.isFinite(n));
+        const nums = String(txt || '').split(/[\s,;]+/).filter(Boolean).map(Number).filter(n => Number.isFinite(n));
         switch (id) {
-          case 'profit-margin': { const [cost=45, price=100] = nums; const prof = price - cost; return `Gross Profit: $${prof.toFixed(2)}\nGross Margin: ${((prof / price) * 100).toFixed(2)}%\nMarkup: ${((prof / cost) * 100).toFixed(2)}%`; }
-          case 'markup-calculator': { const [cost=60, pct=40] = nums; const price = cost * (1 + pct / 100); return `Selling Price: $${price.toFixed(2)}\nProfit: $${(price - cost).toFixed(2)}\nMargin: ${(((price - cost) / price) * 100).toFixed(2)}%`; }
-          case 'break-even-calculator': { const [fixed=25000, varC=15, price=45] = nums; const units = Math.ceil(fixed / Math.max(0.01, price - varC)); return `Break-Even Units: ${units.toLocaleString()}\nBreak-Even Revenue: $${(units * price).toFixed(2)}`; }
-          case 'revenue-calculator': { const [cur=10000, gPct=12, mos=12] = nums; const proj = cur * Math.pow(1 + gPct / 100, mos); return `Current Monthly: $${cur.toFixed(2)}\nProjected after ${mos} mo (@${gPct}%): $${proj.toFixed(2)}`; }
-          case 'commission-calculator': { const [sales=85000, rate=8, base=2500] = nums; const comm = (sales * rate) / 100; return `Commission: $${comm.toFixed(2)}\nTotal Pay: $${(base + comm).toFixed(2)}`; }
-          case 'salary-calculator': { const [hr=45, hrsWk=40] = nums; const wk = hr * hrsWk; return `Hourly: $${hr.toFixed(2)}\nWeekly: $${wk.toFixed(2)}\nMonthly (~4.33w): $${(wk * 4.3333).toFixed(2)}\nAnnual (52w): $${(wk * 52).toFixed(2)}`; }
-          case 'roi-calculator': { const [inv=5000, ret=8750, yrs=2] = nums; const net = ret - inv; return `Net Profit: $${net.toFixed(2)}\nTotal ROI: ${((net / inv) * 100).toFixed(2)}%\nAnnualized ROI: ${((Math.pow(ret / inv, 1 / yrs) - 1) * 100).toFixed(2)}%`; }
-          case 'roas-calculator': { const [spend=2500, rev=11250] = nums; return `ROAS: ${(rev / spend).toFixed(2)}x (${((rev / spend) * 100).toFixed(0)}%)\nNet Above Ad Spend: $${(rev - spend).toFixed(2)}`; }
-          case 'conversion-rate': { const [conv=340, vis=12500] = nums; return `Conversion Rate: ${((conv / vis) * 100).toFixed(3)}%`; }
-          case 'ctr-calculator': { const [clk=820, imp=40000] = nums; return `Click-Through Rate (CTR): ${((clk / imp) * 100).toFixed(3)}%`; }
-          case 'cpm-calculator': { const [spend=650, imp=125000] = nums; return `CPM (Cost per 1,000 impressions): $${((spend / imp) * 1000).toFixed(2)}`; }
-          case 'cpc-calculator': { const [spend=1200, clk=950] = nums; return `CPC (Cost per Click): $${(spend / clk).toFixed(3)}`; }
+          case 'profit-margin': {
+            const cost = nums[0] ?? 45, price = nums[1] ?? 100;
+            const prof = price - cost;
+            return `Gross Profit: $${prof.toFixed(2)}\nGross Margin: ${pct(prof, price)}%\nMarkup: ${pct(prof, cost)}%`;
+          }
+          case 'markup-calculator': {
+            const cost = nums[0] ?? 60, mPct = nums[1] ?? 40;
+            const price = cost * (1 + mPct / 100);
+            return `Selling Price: $${price.toFixed(2)}\nProfit: $${(price - cost).toFixed(2)}\nMargin: ${pct(price - cost, price)}%`;
+          }
+          case 'break-even-calculator': {
+            const fixed = Math.max(0, nums[0] ?? 25000), varC = nums[1] ?? 15, price = nums[2] ?? 45;
+            const contrib = price - varC;
+            if (contrib <= 0) return `Contribution Margin: $${contrib.toFixed(2)}/unit\nPrice must exceed variable cost to break even.`;
+            const units = Math.ceil(fixed / contrib);
+            return `Break-Even Units: ${units.toLocaleString()}\nBreak-Even Revenue: $${(units * price).toFixed(2)}\nContribution Margin: $${contrib.toFixed(2)}/unit`;
+          }
+          case 'revenue-calculator': {
+            const cur = nums[0] ?? 10000, gPct = Math.max(-99.9, nums[1] ?? 12), mos = Math.min(360, Math.max(0, nums[2] ?? 12));
+            const proj = cur * Math.pow(1 + gPct / 100, mos);
+            return `Current Monthly: $${cur.toFixed(2)}\nProjected after ${mos} mo (@${gPct}%): $${proj.toFixed(2)}`;
+          }
+          case 'commission-calculator': {
+            const sales = nums[0] ?? 85000, rate = nums[1] ?? 8, base = nums[2] ?? 2500;
+            const comm = (sales * rate) / 100;
+            return `Commission: $${comm.toFixed(2)}\nTotal Pay: $${(base + comm).toFixed(2)}`;
+          }
+          case 'salary-calculator': {
+            const hr = nums[0] ?? 45, hrsWk = Math.max(0, nums[1] ?? 40);
+            const wk = hr * hrsWk;
+            return `Hourly: $${hr.toFixed(2)}\nWeekly: $${wk.toFixed(2)}\nMonthly (~4.33w): $${(wk * 4.3333).toFixed(2)}\nAnnual (52w): $${(wk * 52).toFixed(2)}`;
+          }
+          case 'roi-calculator': {
+            const inv = nums[0] ?? 5000, ret = nums[1] ?? 8750, yrs = Math.max(0.01, nums[2] ?? 2);
+            const net = ret - inv;
+            const ratio = inv > 0 && ret > 0 ? ret / inv : 0;
+            const ann = ratio > 0 ? ((Math.pow(ratio, 1 / yrs) - 1) * 100).toFixed(2) : 'N/A';
+            return `Net Profit: $${net.toFixed(2)}\nTotal ROI: ${pct(net, inv)}%\nAnnualized ROI: ${ann}%`;
+          }
+          case 'roas-calculator': {
+            const spend = nums[0] ?? 2500, rev = nums[1] ?? 11250;
+            const roas = divSafe(rev, spend);
+            return `ROAS: ${roas.toFixed(2)}x (${(roas * 100).toFixed(0)}%)\nNet Above Ad Spend: $${(rev - spend).toFixed(2)}`;
+          }
+          case 'conversion-rate': {
+            const conv = nums[0] ?? 340, vis = nums[1] ?? 12500;
+            return `Conversion Rate: ${(divSafe(conv, vis) * 100).toFixed(3)}%`;
+          }
+          case 'ctr-calculator': {
+            const clk = nums[0] ?? 820, imp = nums[1] ?? 40000;
+            return `Click-Through Rate (CTR): ${(divSafe(clk, imp) * 100).toFixed(3)}%`;
+          }
+          case 'cpm-calculator': {
+            const spend = nums[0] ?? 650, imp = nums[1] ?? 125000;
+            return `CPM (Cost per 1,000 impressions): $${(divSafe(spend, imp) * 1000).toFixed(2)}`;
+          }
+          case 'cpc-calculator': {
+            const spend = nums[0] ?? 1200, clk = nums[1] ?? 950;
+            return `CPC (Cost per Click): $${divSafe(spend, clk).toFixed(3)}`;
+          }
           case 'freelance-rate-calculator': {
-            const [goal=90000, exp=12000, tax=25] = nums;
+            const goal = nums[0] ?? 90000, exp = nums[1] ?? 12000, tax = Math.min(95, Math.max(0, nums[2] ?? 25));
             const grossNeeded = (goal + exp) / (1 - tax / 100);
             return `Target Gross Billing: $${grossNeeded.toFixed(2)}/yr\nHourly Rate (1500 billable hrs): $${(grossNeeded / 1500).toFixed(2)}/hr\nDay Rate (8 hrs): $${((grossNeeded / 1500) * 8).toFixed(2)}/day`;
           }

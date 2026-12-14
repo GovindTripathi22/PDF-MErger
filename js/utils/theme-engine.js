@@ -1,6 +1,7 @@
 /**
  * PDFZen / JellyKit Theme & Workspace State Engine
  * Supports Nothing × Colorful Fusion, Nothing Dark, Nothing Light, Original Colorful Dark & Light.
+ * Features silky GPU-composited theme transitions, synced light/dark memory, and staggered card reveals.
  */
 (function () {
   const THEMES = [
@@ -11,12 +12,47 @@
     { id: 'colorful-light', label: 'Original Colorful Light', short: 'Boxy Light', mode: 'light', swatch: 'linear-gradient(135deg,#faf5ee,#f43f5e,#facc15)' }
   ];
 
+  const THEME_BG_HINTS = {
+    'nothing-colorful': '#050507',
+    'nothing-dark': '#000000',
+    'nothing-light': '#f1f1f4',
+    'colorful-dark': '#0d0f17',
+    'colorful-light': '#faf5ee'
+  };
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function triggerThemeVeil(prevThemeId, nextThemeId) {
+    if (!document.body || prefersReducedMotion() || prevThemeId === nextThemeId) return;
+    let veil = document.getElementById('pdfzen-theme-veil');
+    if (!veil) {
+      veil = document.createElement('div');
+      veil.id = 'pdfzen-theme-veil';
+      document.body.appendChild(veil);
+    }
+    veil.style.backgroundColor = THEME_BG_HINTS[prevThemeId] || '#050507';
+    veil.classList.remove('is-active');
+    void veil.offsetWidth;
+    veil.classList.add('is-active');
+  }
+
   function applyTheme(themeId, save = true) {
     const valid = THEMES.find(t => t.id === themeId) || THEMES[0];
     const html = document.documentElement;
-    html.setAttribute('data-theme', valid.id);
+    const prevTheme = html.getAttribute('data-theme') || 'nothing-colorful';
 
-    // Keep html.light / html.dark synchronized so all Tailwind dark: and legacy light rules work cleanly
+    // Temporarily disable color/bg transitions while flushing theme tokens so no
+    // header, sidebar, or offscreen card stays mid-transition with stale colors.
+    html.classList.add('theme-switching');
+
+    // Synchronous attribute/class updates keep DOM state & tests 100% deterministic
+    html.setAttribute('data-theme', valid.id);
     if (valid.mode === 'light') {
       html.classList.remove('dark');
       html.classList.add('light');
@@ -25,8 +61,20 @@
       html.classList.add('dark');
     }
 
+    // Flush computed styles immediately while transitions are suppressed
+    void html.offsetWidth;
+    html.classList.remove('theme-switching');
+
+    if (save && prevTheme !== valid.id) {
+      triggerThemeVeil(prevTheme, valid.id);
+    }
+
     if (save) {
-      try { localStorage.setItem('pdfzen_theme_mode', valid.id); } catch (e) {}
+      try {
+        localStorage.setItem('pdfzen_theme_mode', valid.id);
+        if (valid.mode === 'dark') localStorage.setItem('pdfzen_last_dark_theme', valid.id);
+        else localStorage.setItem('pdfzen_last_light_theme', valid.id);
+      } catch (e) {}
     }
 
     const icon = document.getElementById('theme-icon');
@@ -35,15 +83,19 @@
     if (icon) icon.innerText = iconName;
     if (dockIcon) dockIcon.innerText = iconName;
 
+    const toggleBtn = document.getElementById('theme-toggle');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-label', valid.mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+      toggleBtn.setAttribute('title', `Current: ${valid.label}`);
+    }
+
     const badge = document.getElementById('active-theme-label');
     if (badge) badge.innerText = valid.short;
 
     document.querySelectorAll('.theme-pill-btn').forEach(btn => {
-      if (btn.getAttribute('data-theme-pick') === valid.id) {
-        btn.classList.add('active-theme-pill');
-      } else {
-        btn.classList.remove('active-theme-pill');
-      }
+      const isMatch = btn.getAttribute('data-theme-pick') === valid.id;
+      btn.classList.toggle('active-theme-pill', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
 
     return valid.id;
@@ -52,14 +104,24 @@
   function toggleTheme() {
     const html = document.documentElement;
     const current = html.getAttribute('data-theme') || 'nothing-colorful';
-    // Preserve quick light/dark toggling semantics expected by users & audit tests
+    let next;
     if (html.classList.contains('light')) {
-      const next = current.startsWith('nothing') && current !== 'nothing-colorful' ? 'nothing-dark' : (current === 'colorful-light' ? 'colorful-dark' : 'nothing-colorful');
-      applyTheme(next);
+      let lastDark = '';
+      try { lastDark = localStorage.getItem('pdfzen_last_dark_theme') || ''; } catch (e) {}
+      if (current === 'nothing-light') {
+        next = lastDark === 'nothing-colorful' ? 'nothing-colorful' : 'nothing-dark';
+      } else {
+        next = lastDark === 'colorful-dark' ? 'colorful-dark' : 'nothing-colorful';
+      }
     } else {
-      const next = current === 'nothing-dark' ? 'nothing-light' : 'colorful-light';
-      applyTheme(next);
+      next = current === 'nothing-dark' ? 'nothing-light' : 'colorful-light';
     }
+    const applied = applyTheme(next);
+    const meta = THEMES.find(t => t.id === applied);
+    if (typeof window.showToast === 'function' && meta) {
+      window.showToast(`Switched to ${meta.label}`, 'info');
+    }
+    return applied;
   }
 
   function cycleTheme() {
@@ -77,6 +139,19 @@
     let saved = 'nothing-colorful';
     try { saved = localStorage.getItem('pdfzen_theme_mode') || 'nothing-colorful'; } catch (e) {}
     applyTheme(saved, false);
+  }
+
+  // GPU-composited staggered card reveal for visible grid items
+  function triggerStaggerReveal(selector = '#tools-grid > .tool-item-card') {
+    if (prefersReducedMotion()) return;
+    const cards = Array.from(document.querySelectorAll(selector)).filter(el => el.style.display !== 'none');
+    const batch = cards.slice(0, 12);
+    batch.forEach((card, i) => {
+      card.classList.remove('kit-card-stagger');
+      card.style.animationDelay = `${Math.min(i, 9) * 26}ms`;
+      void card.offsetWidth;
+      card.classList.add('kit-card-stagger');
+    });
   }
 
   // Favorites & Recent History persistence
@@ -109,8 +184,15 @@
   window.toggleTheme = toggleTheme;
   window.cycleTheme = cycleTheme;
   window.initTheme = initTheme;
+  window.triggerStaggerReveal = triggerStaggerReveal;
   window.getFavorites = getFavorites;
   window.toggleFavoriteTool = toggleFavoriteTool;
   window.getRecentTools = getRecentTools;
   window.recordRecentTool = recordRecentTool;
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', () => setTimeout(() => triggerStaggerReveal(), 30));
+  } else {
+    setTimeout(() => triggerStaggerReveal(), 30);
+  }
 })();

@@ -1,10 +1,10 @@
 /**
- * Privacy & Security Engine (All 20 Jellykit Security Tools + Password Entropy Auditor)
+ * Privacy & Security Engine (All 21 Jellykit Security Tools + Password Entropy Auditor)
  * AES-256-GCM File/Text Encryption, Ed25519/RSA/ECDSA/SSH Keys, RFC 6238 TOTP 2FA + QR,
  * Multi-Hash File Checksums, Lossless EXIF Inspector/Remover, PII Text Redactor.
  */
 (function () {
-  const { esc, mountTextTransformTool, mountFileTool, readFileAsBytes, setLastResult, canvasToBlob } = window.KitUI;
+  const { esc, mountTextTransformTool, mountFileTool, readFileAsBytes, setLastResult } = window.KitUI;
   const C = window.KitCrypto;
   const MC = window.KitMediaCodecs;
   const QR = window.KitBarcodeQR;
@@ -36,11 +36,15 @@
           if (id === 'exif-viewer') {
             const meta = MC.parseImageMetadata(bytes);
             const txt = JSON.stringify(meta, null, 2);
-            outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(txt)}</pre>`;
+            const imgUrl = URL.createObjectURL(f);
+            outEl.innerHTML = `<div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)"><img src="${imgUrl}" alt="Inspected image" class="max-h-36 rounded border border-black"/><pre class="text-xs font-mono overflow-auto max-h-60">${esc(txt)}</pre></div>`;
             setLastResult(new Blob([txt], { type: 'application/json' }), `${base}_exif.json`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'exif-remover') {
             const res = MC.stripImageMetadataLossless(bytes);
-            setLastResult(new Blob([res.bytes], { type: res.mime }), `${base}_no_exif.${res.mime.split('/')[1] || 'bin'}`, outEl);
+            const cleanBlob = new Blob([res.bytes], { type: res.mime });
+            const url = URL.createObjectURL(cleanBlob);
+            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${url}" alt="EXIF stripped image" class="max-h-48 rounded border border-black"/><div class="text-xs font-mono text-brand-lime">Metadata scrubbed (${res.bytes.length.toLocaleString()} bytes)</div></div>`;
+            setLastResult(cleanBlob, `${base}_no_exif.${res.mime.split('/')[1] || 'bin'}`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'file-hash') {
             const md5 = await C.hashData('MD5', bytes);
             const sha1 = await C.hashData('SHA-1', bytes);
@@ -50,7 +54,7 @@
             const exp = (document.getElementById('k-sec-exp')?.value || '').trim().toLowerCase();
             const matchLine = exp ? `\nMatch Status: ${[md5, sha1, sha256, sha384, sha512].includes(exp) ? 'VERIFIED MATCH ✓' : 'MISMATCH ✕'}` : '';
             const rep = `File: ${f.name} (${bytes.length.toLocaleString()} bytes)\nMD5    : ${md5}\nSHA-1  : ${sha1}\nSHA-256: ${sha256}\nSHA-384: ${sha384}\nSHA-512: ${sha512}${matchLine}`;
-            outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(rep)}</pre>`;
+            outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono overflow-auto" style="background:var(--card-bg)">${esc(rep)}</pre>`;
             setLastResult(new Blob([rep], { type: 'text/plain' }), `${base}_checksums.txt`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'encrypt-file') {
             const pw = document.getElementById('k-sec-pw')?.value || '';
@@ -59,6 +63,7 @@
             setLastResult(new Blob([enc], { type: 'application/octet-stream' }), `${f.name}.enc`, outEl);
           } else if (id === 'decrypt-file') {
             const pw = document.getElementById('k-sec-pw')?.value || '';
+            if (!pw) throw new Error('Password required for AES-256-GCM decryption.');
             const plain = await C.aesDecryptBytes(bytes, pw);
             const outName = f.name.endsWith('.enc') ? f.name.slice(0, -4) : `${base}_decrypted`;
             setLastResult(new Blob([plain], { type: 'application/octet-stream' }), outName, outEl);
@@ -128,14 +133,20 @@
             return Array.from({ length: 5 }, () => randChars(len, '0123456789')).join('\n');
           }
           case 'password-strength-audit': {
+            const pw = String(a || '');
             let pool = 0;
-            if (/[a-z]/.test(a)) pool += 26;
-            if (/[A-Z]/.test(a)) pool += 26;
-            if (/[0-9]/.test(a)) pool += 10;
-            if (/[^a-zA-Z0-9]/.test(a)) pool += 32;
-            const ent = a.length * Math.log2(Math.max(1, pool));
+            if (/[a-z]/.test(pw)) pool += 26;
+            if (/[A-Z]/.test(pw)) pool += 26;
+            if (/[0-9]/.test(pw)) pool += 10;
+            if (/[^a-zA-Z0-9]/.test(pw)) pool += 32;
+            const ent = pw.length ? pw.length * Math.log2(Math.max(1, pool)) : 0;
             const rating = ent >= 80 ? 'VERY STRONG' : ent >= 60 ? 'STRONG' : ent >= 40 ? 'MODERATE' : 'WEAK';
-            return `Rating: ${rating}\nLength: ${a.length}\nCharset Size: ${pool}\nEstimated Entropy: ${ent.toFixed(1)} bits`;
+            const barPct = Math.min(100, Math.round((ent / 100) * 100));
+            const barCol = ent >= 60 ? '#a3e635' : ent >= 40 ? '#facc15' : '#ef4444';
+            return {
+              text: `Rating: ${rating}\nLength: ${pw.length}\nCharset Size: ${pool}\nEstimated Entropy: ${ent.toFixed(1)} bits`,
+              html: `<div class="space-y-1 mt-1"><div class="flex justify-between text-xs font-mono"><span>${rating}</span><span>${ent.toFixed(1)} bits</span></div><div class="w-full h-2.5 rounded-full bg-black/30 overflow-hidden"><div style="width:${barPct}%;height:100%;background:${barCol}"></div></div></div>`
+            };
           }
           case 'encrypt-text': return await C.aesEncryptText(a, b || 'password');
           case 'decrypt-text': {
@@ -146,7 +157,7 @@
             return await C.aesDecryptText(a.trim(), b || 'password');
           }
           case 'text-redactor': {
-            let out = a
+            let out = String(a || '')
               .replace(/[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]')
               .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[REDACTED_SSN]')
               .replace(/\b(?:\d[ -]*?){13,16}\b/g, '[REDACTED_CARD]')
@@ -161,17 +172,19 @@
             return `Status: ${expired} (Expires: ${exp})\n\nHeader:\n${JSON.stringify(dec.header, null, 2)}\n\nPayload:\n${JSON.stringify(dec.payload, null, 2)}`;
           }
           case 'totp-generator': {
-            let secret = a.trim();
+            let secret = (a || '').trim() || 'JBSWY3DPEHPK3PXP';
             if (secret.startsWith('otpauth://')) {
-              const u = new URL(secret);
-              secret = u.searchParams.get('secret') || 'JBSWY3DPEHPK3PXP';
+              try {
+                const u = new URL(secret);
+                secret = u.searchParams.get('secret') || 'JBSWY3DPEHPK3PXP';
+              } catch (e) { secret = 'JBSWY3DPEHPK3PXP'; }
             }
             const res = await C.generateTotp(secret);
-            const uri = `otpauth://totp/${encodeURIComponent(b || 'PDFZen')}?secret=${secret}&issuer=PDFZen`;
+            const uri = `otpauth://totp/${encodeURIComponent(b || 'PDFZen')}?secret=${encodeURIComponent(secret)}&issuer=PDFZen`;
             const svg = QR.qrToSvg(uri, { sizePx: 180 });
             return {
               text: `2FA TOTP Code: ${res.code}\nValid for: ${res.remaining}s (step ${res.period}s)\nURI: ${uri}`,
-              html: `<div class="flex flex-wrap items-center gap-4"><div class="text-4xl font-black font-dotmatrix px-4 py-2 bg-black text-brand-lime rounded-xl">${res.code}</div><div class="p-2 bg-white rounded-xl border-2 border-black">${svg}</div></div>`
+              html: `<div class="flex flex-wrap items-center gap-4 mt-2"><div class="text-4xl font-black font-dotmatrix px-4 py-2 bg-black text-brand-lime rounded-xl">${res.code}</div><div class="p-2 bg-white rounded-xl border-2 border-black">${svg}</div></div>`
             };
           }
           case 'key-pair-generator':

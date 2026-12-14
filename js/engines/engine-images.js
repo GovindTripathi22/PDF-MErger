@@ -1,6 +1,6 @@
 /**
  * Complete Client-Side Image Suite Engine (All 87 Jellykit Image Tools)
- * Layered Photo Editor, Screenshot Studio & Mockups, Pixel Inpainting Watermark Remover,
+ * Layered Live Photo Editor, Screenshot Studio & Mockups, Pixel Inpainting Watermark Remover,
  * Chroma-Key Green Screen, Signature Extractor, Background Removal, 21 Filters/Effects,
  * Batch Transforms (Resize/Convert/Compress/Rotate/Crop), GIF Maker, Multi-Size ICO & App Icons,
  * Sprite Sheets, ASCII Art, Color Extractor, Color Blindness & Lossless EXIF Inspector/Stripper.
@@ -24,22 +24,23 @@
   }
 
   function applyPixelFilter(canvas, toolId, opts = {}) {
-    const w = canvas.width, h = canvas.height;
+    const w = Math.max(1, canvas.width), h = Math.max(1, canvas.height);
     const ctx = canvas.getContext('2d');
     const imgData = ctx.getImageData(0, 0, w, h);
     const d = imgData.data;
 
     if (toolId === 'blur-image') {
+      const amt = Math.max(1, Math.min(40, parseFloat(opts.amount ?? 6) || 6));
       const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
       const tctx = tmp.getContext('2d');
-      tctx.filter = `blur(${opts.amount || 6}px)`;
+      tctx.filter = `blur(${amt}px)`;
       tctx.drawImage(canvas, 0, 0);
       ctx.clearRect(0, 0, w, h); ctx.drawImage(tmp, 0, 0);
       return canvas;
     }
 
     if (toolId === 'pixel-art-maker' || toolId === 'image-pixelate') {
-      const block = Math.max(4, parseInt(opts.block || 12, 10));
+      const block = Math.max(2, Math.min(64, parseInt(opts.block || 12, 10) || 12));
       const smallW = Math.max(1, Math.floor(w / block)), smallH = Math.max(1, Math.floor(h / block));
       const tmp = document.createElement('canvas'); tmp.width = smallW; tmp.height = smallH;
       tmp.getContext('2d').drawImage(canvas, 0, 0, smallW, smallH);
@@ -61,7 +62,6 @@
         for (let x = 1; x < w - 1; x++) {
           const i = (y * w + x) * 4;
           if (toolId === 'edge-detection') {
-            // Sobel gradient
             let gx = 0, gy = 0;
             const sobX = [-1,0,1,-2,0,2,-1,0,1], sobY = [-1,-2,-1,0,0,0,1,2,1];
             let k = 0;
@@ -90,7 +90,7 @@
     }
 
     if (toolId === 'halftone-generator') {
-      const step = Math.max(6, parseInt(opts.dotSize || 10, 10));
+      const step = Math.max(4, Math.min(32, parseInt(opts.dotSize || 10, 10) || 10));
       const src = new Uint8ClampedArray(d);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#09090b';
@@ -105,13 +105,13 @@
       return canvas;
     }
 
-    const tol = parseFloat(opts.tolerance ?? 55);
-    const gamma = parseFloat(opts.gamma ?? 1.4);
-    const levels = Math.max(2, parseInt(opts.levels ?? 4, 10));
-    const thresh = parseInt(opts.threshold ?? 128, 10);
+    const tol = Math.max(1, parseFloat(opts.tolerance ?? 55) || 55);
+    const gamma = Math.max(0.1, Math.min(5, parseFloat(opts.gamma ?? 1.4) || 1.4));
+    const levels = Math.max(2, Math.min(32, parseInt(opts.levels ?? 4, 10) || 4));
+    const thresh = Math.max(0, Math.min(255, parseInt(opts.threshold ?? 128, 10)));
     const tint = hexToRgb(opts.color || '#f43f5e');
     const c2 = hexToRgb(opts.color2 || '#facc15');
-    const cbMat = CB_MATRICES[opts.cbType || 'deuteranopia'];
+    const cbMat = CB_MATRICES[opts.cbType || 'deuteranopia'] || CB_MATRICES.deuteranopia;
 
     for (let i = 0; i < d.length; i += 4) {
       let r = d[i], g = d[i + 1], b = d[i + 2];
@@ -153,7 +153,7 @@
         d[i + 1] = Math.pow(g / 255, inv) * 255;
         d[i + 2] = Math.pow(b / 255, inv) * 255;
       } else if (toolId === 'hue-shift') {
-        const deg = (parseFloat(opts.hue || 90) * Math.PI) / 180;
+        const deg = ((parseFloat(opts.hue ?? 90) || 0) * Math.PI) / 180;
         const cosA = Math.cos(deg), sinA = Math.sin(deg);
         d[i] = Math.max(0, Math.min(255, r * (0.213 + cosA * 0.787 - sinA * 0.213) + g * (0.715 - cosA * 0.715 - sinA * 0.715) + b * (0.072 - cosA * 0.072 + sinA * 0.928)));
         d[i + 1] = Math.max(0, Math.min(255, r * (0.213 - cosA * 0.213 + sinA * 0.143) + g * (0.715 + cosA * 0.285 + sinA * 0.140) + b * (0.072 - cosA * 0.072 - sinA * 0.283)));
@@ -165,8 +165,9 @@
         d[i + 2] = Math.max(0, Math.min(255, b + noise));
       } else if (toolId === 'image-filters' || toolId === 'image-effects') {
         const preset = opts.preset || 'noir';
-        if (preset === 'warm') { d[i] = Math.min(255, r * 1.12); d[i + 2] = b * 0.85; }
-        else if (preset === 'matte') { d[i] = r * 0.88 + 20; d[i + 1] = g * 0.88 + 18; d[i + 2] = b * 0.9 + 24; }
+        if (preset === 'warm') { d[i] = Math.min(255, r * 1.15); d[i + 1] = Math.min(255, g * 1.03); d[i + 2] = b * 0.82; }
+        else if (preset === 'matte') { d[i] = r * 0.86 + 22; d[i + 1] = g * 0.86 + 20; d[i + 2] = b * 0.88 + 26; }
+        else if (preset === 'cyber') { d[i] = Math.min(255, r * 1.15 + 10); d[i + 1] = g * 0.82; d[i + 2] = Math.min(255, b * 1.25 + 20); }
         else { d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, (lum - 128) * 1.35 + 128)); }
       } else if (toolId === 'image-color-blindness') {
         d[i] = r * cbMat[0] + g * cbMat[1] + b * cbMat[2];
@@ -178,14 +179,12 @@
         if (dist < tol) d[i + 3] = 0;
         else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
       } else if (toolId === 'signature-extractor') {
-        // Dark ink preserved as pure dark/crisp alpha; paper white removed transparently
         if (lum > 180) d[i + 3] = 0;
         else {
           d[i] = d[i + 1] = d[i + 2] = 10;
           d[i + 3] = Math.min(255, Math.round((200 - lum) * 2));
         }
       } else if (toolId === 'green-screen-remover') {
-        // Chroma key green (or blue) with spill suppression
         const isBlue = opts.keyColor === 'blue';
         const dominant = isBlue ? b : g;
         const otherMax = isBlue ? Math.max(r, g) : Math.max(r, b);
@@ -209,34 +208,34 @@
   }
 
   function renderFrameOrMockup(img, toolId, opts = {}) {
-    const pad = parseInt(opts.padding || 48, 10);
-    const barH = (toolId === 'browser-mockup' || toolId === 'macos-window-frame' || toolId === 'windows-window-frame') ? 38 :
+    const iw = Math.max(1, img.width || 1), ih = Math.max(1, img.height || 1);
+    const pad = Math.max(0, Math.min(160, parseInt(opts.padding ?? 48, 10) || 48));
+    const barH = (toolId === 'browser-mockup' || toolId === 'macos-window-frame' || toolId === 'windows-window-frame' || toolId === 'screenshot-studio') ? 38 :
                  (toolId === 'add-caption' || toolId === 'meme-generator') ? 54 : 0;
     const phoneExtra = toolId === 'phone-mockup' ? 40 : (toolId === 'laptop-mockup' ? 48 : 0);
-    const outW = img.width + pad * 2 + (toolId === 'laptop-mockup' ? 60 : 0);
-    const outH = img.height + pad * 2 + barH + phoneExtra + (toolId === 'meme-generator' ? 54 : 0);
+    const outW = iw + pad * 2 + (toolId === 'laptop-mockup' ? 60 : 0);
+    const outH = ih + pad * 2 + barH + phoneExtra + (toolId === 'meme-generator' ? 54 : 0);
     const c = document.createElement('canvas'); c.width = outW; c.height = outH;
     const ctx = c.getContext('2d');
 
     if (toolId === 'rounded-corners' || toolId === 'circle-crop') {
-      c.width = toolId === 'circle-crop' ? Math.min(img.width, img.height) : img.width;
-      c.height = c.width && toolId === 'circle-crop' ? c.width : img.height;
+      c.width = toolId === 'circle-crop' ? Math.min(iw, ih) : iw;
+      c.height = toolId === 'circle-crop' ? c.width : ih;
       ctx.save();
       ctx.beginPath();
       if (toolId === 'circle-crop') {
         ctx.arc(c.width / 2, c.height / 2, c.width / 2, 0, Math.PI * 2);
       } else {
-        const r = Math.min(parseInt(opts.radius || 32, 10), c.width / 2, c.height / 2);
+        const r = Math.max(0, Math.min(parseInt(opts.radius ?? 32, 10) || 0, c.width / 2, c.height / 2));
         ctx.roundRect(0, 0, c.width, c.height, r);
       }
       ctx.clip();
-      const sx = (img.width - c.width) / 2, sy = (img.height - c.height) / 2;
-      ctx.drawImage(img, -sx, -sy);
+      const sx = (iw - c.width) / 2, sy = (ih - c.height) / 2;
+      ctx.drawImage(img, -sx, -sy, iw, ih);
       ctx.restore();
       return c;
     }
 
-    // Background gradient / studio backdrop
     const grad = ctx.createLinearGradient(0, 0, outW, outH);
     grad.addColorStop(0, opts.bg1 || '#18181b');
     grad.addColorStop(1, opts.bg2 || '#27272a');
@@ -250,56 +249,56 @@
 
     if (toolId === 'browser-mockup' || toolId === 'macos-window-frame' || toolId === 'windows-window-frame' || toolId === 'screenshot-studio') {
       ctx.fillStyle = '#1e1e24';
-      ctx.beginPath(); ctx.roundRect(frameX, frameY, img.width, img.height + (barH || 36), 14); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(frameX, frameY, iw, ih + (barH || 36), 14); ctx.fill();
       ctx.restore();
       const th = barH || 36;
       if (toolId === 'windows-window-frame') {
         ctx.fillStyle = '#ffffff'; ctx.font = '13px sans-serif'; ctx.fillText(opts.title || 'App Window', frameX + 16, frameY + 23);
-        ctx.fillText('—  □  ×', frameX + img.width - 70, frameY + 23);
+        ctx.fillText('—  □  ×', frameX + iw - 70, frameY + 23);
       } else {
         ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((col, i) => {
           ctx.fillStyle = col; ctx.beginPath(); ctx.arc(frameX + 20 + i * 20, frameY + th / 2, 6, 0, Math.PI * 2); ctx.fill();
         });
       }
       if (toolId === 'browser-mockup') {
-        ctx.fillStyle = '#2d2d36'; ctx.fillRect(frameX + 80, frameY + 8, Math.max(120, img.width - 100), 22);
-        ctx.fillStyle = '#a1a1aa'; ctx.font = '11px monospace'; ctx.fillText(opts.url || 'https://pdfzen.local', frameX + 90, frameY + 23);
+        ctx.fillStyle = '#2d2d36'; ctx.fillRect(frameX + 80, frameY + 8, Math.max(80, iw - 100), 22);
+        ctx.fillStyle = '#a1a1aa'; ctx.font = '11px monospace'; ctx.fillText((opts.url || 'https://pdfzen.local').slice(0, 42), frameX + 90, frameY + 23);
       }
-      ctx.drawImage(img, frameX, frameY + th);
+      ctx.drawImage(img, frameX, frameY + th, iw, ih);
     } else if (toolId === 'phone-mockup') {
       ctx.fillStyle = '#09090b';
-      ctx.beginPath(); ctx.roundRect(frameX - 12, frameY - 12, img.width + 24, img.height + 52, 36); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(frameX - 12, frameY - 12, iw + 24, ih + 52, 36); ctx.fill();
       ctx.restore();
-      ctx.drawImage(img, frameX, frameY + 24);
-      ctx.fillStyle = '#27272a'; ctx.beginPath(); ctx.roundRect(frameX + img.width / 2 - 36, frameY - 2, 72, 12, 6); ctx.fill();
+      ctx.drawImage(img, frameX, frameY + 24, iw, ih);
+      ctx.fillStyle = '#27272a'; ctx.beginPath(); ctx.roundRect(frameX + iw / 2 - 36, frameY - 2, 72, 12, 6); ctx.fill();
     } else if (toolId === 'laptop-mockup') {
       ctx.fillStyle = '#18181b';
-      ctx.beginPath(); ctx.roundRect(frameX - 10, frameY - 10, img.width + 20, img.height + 24, 14); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(frameX - 10, frameY - 10, iw + 20, ih + 24, 14); ctx.fill();
       ctx.restore();
-      ctx.drawImage(img, frameX, frameY);
+      ctx.drawImage(img, frameX, frameY, iw, ih);
       ctx.fillStyle = '#71717a';
-      ctx.fillRect(frameX - 36, frameY + img.height + 16, img.width + 72, 14);
+      ctx.fillRect(frameX - 36, frameY + ih + 16, iw + 72, 14);
     } else if (toolId === 'meme-generator') {
-      c.width = img.width; c.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      const sz = Math.max(20, Math.round(img.height * 0.08));
+      c.width = iw; c.height = ih;
+      ctx.drawImage(img, 0, 0, iw, ih);
+      const sz = Math.max(18, Math.round(ih * 0.09));
       ctx.font = `900 ${sz}px Impact, sans-serif`;
       ctx.textAlign = 'center'; ctx.lineWidth = Math.max(3, sz * 0.12);
       ctx.strokeStyle = '#000000'; ctx.fillStyle = '#ffffff';
       const topT = (opts.topText || 'WHEN EVERYTHING RUNS').toUpperCase();
       const botT = (opts.bottomText || 'IN CLIENT RAM').toUpperCase();
-      ctx.strokeText(topT, img.width / 2, sz + 10); ctx.fillText(topT, img.width / 2, sz + 10);
-      ctx.strokeText(botT, img.width / 2, img.height - 14); ctx.fillText(botT, img.width / 2, img.height - 14);
+      ctx.strokeText(topT, iw / 2, sz + 10); ctx.fillText(topT, iw / 2, sz + 10);
+      ctx.strokeText(botT, iw / 2, ih - 14); ctx.fillText(botT, iw / 2, ih - 14);
     } else if (toolId === 'add-caption') {
-      c.width = img.width; c.height = img.height + 54;
+      c.width = iw; c.height = ih + 54;
       ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(img, 0, 0);
+      ctx.drawImage(img, 0, 0, iw, ih);
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(opts.caption || 'Captured with PDFZen Studio', c.width / 2, img.height + 34);
+      ctx.fillText(opts.caption || 'Captured with PDFZen Studio', c.width / 2, ih + 34);
     } else {
-      ctx.fillStyle = '#000000'; ctx.fillRect(frameX - 3, frameY - 3, img.width + 6, img.height + 6);
+      ctx.fillStyle = opts.borderCol || '#000000'; ctx.fillRect(frameX - 6, frameY - 6, iw + 12, ih + 12);
       ctx.restore();
-      ctx.drawImage(img, frameX, frameY);
+      ctx.drawImage(img, frameX, frameY, iw, ih);
     }
     return c;
   }
@@ -307,43 +306,69 @@
   function mountImageTool(tool, container) {
     const id = tool.id;
 
-    // Zero-upload generators
+    // 1. Zero-upload Generators (Placeholder PNG & Multi-Size Favicon ICO)
     if (id === 'placeholder-image' || id === 'text-favicon') {
       window.KitUI.mountTextTransformTool(container, {
         inputLabel: id === 'placeholder-image' ? 'Dimensions & Label (e.g. 800x450 Hello World)' : 'Letter / Emoji (e.g. ⚡ or P)',
-        outputLabel: 'Generated Output Details',
+        outputLabel: 'Generated Output & Live Preview',
         defaultInput: id === 'placeholder-image' ? '800x450 PDFZen Mockup' : '⚡',
         actionLabel: id === 'placeholder-image' ? 'Generate Placeholder Image' : 'Generate Favicon Package',
         outputFilename: id === 'placeholder-image' ? 'placeholder.png' : 'favicon.ico',
-        controlsHtml: `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Background: <input id="k-img-bg" type="color" value="#f43f5e"/></label><label>Text Color: <input id="k-img-fg" type="color" value="#ffffff"/></label></div>`,
+        controlsHtml: `<div class="flex flex-wrap gap-3 text-xs font-bold items-center"><label>Background: <input id="k-img-bg" type="color" value="#f43f5e"/></label><label>Text Color: <input id="k-img-fg" type="color" value="#ffffff"/></label></div>`,
         transformFn: async (val) => {
           const bg = document.getElementById('k-img-bg')?.value || '#f43f5e';
           const fg = document.getElementById('k-img-fg')?.value || '#ffffff';
           const c = document.createElement('canvas');
           if (id === 'placeholder-image') {
-            const m = val.match(/^(\d+)\s*[x×]\s*(\d+)\s*(.*)$/i);
-            c.width = Math.min(2000, Math.max(32, parseInt(m?.[1] || '640', 10)));
-            c.height = Math.min(2000, Math.max(32, parseInt(m?.[2] || '360', 10)));
+            const m = String(val || '').trim().match(/^(\d+)\s*[x×*]\s*(\d+)\s*(.*)$/i);
+            c.width = Math.min(2000, Math.max(32, parseInt(m?.[1] || '640', 10) || 640));
+            c.height = Math.min(2000, Math.max(32, parseInt(m?.[2] || '360', 10) || 360));
             const ctx = c.getContext('2d');
             ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
-            ctx.fillStyle = fg; ctx.font = `bold ${Math.max(18, Math.round(c.width / 16))}px sans-serif`;
+            // Subtle dot grid accent
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            const step = Math.max(20, Math.round(c.width / 24));
+            for (let y = step; y < c.height; y += step) for (let x = step; x < c.width; x += step) {
+              ctx.fillRect(x, y, 2, 2);
+            }
+            const label = ((m?.[3] || val || `${c.width} × ${c.height}`).trim()) || `${c.width} × ${c.height}`;
+            ctx.fillStyle = fg;
+            ctx.font = `900 ${Math.max(16, Math.round(Math.min(c.width, c.height) / 10))}px sans-serif`;
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText((m?.[3] || `${c.width} × ${c.height}`).trim(), c.width / 2, c.height / 2);
+            ctx.fillText(label.slice(0, 48), c.width / 2, c.height / 2, c.width * 0.88);
             const blob = await canvasToBlob(c, 'image/png');
-            return { text: `PNG ${c.width}×${c.height} generated (${blob.size} bytes).`, blob, filename: `placeholder_${c.width}x${c.height}.png` };
+            const dataUrl = c.toDataURL('image/png');
+            return {
+              text: `PNG ${c.width}×${c.height} generated (${blob.size.toLocaleString()} bytes).`,
+              html: `<div class="boxy-card p-3 flex flex-col items-center gap-2 mt-2" style="background:var(--card-bg-alt)"><img src="${dataUrl}" alt="Placeholder preview" class="max-h-64 rounded-lg border-2 border-black shadow"/><div class="text-[11px] font-mono opacity-75">${c.width}×${c.height} px • PNG</div></div>`,
+              blob,
+              filename: `placeholder_${c.width}x${c.height}.png`
+            };
           } else {
             const sized = [];
-            for (const s of [16, 32, 48]) {
+            const previews = [];
+            const glyphs = Array.from(String(val || 'Z').trim() || 'Z').slice(0, 2).join('');
+            for (const s of [16, 32, 48, 64]) {
               c.width = s; c.height = s;
               const ctx = c.getContext('2d');
+              ctx.clearRect(0, 0, s, s);
               ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(0, 0, s, s, Math.round(s * 0.22)); ctx.fill();
-              ctx.fillStyle = fg; ctx.font = `bold ${Math.round(s * 0.62)}px sans-serif`;
+              ctx.fillStyle = fg; ctx.font = `bold ${Math.round(s * 0.6)}px sans-serif`;
               ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-              ctx.fillText((val || 'Z').slice(0, 2), s / 2, s / 2 + 1);
-              sized.push({ size: s, pngBytes: window.dataUrlToBytes(c.toDataURL('image/png')) });
+              ctx.fillText(glyphs, s / 2, s / 2 + 1);
+              const durl = c.toDataURL('image/png');
+              previews.push({ s, durl });
+              if (s <= 48) sized.push({ size: s, pngBytes: window.dataUrlToBytes(durl) });
             }
             const ico = await canvasesToIcoBlob(sized);
-            return { text: `Multi-size favicon.ico created (16px, 32px, 48px • ${ico.size} bytes).`, blob: ico, filename: 'favicon.ico' };
+            const html = `
+              <div class="boxy-card p-3 space-y-2 mt-2" style="background:var(--card-bg-alt)">
+                <div class="text-[11px] font-mono opacity-80">Live Favicon Previews (16px, 32px, 48px, 64px)</div>
+                <div class="flex flex-wrap items-end gap-4 p-3 rounded-lg border border-black/30 bg-white/10">
+                  ${previews.map(p => `<div class="flex flex-col items-center gap-1"><img src="${p.durl}" width="${p.s}" height="${p.s}" alt="${p.s}px icon" class="border border-black/30 rounded"/><span class="text-[10px] font-mono">${p.s}px</span></div>`).join('')}
+                </div>
+              </div>`;
+            return { text: `Multi-size favicon.ico created (16px, 32px, 48px • ${ico.size.toLocaleString()} bytes).`, html, blob: ico, filename: 'favicon.ico' };
           }
         }
       });
@@ -352,67 +377,213 @@
 
     const multi = id.startsWith('batch-') || ['image-combine', 'contact-sheet', 'gif-maker', 'screenshot-stitch-vertical', 'screenshot-stitch-horizontal', 'sprite-sheet-generator', 'image-compare'].includes(id);
     const hasBrush = id === 'image-watermark-remover';
+    const isMockup = ['rounded-corners','circle-crop','image-border','browser-mockup','macos-window-frame','windows-window-frame','phone-mockup','laptop-mockup','screenshot-studio','meme-generator','add-caption'].includes(id);
 
     let controlsHtml = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">`;
     if (id === 'image-compress' || id === 'image-optimizer' || id === 'batch-compress') {
       controlsHtml += `<label>Quality (0.1–1.0): <input id="k-im-q" type="number" step="0.05" min="0.1" max="1" value="0.72" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-    } else if (id === 'image-resize' || id === 'batch-resize' || id === 'image-crop' || id === 'batch-crop') {
-      controlsHtml += `<label>Width (px): <input id="k-im-w" type="number" value="800" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Height (px): <input id="k-im-h" type="number" value="600" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    } else if (id === 'image-resize' || id === 'batch-resize') {
+      controlsHtml += `<label>Width (px): <input id="k-im-w" type="number" min="16" max="8000" value="800" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Height (px): <input id="k-im-h" type="number" min="16" max="8000" value="600" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-keep" checked/> Keep Aspect Ratio</label>`;
+    } else if (id === 'image-crop' || id === 'batch-crop') {
+      controlsHtml += `<label>Crop Width (px): <input id="k-im-w" type="number" min="16" max="8000" value="400" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Height (px): <input id="k-im-h" type="number" min="16" max="8000" value="300" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-center" checked/> Center Crop</label>`;
     } else if (id === 'image-rotate' || id === 'batch-rotate' || id === 'image-flip' || id === 'image-transform') {
-      controlsHtml += `<label>Angle: <select id="k-im-ang" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90° CW</option><option value="180">180°</option><option value="270">270° CCW</option><option value="0">0° (Flip Only)</option></select></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-fliph"/> Flip Horizontal</label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-flipv"/> Flip Vertical</label>`;
-    } else if (id === 'image-watermark' || id === 'add-text-to-image' || id === 'add-caption' || id === 'meme-generator') {
-      controlsHtml += `<label>Text / Overlay: <input id="k-im-txt" value="PDFZen Studio" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+      controlsHtml += `<label>Angle: <select id="k-im-ang" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90° CW</option><option value="180">180°</option><option value="270">270° CCW</option><option value="0">0° (Flip Only)</option></select></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-fliph" ${id === 'image-flip' ? 'checked' : ''}/> Flip Horizontal</label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-flipv"/> Flip Vertical</label>`;
+    } else if (id === 'image-watermark' || id === 'add-text-to-image' || id === 'add-caption') {
+      controlsHtml += `<label class="col-span-full sm:col-span-2">Text / Overlay: <input id="k-im-txt" value="PDFZen Studio" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    } else if (id === 'meme-generator') {
+      controlsHtml += `<label>Top Caption: <input id="k-im-txt" value="WHEN EVERYTHING RUNS" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Bottom Caption: <input id="k-im-txt2" value="IN CLIENT RAM" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     } else if (id === 'photo-editor') {
-      controlsHtml += `<label>Brightness (%): <input id="k-pe-br" type="range" min="50" max="160" value="100" class="w-full"/></label><label>Contrast (%): <input id="k-pe-ct" type="range" min="50" max="160" value="100" class="w-full"/></label><label>Saturation (%): <input id="k-pe-sat" type="range" min="0" max="200" value="100" class="w-full"/></label>`;
+      controlsHtml += `
+        <label>Brightness (<span id="k-pe-br-v">100</span>%): <input id="k-pe-br" type="range" min="30" max="200" value="100" class="w-full mt-1"/></label>
+        <label>Contrast (<span id="k-pe-ct-v">100</span>%): <input id="k-pe-ct" type="range" min="30" max="200" value="100" class="w-full mt-1"/></label>
+        <label>Saturation (<span id="k-pe-sat-v">100</span>%): <input id="k-pe-sat" type="range" min="0" max="250" value="100" class="w-full mt-1"/></label>`;
     } else if (hasBrush) {
-      controlsHtml += `<div class="col-span-full flex flex-wrap items-center gap-3"><span>Paint over watermark on preview canvas below, then click Inpaint Remove:</span><label>Patch Tolerance: <input id="k-wm-rad" type="number" value="8" min="3" max="24" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
+      controlsHtml += `<div class="col-span-full flex flex-wrap items-center gap-3"><span>Paint over watermark on preview canvas below, then click Apply:</span><label>Brush Radius: <input id="k-wm-rad" type="number" value="12" min="3" max="36" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'image-split') {
       controlsHtml += `<label>Columns: <input id="k-sp-c" type="number" value="2" min="1" max="8" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Rows: <input id="k-sp-r" type="number" value="2" min="1" max="8" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     } else if (id === 'image-color-blindness') {
       controlsHtml += `<label>Vision Deficiency: <select id="k-cb-t" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="deuteranopia">Deuteranopia (Red-Green)</option><option value="protanopia">Protanopia (Red Weak)</option><option value="tritanopia">Tritanopia (Blue-Yellow)</option><option value="achromatopsia">Achromatopsia (Mono)</option></select></label>`;
+    } else if (id === 'blur-image') {
+      controlsHtml += `<label>Blur Radius (px): <input id="k-im-amt" type="range" min="1" max="30" value="6" class="w-full mt-1"/></label>`;
+    } else if (id === 'pixel-art-maker' || id === 'image-pixelate') {
+      controlsHtml += `<label>Pixel Block Size: <input id="k-im-blk" type="range" min="4" max="40" value="12" class="w-full mt-1"/></label>`;
+    } else if (id === 'halftone-generator') {
+      controlsHtml += `<label>Dot Grid (px): <input id="k-im-dot" type="range" min="6" max="24" value="10" class="w-full mt-1"/></label>`;
+    } else if (id === 'gamma-correction') {
+      controlsHtml += `<label>Gamma (0.3–3.0): <input id="k-im-gam" type="number" step="0.1" min="0.3" max="3.0" value="1.4" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    } else if (id === 'posterize-image') {
+      controlsHtml += `<label>Color Levels (2–16): <input id="k-im-lvl" type="number" min="2" max="16" value="4" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    } else if (id === 'threshold-image') {
+      controlsHtml += `<label>Threshold (0–255): <input id="k-im-thr" type="range" min="0" max="255" value="128" class="w-full mt-1"/></label>`;
+    } else if (id === 'hue-shift') {
+      controlsHtml += `<label>Hue Angle (-180°..180°): <input id="k-im-hue" type="range" min="-180" max="180" value="90" class="w-full mt-1"/></label>`;
+    } else if (id === 'duotone-generator' || id === 'colorize-image') {
+      controlsHtml += `<label>Primary Tint: <input id="k-im-col1" type="color" value="#f43f5e" class="mt-1"/></label>${id === 'duotone-generator' ? `<label>Highlight Tint: <input id="k-im-col2" type="color" value="#facc15" class="mt-1"/></label>` : ''}`;
+    } else if (id === 'image-filters' || id === 'image-effects') {
+      controlsHtml += `<label>Preset Filter: <select id="k-im-pre" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="noir">High-Contrast Noir</option><option value="warm">Golden Warm</option><option value="matte">Film Matte</option><option value="cyber">Neon Cyber</option></select></label>`;
+    } else if (id === 'green-screen-remover') {
+      controlsHtml += `<label>Key Color: <select id="k-im-key" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="green">Green Screen</option><option value="blue">Blue Screen</option></select></label><label>Tolerance: <input id="k-im-tol" type="number" value="55" min="5" max="180" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+    } else if (isMockup) {
+      controlsHtml += `<label>Backdrop Start: <input id="k-mk-bg1" type="color" value="#18181b"/></label><label>Backdrop End: <input id="k-mk-bg2" type="color" value="#27272a"/></label>${id === 'rounded-corners' ? `<label>Radius (px): <input id="k-mk-rad" type="number" value="32" min="0" max="200" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>` : `<label>Padding (px): <input id="k-mk-pad" type="number" value="48" min="0" max="120" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`}`;
+    } else if (id === 'image-viewer') {
+      controlsHtml = '';
     } else {
       controlsHtml += `<label>Output Format: <select id="k-im-fmt" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label>Tolerance / Strength: <input id="k-im-tol" type="number" value="55" min="5" max="180" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     }
-    controlsHtml += `</div>`;
+    if (controlsHtml) controlsHtml += `</div>`;
 
     let maskStrokes = [];
+    let liveSourceImg = null;
+    let liveFileName = 'photo.png';
+    let liveBlobTimer = null;
+
+    const renderLivePhotoEditor = async (outEl, withDownloadBar = false) => {
+      if (!liveSourceImg) return;
+      const br = document.getElementById('k-pe-br')?.value || '100';
+      const ct = document.getElementById('k-pe-ct')?.value || '100';
+      const sat = document.getElementById('k-pe-sat')?.value || '100';
+      const brV = document.getElementById('k-pe-br-v'); if (brV) brV.innerText = br;
+      const ctV = document.getElementById('k-pe-ct-v'); if (ctV) ctV.innerText = ct;
+      const satV = document.getElementById('k-pe-sat-v'); if (satV) satV.innerText = sat;
+
+      let canvas = outEl.querySelector('#k-pe-canvas');
+      if (!canvas) {
+        outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><div class="text-[11px] font-mono opacity-80">Live Interactive Photo Preview</div><canvas id="k-pe-canvas" class="mx-auto max-h-72 w-auto border-2 border-black rounded-xl boxy-shadow"></canvas><div id="k-pe-dl" class="w-full"></div></div>`;
+        canvas = outEl.querySelector('#k-pe-canvas');
+      }
+      canvas.width = Math.max(1, liveSourceImg.width);
+      canvas.height = Math.max(1, liveSourceImg.height);
+      const ctx = canvas.getContext('2d');
+      ctx.filter = `brightness(${br}%) contrast(${ct}%) saturate(${sat}%)`;
+      ctx.drawImage(liveSourceImg, 0, 0);
+      ctx.filter = 'none';
+
+      const updateBlob = async () => {
+        const blob = await canvasToBlob(canvas, 'image/png', 0.92);
+        const dlWrap = outEl.querySelector('#k-pe-dl');
+        if (blob && dlWrap) {
+          setLastResult(blob, `${liveFileName.replace(/\.[^.]+$/, '')}_edited.png`, dlWrap);
+        }
+      };
+      if (withDownloadBar) {
+        await updateBlob();
+      } else {
+        clearTimeout(liveBlobTimer);
+        liveBlobTimer = setTimeout(updateBlob, 90);
+      }
+    };
+
+    const mountInteractiveImageViewer = async (file, outEl) => {
+      const rawBytes = await readFileAsBytes(file);
+      const img = await loadImageFromFile(file);
+      let zoom = 1.0, rot = 0;
+      const drawView = async () => {
+        const c = document.createElement('canvas');
+        const swap = rot === 90 || rot === 270;
+        const dw = Math.max(1, Math.round((swap ? img.height : img.width) * zoom));
+        const dh = Math.max(1, Math.round((swap ? img.width : img.height) * zoom));
+        c.width = dw; c.height = dh;
+        const ctx = c.getContext('2d');
+        ctx.save();
+        ctx.translate(dw / 2, dh / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.drawImage(img, -(img.width * zoom) / 2, -(img.height * zoom) / 2, img.width * zoom, img.height * zoom);
+        ctx.restore();
+        const stage = outEl.querySelector('#k-iv-stage');
+        const zb = outEl.querySelector('#k-iv-zb');
+        if (stage) { c.style.maxWidth = 'none'; stage.innerHTML = ''; stage.appendChild(c); }
+        if (zb) zb.innerText = `${Math.round(zoom * 100)}%`;
+      };
+      outEl.innerHTML = `
+        <div class="boxy-card p-4 space-y-3" style="background:var(--card-bg)">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-black">
+            <span class="font-mono">${esc(file.name)} (${img.width}×${img.height}px)</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="k-iv-out" class="btn-boxy px-2.5 py-1 bg-card-bg">−</button>
+              <span id="k-iv-zb" class="px-2 font-mono">100%</span>
+              <button type="button" id="k-iv-in" class="btn-boxy px-2.5 py-1 bg-card-bg">+</button>
+              <button type="button" id="k-iv-rot" class="btn-boxy px-2.5 py-1 bg-card-bg">↻ 90°</button>
+              <button type="button" id="k-iv-fit" class="btn-boxy px-2.5 py-1 bg-brand-yellow text-black">100%</button>
+            </div>
+          </div>
+          <div id="k-iv-stage" class="flex justify-center items-center p-3 rounded-xl bg-black/30 overflow-auto max-h-[460px]"></div>
+        </div>`;
+      outEl.querySelector('#k-iv-out').onclick = () => { zoom = Math.max(0.25, +(zoom - 0.25).toFixed(2)); drawView(); };
+      outEl.querySelector('#k-iv-in').onclick = () => { zoom = Math.min(4.0, +(zoom + 0.25).toFixed(2)); drawView(); };
+      outEl.querySelector('#k-iv-rot').onclick = () => { rot = (rot + 90) % 360; drawView(); };
+      outEl.querySelector('#k-iv-fit').onclick = () => { zoom = 1.0; rot = 0; drawView(); };
+      await drawView();
+      setLastResult(new Blob([rawBytes], { type: file.type || 'image/png' }), file.name, outEl.appendChild(document.createElement('div')));
+    };
+
     window.KitUI.mountFileTool(container, {
       accept: 'image/*,.svg,.bmp,.avif,.gif,.ico',
       multiple: multi,
-      buttonLabel: `Apply ${tool.name}`,
+      buttonLabel: id === 'image-viewer' ? 'Open in Zoom Viewer' : `Apply ${tool.name}`,
       controlsHtml,
       onFileChange: async (files, outEl) => {
+        if (id === 'image-viewer') {
+          await mountInteractiveImageViewer(files[0], outEl);
+          return;
+        }
+        if (id === 'photo-editor') {
+          liveSourceImg = await loadImageFromFile(files[0]);
+          liveFileName = files[0].name;
+          await renderLivePhotoEditor(outEl, true);
+          return;
+        }
         if (hasBrush) {
           const img = await loadImageFromFile(files[0]);
-          const w = Math.min(540, img.width), sc = w / img.width, h = Math.round(img.height * sc);
-          outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><canvas id="k-wm-c" width="${w}" height="${h}" class="border-2 border-black cursor-crosshair"></canvas></div>`;
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
+          const w = Math.min(540, iw), sc = w / iw, h = Math.max(1, Math.round(ih * sc));
+          outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><canvas id="k-wm-c" width="${w}" height="${h}" class="border-2 border-black cursor-crosshair touch-none"></canvas></div>`;
           const c = outEl.querySelector('#k-wm-c'), ctx = c.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          maskStrokes = [{ x: Math.round(w / 2), y: Math.round(h / 2), r: 12 }];
+          const getRad = () => Math.max(3, Math.min(36, parseInt(document.getElementById('k-wm-rad')?.value || '12', 10) || 12));
+          maskStrokes = [{ x: Math.round(w / 2), y: Math.round(h / 2), r: getRad() }];
           let down = false;
-          const addPt = (e) => {
+          const addPt = (cx, cy) => {
             const rect = c.getBoundingClientRect();
-            const px = (e.clientX - rect.left) * (c.width / rect.width);
-            const py = (e.clientY - rect.top) * (c.height / rect.height);
-            maskStrokes.push({ x: Math.round(px), y: Math.round(py), r: 12 });
-            ctx.fillStyle = 'rgba(215, 25, 33, 0.55)'; ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+            const px = (cx - rect.left) * (c.width / Math.max(1, rect.width));
+            const py = (cy - rect.top) * (c.height / Math.max(1, rect.height));
+            const r = getRad();
+            maskStrokes.push({ x: Math.round(px), y: Math.round(py), r });
+            ctx.fillStyle = 'rgba(215, 25, 33, 0.55)'; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
           };
-          c.onmousedown = (e) => { down = true; addPt(e); };
-          c.onmousemove = (e) => { if (down) addPt(e); };
-          window.addEventListener('mouseup', () => { down = false; });
+          c.onmousedown = (e) => { down = true; addPt(e.clientX, e.clientY); };
+          c.onmousemove = (e) => { if (down) addPt(e.clientX, e.clientY); };
+          c.ontouchstart = (e) => { e.preventDefault(); down = true; addPt(e.touches[0].clientX, e.touches[0].clientY); };
+          c.ontouchmove = (e) => { e.preventDefault(); if (down) addPt(e.touches[0].clientX, e.touches[0].clientY); };
+          const stopDraw = () => { down = false; if (!document.body.contains(c)) window.removeEventListener('mouseup', stopDraw); };
+          window.addEventListener('mouseup', stopDraw);
+          window.addEventListener('touchend', stopDraw);
         }
       },
       onFilesReady: async (files, outEl) => {
         const base = files[0].name.replace(/\.[^.]+$/, '');
         const rawBytes = await readFileAsBytes(files[0]);
 
+        if (id === 'photo-editor') {
+          liveSourceImg = await loadImageFromFile(files[0]);
+          liveFileName = files[0].name;
+          await renderLivePhotoEditor(outEl, true);
+          return;
+        }
+
+        // Interactive Zoom Image Viewer
+        if (id === 'image-viewer') {
+          await mountInteractiveImageViewer(files[0], outEl);
+          return;
+        }
+
         // Metadata inspect / lossless remove
         if (id === 'image-metadata') {
           const img = await loadImageFromFile(files[0]);
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
           const meta = parseImageMetadata(rawBytes);
-          meta.dimensions = `${img.width}×${img.height}`;
-          meta.aspectRatio = (img.width / img.height).toFixed(3);
-          meta.megapixels = ((img.width * img.height) / 1e6).toFixed(2);
+          meta.dimensions = `${iw}×${ih}`;
+          meta.aspectRatio = (iw / ih).toFixed(3);
+          meta.megapixels = ((iw * ih) / 1e6).toFixed(2);
           const jsonStr = JSON.stringify(meta, null, 2);
           outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono overflow-auto max-h-72" style="background:var(--card-bg)">${esc(jsonStr)}</pre>`;
           setLastResult(new Blob([jsonStr], { type: 'application/json' }), `${base}_exif.json`, outEl.appendChild(document.createElement('div')));
@@ -420,21 +591,28 @@
         }
         if (id === 'remove-metadata') {
           const res = stripImageMetadataLossless(rawBytes);
+          let outBlob, outName;
           if (res.stripped) {
-            setLastResult(new Blob([res.bytes], { type: res.mime }), `${base}_clean.${res.mime.split('/')[1]}`, outEl);
+            outBlob = new Blob([res.bytes], { type: res.mime });
+            outName = `${base}_clean.${res.mime.split('/')[1]}`;
           } else {
             const img = await loadImageFromFile(files[0]);
-            const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+            const c = document.createElement('canvas'); c.width = Math.max(1, img.width); c.height = Math.max(1, img.height);
             c.getContext('2d').drawImage(img, 0, 0);
-            setLastResult(await canvasToBlob(c, 'image/png'), `${base}_clean.png`, outEl);
+            outBlob = await canvasToBlob(c, 'image/png');
+            outName = `${base}_clean.png`;
           }
+          const url = URL.createObjectURL(outBlob);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${url}" alt="Clean image preview" class="max-h-56 rounded-lg border-2 border-black"/><div class="text-xs font-mono text-brand-lime">EXIF / XMP / Comment metadata stripped cleanly</div></div>`;
+          setLastResult(outBlob, outName, outEl.appendChild(document.createElement('div')));
           return;
         }
         if (id === 'image-dimensions') {
           const img = await loadImageFromFile(files[0]);
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
           const g = (a, b) => b ? g(b, a % b) : a;
-          const div = g(img.width, img.height);
-          const txt = `File: ${files[0].name}\nWidth: ${img.width}px\nHeight: ${img.height}px\nAspect Ratio: ${img.width / div}:${img.height / div} (${(img.width / img.height).toFixed(3)})\nMegapixels: ${((img.width * img.height) / 1e6).toFixed(2)} MP`;
+          const div = g(iw, ih);
+          const txt = `File: ${files[0].name}\nWidth: ${iw}px\nHeight: ${ih}px\nAspect Ratio: ${iw / div}:${ih / div} (${(iw / ih).toFixed(3)})\nMegapixels: ${((iw * ih) / 1e6).toFixed(2)} MP`;
           outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(txt)}</pre>`;
           setLastResult(new Blob([txt], { type: 'text/plain' }), `${base}_dimensions.txt`, outEl.appendChild(document.createElement('div')));
           return;
@@ -442,7 +620,7 @@
         if (id === 'image-to-base64') {
           const b64 = window.KitCrypto.bytesToBase64(rawBytes);
           const uri = `data:${files[0].type || 'image/png'};base64,${b64}`;
-          outEl.innerHTML = `<textarea rows="5" readonly class="w-full p-3 rounded-xl border-2 border-black font-mono text-xs bg-black/20">${esc(uri)}</textarea>`;
+          outEl.innerHTML = `<div class="boxy-card p-3 space-y-2" style="background:var(--card-bg)"><img src="${uri}" alt="Base64 preview" class="max-h-36 mx-auto rounded border-2 border-black"/><textarea rows="5" readonly class="w-full p-3 rounded-xl border-2 border-black font-mono text-xs bg-black/20">${esc(uri)}</textarea></div>`;
           setLastResult(new Blob([uri], { type: 'text/plain' }), `${base}_base64.txt`, outEl.appendChild(document.createElement('div')));
           return;
         }
@@ -469,7 +647,8 @@
         // Image to ASCII
         if (id === 'image-to-ascii') {
           const img = await loadImageFromFile(files[0]);
-          const cols = 80, rows = Math.max(12, Math.round((img.height / img.width) * cols * 0.48));
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
+          const cols = 80, rows = Math.max(12, Math.round((ih / iw) * cols * 0.48));
           const c = document.createElement('canvas'); c.width = cols; c.height = rows;
           c.getContext('2d').drawImage(img, 0, 0, cols, rows);
           const d = c.getContext('2d').getImageData(0, 0, cols, rows).data;
@@ -488,66 +667,77 @@
           return;
         }
 
-        // GIF Maker / Sprite Sheet / Contact Sheet / Multi-Image Stitch & Compare
+        // GIF Maker / Icons / Multi-Image Stitch & Compare
         if (id === 'gif-maker') {
           const imgs = await Promise.all(files.map(loadImageFromFile));
-          const w = Math.min(480, imgs[0].width), h = Math.round(imgs[0].height * (w / imgs[0].width));
+          const iw = Math.max(1, imgs[0].width), ih = Math.max(1, imgs[0].height);
+          const w = Math.min(480, iw), h = Math.max(1, Math.round(ih * (w / iw)));
           const frames = imgs.map(im => {
             const c = document.createElement('canvas'); c.width = w; c.height = h;
             c.getContext('2d').drawImage(im, 0, 0, w, h); return c;
           });
-          setLastResult(encodeAnimatedGif(frames, 350), `${base}_animated.gif`, outEl);
+          const gifBlob = encodeAnimatedGif(frames, 350);
+          const gifUrl = URL.createObjectURL(gifBlob);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gifUrl}" alt="Animated GIF preview" class="max-h-64 rounded-lg border-2 border-black"/><div class="text-xs font-mono opacity-75">${frames.length} frame(s) • ${w}×${h}px</div></div>`;
+          setLastResult(gifBlob, `${base}_animated.gif`, outEl.appendChild(document.createElement('div')));
           return;
         }
         if (id === 'favicon-generator' || id === 'image-to-ico' || id === 'app-icon-generator') {
           const img = await loadImageFromFile(files[0]);
           const sizes = id === 'image-to-ico' ? [16, 32, 48] : (id === 'favicon-generator' ? [16, 32, 48, 180, 192, 512] : [48, 72, 96, 144, 192, 512, 1024]);
           const icoList = [];
+          const previews = [];
           const zip = new JSZip();
           for (const s of sizes) {
             const c = document.createElement('canvas'); c.width = s; c.height = s;
             c.getContext('2d').drawImage(img, 0, 0, s, s);
-            const pb = window.dataUrlToBytes(c.toDataURL('image/png'));
+            const durl = c.toDataURL('image/png');
+            const pb = window.dataUrlToBytes(durl);
             zip.file(`icon-${s}x${s}.png`, pb);
             if (s <= 48) icoList.push({ size: s, pngBytes: pb });
+            if (previews.length < 5) previews.push({ s, durl });
           }
           const ico = await canvasesToIcoBlob(icoList);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap items-end justify-center gap-3" style="background:var(--card-bg)">${previews.map(p => `<div class="flex flex-col items-center gap-1"><img src="${p.durl}" alt="${p.s}px" class="w-12 h-12 object-contain rounded border border-black/40"/><span class="text-[10px] font-mono">${p.s}px</span></div>`).join('')}</div>`;
           if (id === 'image-to-ico') {
-            setLastResult(ico, `${base}.ico`, outEl);
+            setLastResult(ico, `${base}.ico`, outEl.appendChild(document.createElement('div')));
           } else {
             zip.file('favicon.ico', new Uint8Array(await ico.arrayBuffer()));
             zip.file('manifest.json', JSON.stringify({ name: 'App', icons: [{ src: 'icon-192x192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512x512.png', sizes: '512x512', type: 'image/png' }] }, null, 2));
-            setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_icons.zip`, outEl);
+            setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_icons.zip`, outEl.appendChild(document.createElement('div')));
           }
           return;
         }
         if (id === 'sprite-sheet-generator' || id === 'contact-sheet' || id === 'image-combine' || id === 'screenshot-stitch-vertical' || id === 'screenshot-stitch-horizontal' || id === 'image-compare') {
           const imgs = await Promise.all(files.map(loadImageFromFile));
-          if (id === 'image-compare' && imgs.length >= 2) {
-            const w = Math.max(imgs[0].width, imgs[1].width), h = Math.max(imgs[0].height, imgs[1].height);
+          if (id === 'image-compare') {
+            const imgB = imgs[1] || imgs[0];
+            const w = Math.max(1, imgs[0].width, imgB.width), h = Math.max(1, imgs[0].height, imgB.height);
             const c = document.createElement('canvas'); c.width = w * 2 + 12; c.height = h;
             const ctx = c.getContext('2d');
             ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, c.width, c.height);
-            ctx.drawImage(imgs[0], 0, 0); ctx.drawImage(imgs[1], w + 12, 0);
-            setLastResult(await canvasToBlob(c, 'image/png'), `${base}_compare.png`, outEl);
+            ctx.drawImage(imgs[0], 0, 0); ctx.drawImage(imgB, w + 12, 0);
+            c.className = 'mx-auto max-h-64 w-auto border-2 border-black rounded-xl boxy-shadow';
+            outEl.innerHTML = ''; outEl.appendChild(c);
+            setLastResult(await canvasToBlob(c, 'image/png'), `${base}_compare.png`, outEl.appendChild(document.createElement('div')));
             return;
           }
           const vert = id === 'screenshot-stitch-vertical';
           const horiz = id === 'screenshot-stitch-horizontal' || id === 'image-combine';
           const c = document.createElement('canvas');
           if (vert) {
-            c.width = Math.max(...imgs.map(i => i.width));
-            c.height = imgs.reduce((s, i) => s + i.height, 0);
+            c.width = Math.max(1, ...imgs.map(i => i.width));
+            c.height = Math.max(1, imgs.reduce((s, i) => s + i.height, 0));
             const ctx = c.getContext('2d'); let y = 0;
             imgs.forEach(i => { ctx.drawImage(i, 0, y); y += i.height; });
           } else if (horiz) {
-            c.width = imgs.reduce((s, i) => s + i.width, 0);
-            c.height = Math.max(...imgs.map(i => i.height));
+            c.width = Math.max(1, imgs.reduce((s, i) => s + i.width, 0));
+            c.height = Math.max(1, ...imgs.map(i => i.height));
             const ctx = c.getContext('2d'); let x = 0;
             imgs.forEach(i => { ctx.drawImage(i, x, 0); x += i.width; });
           } else {
             const cols = Math.ceil(Math.sqrt(imgs.length)), rows = Math.ceil(imgs.length / cols);
-            const cw = Math.max(...imgs.map(i => i.width)), ch = Math.max(...imgs.map(i => i.height));
+            const cw = Math.max(1, ...imgs.map(i => i.width)), ch = Math.max(1, ...imgs.map(i => i.height));
             c.width = cols * cw; c.height = rows * ch;
             const ctx = c.getContext('2d');
             const cssMeta = [];
@@ -560,29 +750,38 @@
               const zip = new JSZip();
               zip.file('spritesheet.png', window.dataUrlToBytes(c.toDataURL('image/png')));
               zip.file('spritesheet.css', cssMeta.join('\n'));
-              setLastResult(await zip.generateAsync({ type: 'blob' }), 'spritesheet_bundle.zip', outEl);
+              c.className = 'mx-auto max-h-64 w-auto border-2 border-black rounded-xl boxy-shadow';
+              outEl.innerHTML = ''; outEl.appendChild(c);
+              setLastResult(await zip.generateAsync({ type: 'blob' }), 'spritesheet_bundle.zip', outEl.appendChild(document.createElement('div')));
               return;
             }
           }
-          setLastResult(await canvasToBlob(c, 'image/png'), `${base}_${id}.png`, outEl);
+          c.className = 'mx-auto max-h-64 w-auto border-2 border-black rounded-xl boxy-shadow';
+          outEl.innerHTML = ''; outEl.appendChild(c);
+          setLastResult(await canvasToBlob(c, 'image/png'), `${base}_${id}.png`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
-        // Batch or single image conversions & tile split
+        // Tile Split
         if (id === 'image-split') {
           const img = await loadImageFromFile(files[0]);
-          const cols = Math.max(1, parseInt(document.getElementById('k-sp-c')?.value || '2', 10));
-          const rows = Math.max(1, parseInt(document.getElementById('k-sp-r')?.value || '2', 10));
-          const tw = Math.floor(img.width / cols), th = Math.floor(img.height / rows);
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
+          const cols = Math.min(8, Math.max(1, parseInt(document.getElementById('k-sp-c')?.value || '2', 10) || 2));
+          const rows = Math.min(8, Math.max(1, parseInt(document.getElementById('k-sp-r')?.value || '2', 10) || 2));
+          const tw = Math.max(1, Math.floor(iw / cols)), th = Math.max(1, Math.floor(ih / rows));
           const zip = new JSZip();
+          const thumbs = [];
           for (let r = 0; r < rows; r++) {
             for (let col = 0; col < cols; col++) {
               const tc = document.createElement('canvas'); tc.width = tw; tc.height = th;
               tc.getContext('2d').drawImage(img, col * tw, r * th, tw, th, 0, 0, tw, th);
-              zip.file(`tile_${r + 1}_${col + 1}.png`, window.dataUrlToBytes(tc.toDataURL('image/png')));
+              const durl = tc.toDataURL('image/png');
+              zip.file(`tile_${r + 1}_${col + 1}.png`, window.dataUrlToBytes(durl));
+              if (thumbs.length < 12) thumbs.push(durl);
             }
           }
-          setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_tiles.zip`, outEl);
+          outEl.innerHTML = `<div class="boxy-card p-3 grid gap-1.5 justify-center" style="background:var(--card-bg);grid-template-columns:repeat(${cols},minmax(0,64px))">${thumbs.map((u, idx) => `<img src="${u}" alt="Tile ${idx + 1}" class="w-16 h-16 object-cover border border-black rounded"/>`).join('')}</div>`;
+          setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_tiles.zip`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
@@ -595,32 +794,42 @@
 
         const processOne = async (file) => {
           const img = await loadImageFromFile(file);
+          const iw = Math.max(1, img.width || 1), ih = Math.max(1, img.height || 1);
           let canvas;
-          if (['rounded-corners','circle-crop','image-border','browser-mockup','macos-window-frame','windows-window-frame','phone-mockup','laptop-mockup','screenshot-studio','meme-generator','add-caption'].includes(id)) {
+          if (isMockup) {
             const txt = document.getElementById('k-im-txt')?.value;
-            canvas = renderFrameOrMockup(img, id, { topText: txt, bottomText: 'POWERED BY PDFZEN', caption: txt });
+            const txt2 = document.getElementById('k-im-txt2')?.value;
+            canvas = renderFrameOrMockup(img, id, {
+              topText: txt,
+              bottomText: txt2 || 'POWERED BY PDFZEN',
+              caption: txt,
+              bg1: document.getElementById('k-mk-bg1')?.value,
+              bg2: document.getElementById('k-mk-bg2')?.value,
+              radius: document.getElementById('k-mk-rad')?.value,
+              padding: document.getElementById('k-mk-pad')?.value
+            });
           } else {
             canvas = document.createElement('canvas');
-            const targetW = (id === 'image-resize' || id === 'batch-resize' || id === 'image-crop' || id === 'batch-crop')
-              ? Math.max(16, parseInt(document.getElementById('k-im-w')?.value || img.width, 10))
-              : img.width;
-            const targetH = (id === 'image-resize' || id === 'batch-resize' || id === 'image-crop' || id === 'batch-crop')
-              ? Math.max(16, parseInt(document.getElementById('k-im-h')?.value || img.height, 10))
-              : img.height;
+            const isCrop = id === 'image-crop' || id === 'batch-crop';
+            const isResize = id === 'image-resize' || id === 'batch-resize';
+            let targetW = iw, targetH = ih;
+            if (isResize) {
+              targetW = Math.max(16, Math.min(8000, parseInt(document.getElementById('k-im-w')?.value || iw, 10) || iw));
+              const keepAspect = document.getElementById('k-im-keep')?.checked;
+              targetH = keepAspect
+                ? Math.max(16, Math.round(ih * (targetW / iw)))
+                : Math.max(16, Math.min(8000, parseInt(document.getElementById('k-im-h')?.value || ih, 10) || ih));
+            } else if (isCrop) {
+              targetW = Math.min(iw, Math.max(1, parseInt(document.getElementById('k-im-w')?.value || iw, 10) || iw));
+              targetH = Math.min(ih, Math.max(1, parseInt(document.getElementById('k-im-h')?.value || ih, 10) || ih));
+            }
 
             const ang = (id === 'image-rotate' || id === 'batch-rotate' || id === 'image-transform')
-              ? parseInt(document.getElementById('k-im-ang')?.value || '90', 10) : 0;
+              ? (parseInt(document.getElementById('k-im-ang')?.value || '90', 10) || 0) : 0;
             const swap = ang === 90 || ang === 270;
             canvas.width = swap ? targetH : targetW;
             canvas.height = swap ? targetW : targetH;
             const ctx = canvas.getContext('2d');
-
-            if (id === 'photo-editor') {
-              const br = document.getElementById('k-pe-br')?.value || 100;
-              const ct = document.getElementById('k-pe-ct')?.value || 100;
-              const sat = document.getElementById('k-pe-sat')?.value || 100;
-              ctx.filter = `brightness(${br}%) contrast(${ct}%) saturate(${sat}%)`;
-            }
 
             ctx.save();
             ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -628,17 +837,23 @@
             const fh = document.getElementById('k-im-fliph')?.checked || id === 'image-flip' ? -1 : 1;
             const fv = document.getElementById('k-im-flipv')?.checked ? -1 : 1;
             if (id === 'image-flip' || document.getElementById('k-im-fliph')?.checked || fv === -1) ctx.scale(fh, fv);
-            ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
+            if (isCrop) {
+              const center = document.getElementById('k-im-center')?.checked ?? true;
+              const sx = center ? Math.floor((iw - targetW) / 2) : 0;
+              const sy = center ? Math.floor((ih - targetH) / 2) : 0;
+              ctx.drawImage(img, sx, sy, targetW, targetH, -targetW / 2, -targetH / 2, targetW, targetH);
+            } else {
+              ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
+            }
             ctx.restore();
 
             if (hasBrush) {
-              // Ring-average inpainting fill over painted strokes (or center badge region)
               const imgD = ctx.getImageData(0, 0, canvas.width, canvas.height);
               const px = imgD.data;
               const pts = maskStrokes.length ? maskStrokes : [{ x: Math.round(canvas.width / 2), y: Math.round(canvas.height / 2), r: 16 }];
-              const scaleF = canvas.width / Math.min(540, canvas.width);
+              const scaleF = canvas.width / Math.max(1, Math.min(540, canvas.width));
               for (const pt of pts) {
-                const cx = Math.round(pt.x * scaleF), cy = Math.round(pt.y * scaleF), r = Math.round(pt.r * scaleF);
+                const cx = Math.round(pt.x * scaleF), cy = Math.round(pt.y * scaleF), r = Math.max(2, Math.round(pt.r * scaleF));
                 let sr = 0, sg = 0, sb = 0, scnt = 0;
                 for (let a = 0; a < 16; a++) {
                   const sx = Math.min(canvas.width - 1, Math.max(0, Math.round(cx + Math.cos(a * 0.4) * (r + 4))));
@@ -646,7 +861,7 @@
                   const si = (sy * canvas.width + sx) * 4;
                   sr += px[si]; sg += px[si + 1]; sb += px[si + 2]; scnt++;
                 }
-                const ar = sr / scnt, ag = sg / scnt, ab = sb / scnt;
+                const ar = sr / Math.max(1, scnt), ag = sg / Math.max(1, scnt), ab = sb / Math.max(1, scnt);
                 for (let dy = -r; dy <= r; dy++) {
                   for (let dx = -r; dx <= r; dx++) {
                     if (dx * dx + dy * dy <= r * r) {
@@ -665,20 +880,31 @@
                 ctx.fillStyle = '#000000'; ctx.fillRect(canvas.width * 0.15, canvas.height * 0.35, canvas.width * 0.7, canvas.height * 0.25);
               } else {
                 const label = document.getElementById('k-im-txt')?.value || 'PDFZen';
-                ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = '#f43f5e';
+                ctx.save(); ctx.globalAlpha = 0.65; ctx.fillStyle = '#f43f5e';
                 ctx.font = `bold ${Math.max(18, Math.round(canvas.width / 14))}px sans-serif`;
                 ctx.textAlign = 'center'; ctx.fillText(label, canvas.width / 2, canvas.height / 2); ctx.restore();
               }
             } else {
               applyPixelFilter(canvas, id, {
                 tolerance: document.getElementById('k-im-tol')?.value,
-                cbType: document.getElementById('k-cb-t')?.value
+                cbType: document.getElementById('k-cb-t')?.value,
+                amount: document.getElementById('k-im-amt')?.value,
+                block: document.getElementById('k-im-blk')?.value,
+                dotSize: document.getElementById('k-im-dot')?.value,
+                gamma: document.getElementById('k-im-gam')?.value,
+                levels: document.getElementById('k-im-lvl')?.value,
+                threshold: document.getElementById('k-im-thr')?.value,
+                hue: document.getElementById('k-im-hue')?.value,
+                color: document.getElementById('k-im-col1')?.value,
+                color2: document.getElementById('k-im-col2')?.value,
+                preset: document.getElementById('k-im-pre')?.value,
+                keyColor: document.getElementById('k-im-key')?.value
               });
             }
           }
 
           const outMime = TARGET_FORMAT[id] || document.getElementById('k-im-fmt')?.value || (id === 'image-compress' || id === 'batch-compress' ? 'image/jpeg' : 'image/png');
-          const quality = parseFloat(document.getElementById('k-im-q')?.value || '0.88');
+          const quality = Math.min(1, Math.max(0.1, parseFloat(document.getElementById('k-im-q')?.value || '0.88') || 0.88));
           const blob = await canvasToBlob(canvas, outMime, quality);
           const ext = outMime.split('/')[1].replace('jpeg', 'jpg');
           return { blob, name: `${file.name.replace(/\.[^.]+$/, '')}_${id}.${ext}`, canvas };
@@ -686,11 +912,14 @@
 
         if (files.length > 1) {
           const zip = new JSZip();
+          const previews = [];
           for (const f of files) {
             const res = await processOne(f);
             zip.file(res.name, new Uint8Array(await res.blob.arrayBuffer()));
+            if (previews.length < 6) previews.push(res.canvas.toDataURL('image/png'));
           }
-          setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_batch.zip`, outEl);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${previews.map((u, idx) => `<img src="${u}" alt="Processed ${idx + 1}" class="h-24 rounded border-2 border-black"/>`).join('')}</div>`;
+          setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_batch.zip`, outEl.appendChild(document.createElement('div')));
         } else {
           const res = await processOne(files[0]);
           const prevWrap = document.createElement('div');
@@ -700,6 +929,18 @@
         }
       }
     });
+
+    if (id === 'photo-editor') {
+      ['#k-pe-br', '#k-pe-ct', '#k-pe-sat'].forEach(sel => {
+        const el = container.querySelector(sel);
+        if (el) {
+          el.addEventListener('input', () => {
+            const outEl = container.querySelector('#kit-output-area');
+            if (liveSourceImg && outEl) renderLivePhotoEditor(outEl, false);
+          });
+        }
+      });
+    }
   }
 
   window.KitImageEngine = { mount: mountImageTool };

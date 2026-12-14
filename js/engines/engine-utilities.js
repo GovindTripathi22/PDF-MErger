@@ -1,6 +1,6 @@
 /**
  * Utilities, Math, Science, Finance, Date/Time, QR/Barcode & Converter Engine
- * Covers all 79 Jellykit Utilities + Matrix Linear Algebra, Batch QR ZIP & vCard Studio.
+ * Covers all 82 Jellykit Utilities + Matrix Linear Algebra, Batch QR ZIP & vCard Studio.
  */
 (function () {
   const { esc, mountTextTransformTool, setLastResult, canvasToBlob, mountFileTool, loadImageFromFile } = window.KitUI;
@@ -17,7 +17,13 @@
     bytes: { B: 1, KB: 1024, MB: 1048576, GB: 1073741824, TB: 1099511627776, PB: 1125899906842624 }
   };
 
-  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+  function gcd(a, b) {
+    a = Math.abs(Math.round(Number(a) || 0));
+    b = Math.abs(Math.round(Number(b) || 0));
+    if (!a && !b) return 1;
+    while (b) { [a, b] = [b, a % b]; }
+    return a || 1;
+  }
   function bigFactorial(n) {
     let k = Math.min(2000, Math.max(0, Math.floor(Number(n) || 0)));
     let r = 1n;
@@ -25,7 +31,7 @@
     return r.toString();
   }
   function factorize(n) {
-    let x = Math.abs(Math.floor(n));
+    let x = Math.abs(Math.floor(Number(n) || 0));
     if (x < 2) return [];
     const f = [];
     for (let d = 2; d * d <= x; d++) {
@@ -49,6 +55,7 @@
       pi: Math.PI, PI: Math.PI, e: Math.E, E: Math.E,
       fact: (n) => { let r = 1; for (let i = 2; i <= Math.min(170, Math.floor(n)); i++) r *= i; return r; },
       nCr: (n, r) => {
+        if (r < 0 || r > n) return 0;
         let res = 1;
         for (let i = 1; i <= r; i++) res = res * (n - r + i) / i;
         return Math.round(res);
@@ -59,11 +66,30 @@
     const keys = Object.keys(scope), vals = Object.values(scope);
     return new Function(...keys, `"use strict"; return (${cleaned});`)(...vals);
   }
+  function parseHmsSeconds(s) {
+    const parts = String(s || '0').trim().split(':').map(n => parseFloat(n) || 0);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 3600 + parts[1] * 60;
+    return parts[0] || 0;
+  }
+  function formatHms(totalSec) {
+    const sign = totalSec < 0 ? '-' : '';
+    const abs = Math.abs(Math.round(totalSec));
+    const h = Math.floor(abs / 3600), m = Math.floor((abs % 3600) / 60), s = abs % 60;
+    return `${sign}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  function isoWeekNumber(d) {
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  }
 
   function mountUtilityTool(tool, container) {
     const id = tool.id;
 
-    // QR Code Scanner (from uploaded screenshot/photo via BarcodeDetector or pixel verification)
+    // 1. QR Code Scanner
     if (id === 'qr-scanner') {
       mountFileTool(container, {
         accept: 'image/*',
@@ -80,43 +106,53 @@
             } catch (e) {}
           }
           const txt = decoded || `Loaded ${files[0].name} (${img.width}×${img.height}). No QR finder matrix detected or BarcodeDetector decoded cleanly.`;
-          outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(txt)}</pre>`;
+          const url = URL.createObjectURL(files[0]);
+          outEl.innerHTML = `<div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)"><img src="${url}" alt="Scanned image" class="max-h-36 rounded border border-black"/><pre class="text-xs font-mono">${esc(txt)}</pre></div>`;
           setLastResult(new Blob([txt], { type: 'text/plain' }), 'qr_scan.txt', outEl.appendChild(document.createElement('div')));
         }
       });
       return;
     }
 
-    // Batch QR Generator (ZIP)
+    // 2. Batch QR Generator (ZIP + Preview)
     if (id === 'qr-batch-generator') {
       mountTextTransformTool(container, {
         inputLabel: 'Items List (one URL or text per line)',
-        outputLabel: 'Batch QR Archive',
+        outputLabel: 'Batch QR Archive & Previews',
         defaultInput: 'https://pdfzen.local\nhttps://jellykit.site\nWIFI:T:WPA;S:StudioNet;P:pass123;;',
         actionLabel: 'Generate QR ZIP',
         outputFilename: 'batch_qrcodes.zip',
         transformFn: async (txt) => {
-          const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const safeLines = lines.length ? lines : ['https://pdfzen.local'];
           const zip = new JSZip();
           const c = document.createElement('canvas');
-          for (let i = 0; i < lines.length; i++) {
-            QR.drawQrToCanvas(c, lines[i], { sizePx: 256 });
+          const svgs = [];
+          for (let i = 0; i < safeLines.length; i++) {
+            QR.drawQrToCanvas(c, safeLines[i], { sizePx: 256 });
+            const svg = QR.qrToSvg(safeLines[i], { sizePx: 110 });
             zip.file(`qr_${i + 1}.png`, window.dataUrlToBytes(c.toDataURL('image/png')));
-            zip.file(`qr_${i + 1}.svg`, QR.qrToSvg(lines[i]));
+            zip.file(`qr_${i + 1}.svg`, svg);
+            if (svgs.length < 6) svgs.push(`<div class="p-2 bg-white rounded-lg border-2 border-black text-center">${svg}<div class="text-[9px] text-black font-mono truncate max-w-[110px] mt-1">${esc(safeLines[i])}</div></div>`);
           }
           const blob = await zip.generateAsync({ type: 'blob' });
-          return { text: `Compiled ${lines.length} QR PNGs + SVGs into ZIP (${blob.size} bytes).`, blob, filename: 'batch_qrcodes.zip' };
+          return {
+            text: `Compiled ${safeLines.length} QR PNGs + SVGs into ZIP (${blob.size.toLocaleString()} bytes).`,
+            html: `<div class="flex flex-wrap gap-2 mt-2">${svgs.join('')}</div>`,
+            blob,
+            filename: 'batch_qrcodes.zip'
+          };
         }
       });
       return;
     }
 
-    // Visual Timer / Stopwatch / Pomodoro
+    // 3. Visual Timer / Stopwatch / Pomodoro
     if (id === 'stopwatch' || id === 'timer' || id === 'pomodoro-timer') {
       container.innerHTML = `
         <div class="boxy-card p-6 text-center space-y-5" style="background:var(--card-bg)">
           <div class="sticker-badge inline-block px-3 py-1 rounded bg-brand-yellow text-black text-xs font-black">${esc(tool.name)}</div>
-          <div id="k-clk-disp" class="text-5xl font-black font-dotmatrix py-4">${id === 'stopwatch' ? '00:00.0' : id === 'pomodoro-timer' ? '25:00' : '05:00'}</div>
+          <div id="k-clk-disp" class="text-5xl font-black font-dotmatrix py-4">${id === 'stopwatch' ? '00:00' : id === 'pomodoro-timer' ? '25:00' : '05:00'}</div>
           <div class="flex justify-center gap-3 flex-wrap">
             <button type="button" id="k-clk-start" class="btn-boxy px-6 py-2.5 bg-brand-lime text-black text-xs">▶ Start</button>
             <button type="button" id="k-clk-pause" class="btn-boxy px-6 py-2.5 bg-brand-yellow text-black text-xs">⏸ Pause</button>
@@ -136,7 +172,11 @@
       };
       container.querySelector('#k-clk-start').onclick = () => {
         if (timerId) return;
-        timerId = setInterval(() => { sec = id === 'stopwatch' ? sec + 1 : Math.max(0, sec - 1); renderClock(); }, 1000);
+        timerId = setInterval(() => {
+          if (!document.body.contains(container)) { clearInterval(timerId); timerId = null; return; }
+          sec = id === 'stopwatch' ? sec + 1 : Math.max(0, sec - 1);
+          renderClock();
+        }, 1000);
       };
       container.querySelector('#k-clk-pause').onclick = () => { clearInterval(timerId); timerId = null; };
       container.querySelector('#k-clk-reset').onclick = () => { clearInterval(timerId); timerId = null; sec = id === 'stopwatch' ? 0 : id === 'pomodoro-timer' ? 1500 : 300; renderClock(); };
@@ -145,7 +185,7 @@
       return;
     }
 
-    // QR / Barcode Generators
+    // 4. QR / Barcode Generators
     if (['qr-generator', 'wifi-qr', 'vcard-qr', 'vcard-generator', 'barcode-generator', 'ean-barcode', 'upc-barcode'].includes(id)) {
       const def = id === 'wifi-qr' ? 'MyStudioWiFi, Pass12345, WPA'
         : (id === 'vcard-qr' || id === 'vcard-generator') ? 'Govind Tripathi, +1-415-555-0192, dev@pdfzen.local'
@@ -154,7 +194,7 @@
         : 'https://pdfzen.local';
       mountTextTransformTool(container, {
         inputLabel: id === 'wifi-qr' ? 'SSID, Password, Encryption' : (id.includes('vcard') ? 'Full Name, Phone, Email' : 'Payload / Code'),
-        outputLabel: 'Vector SVG + Canvas PNG Details',
+        outputLabel: 'Vector SVG + Canvas PNG Preview',
         defaultInput: def,
         actionLabel: `Generate ${tool.name}`,
         outputFilename: id === 'vcard-generator' ? 'contact.vcf' : `${id}.png`,
@@ -165,9 +205,10 @@
             const res = QR.renderBarcodeToCanvas(c, inp.trim(), fmt);
             const svg = QR.barcodeToSvg(inp.trim(), fmt);
             const blob = await canvasToBlob(c, 'image/png');
-            return { text: `Barcode (${fmt.toUpperCase()}) generated: ${res.label}`, html: `<div class="p-3 bg-white inline-block rounded-xl border-2 border-black">${svg}</div>`, blob, filename: `${fmt}_${res.label}.png` };
+            const safeSlug = String(res.label || 'barcode').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'barcode';
+            return { text: `Barcode (${fmt.toUpperCase()}) generated: ${res.label}`, html: `<div class="p-3 bg-white inline-block rounded-xl border-2 border-black">${svg}</div>`, blob, filename: `${fmt}_${safeSlug}.png` };
           }
-          let qrText = inp.trim();
+          let qrText = inp.trim() || 'https://pdfzen.local';
           if (id === 'wifi-qr') {
             const [ssid='WiFi', pass='', enc='WPA'] = inp.split(',').map(s => s.trim());
             qrText = `WIFI:T:${enc};S:${ssid};P:${pass};;`;
@@ -184,7 +225,7 @@
       return;
     }
 
-    // All Calculators, Converters, Date/Time & Random Generators
+    // 5. Calculators, Converters, Date/Time & Random Generators
     const DEFAULTS = {
       'scientific-calculator-pro': ['sin(pi/6) + sqrt(144) + fact(5) + nCr(6,2)', ''],
       'scientific-calculator': ['cos(0) * 42 + log(1000) + 2^10', ''],
@@ -210,9 +251,14 @@
       'tip-calculator': ['148.50, 18, 4', ''],
       'split-bill': ['240, 15, 6', ''],
       'time-calculator': ['02:45:30 + 01:30:45', ''],
+      'duration-calculator': ['09:30:00, 17:45:30', ''],
       'date-difference': ['2026-01-01, 2026-12-31', ''],
       'working-days': ['2026-12-01, 2026-12-31', ''],
       'add-days': ['2026-12-14, 45', ''],
+      'week-number': ['2026-12-14', ''],
+      'iso-8601-formatter': ['2026-12-14T12:00:00Z', ''],
+      'relative-time': ['2026-12-31', ''],
+      'countdown-timer': ['2027-01-01', ''],
       'timezone-converter': ['2026-12-14T12:00:00Z', ''],
       'dpi-calculator': ['2400, 3000, 300', ''],
       'resolution-calculator': ['3840, 2160', ''],
@@ -258,7 +304,7 @@
       actionLabel: `Calculate`,
       outputFilename: `${id}.txt`,
       transformFn: async (a, b) => {
-        const nums = a.split(/[,\s]+/).map(Number).filter(n => !Number.isNaN(n));
+        const nums = String(a || '').split(/[,\s]+/).filter(Boolean).map(Number).filter(n => Number.isFinite(n));
         switch (id) {
           case 'scientific-calculator':
           case 'scientific-calculator-pro': return `${a.trim()} = ${evalSciExpr(a)}`;
@@ -266,11 +312,13 @@
             const now = Math.floor(Date.now() / 1000);
             const val = Number(a.trim());
             const dt = a.trim() && Number.isFinite(val) ? new Date(val > 1e11 ? val : val * 1000) : new Date();
+            if (Number.isNaN(dt.getTime())) return `Current Epoch: ${now}\nInvalid input timestamp.`;
             return `Current Epoch: ${now}\nInput Date ISO: ${dt.toISOString()}\nUTC: ${dt.toUTCString()}`;
           }
           case 'aspect-ratio': {
-            const [w=1920, h=1080] = nums; const d = gcd(w, h);
-            const tw = Number(b) || w;
+            const w = Math.max(1, nums[0] ?? 1920), h = Math.max(1, nums[1] ?? 1080);
+            const d = gcd(w, h);
+            const tw = Math.max(1, Number(b) || w);
             return `Ratio: ${w / d}:${h / d}\nScaled at width ${tw}: ${tw}×${Math.round(tw * (h / w))}`;
           }
           case 'unit-converter':
@@ -296,149 +344,246 @@
             const c = u === 'F' ? (v - 32) * 5 / 9 : u === 'K' ? v - 273.15 : v;
             return `Celsius    : ${c.toFixed(2)} °C\nFahrenheit : ${(c * 9 / 5 + 32).toFixed(2)} °F\nKelvin     : ${(c + 273.15).toFixed(2)} K`;
           }
-          case 'percentage-calculator': { const [p=10, tot=200] = nums; return `${p}% of ${tot} = ${(p / 100) * tot}\n${p} is ${((p / tot) * 100).toFixed(2)}% of ${tot}`; }
-          case 'percentage-change': { const [v1=100, v2=150] = nums; return `Change: ${(((v2 - v1) / v1) * 100).toFixed(2)}% (Diff: ${v2 - v1})`; }
+          case 'percentage-calculator': {
+            const p = nums[0] ?? 10, tot = nums[1] ?? 200;
+            return `${p}% of ${tot} = ${((p / 100) * tot).toFixed(4).replace(/\.?0+$/, '')}\n${p} is ${tot !== 0 ? ((p / tot) * 100).toFixed(2) : '0.00'}% of ${tot}`;
+          }
+          case 'percentage-change': {
+            const v1 = nums[0] ?? 100, v2 = nums[1] ?? 150;
+            return `Change: ${v1 !== 0 ? (((v2 - v1) / v1) * 100).toFixed(2) : 'N/A'}% (Diff: ${v2 - v1})`;
+          }
           case 'ratio-calculator':
           case 'proportion-calculator': {
-            if (nums.length >= 3) return `${nums[0]} : ${nums[1]} = ${nums[2]} : ${((nums[1] * nums[2]) / nums[0]).toFixed(4)}`;
-            const [x=16, y=9] = nums; const d = gcd(x, y); return `Simplified Ratio: ${x / d} : ${y / d}`;
+            if (nums.length >= 3) {
+              const res = nums[0] !== 0 ? ((nums[1] * nums[2]) / nums[0]).toFixed(4) : 'Undefined (div by 0)';
+              return `${nums[0]} : ${nums[1]} = ${nums[2]} : ${res}`;
+            }
+            const x = nums[0] ?? 16, y = nums[1] ?? 9;
+            const d = gcd(x, y);
+            return `Simplified Ratio: ${x / d} : ${y / d}`;
           }
           case 'compound-interest': {
-            const [p=10000, r=8, y=10, m=0] = nums;
+            const p = nums[0] ?? 10000, r = nums[1] ?? 8, y = Math.min(100, Math.max(0, nums[2] ?? 10)), m = nums[3] ?? 0;
             let bal = p;
-            for (let mo = 0; mo < y * 12; mo++) bal = bal * (1 + r / 100 / 12) + m;
-            return `Final Balance: $${bal.toFixed(2)}\nPrincipal + Contributions: $${(p + m * y * 12).toFixed(2)}\nInterest Earned: $${(bal - p - m * y * 12).toFixed(2)}`;
+            const months = Math.round(y * 12);
+            for (let mo = 0; mo < months; mo++) bal = bal * (1 + r / 100 / 12) + m;
+            return `Final Balance: $${bal.toFixed(2)}\nPrincipal + Contributions: $${(p + m * months).toFixed(2)}\nInterest Earned: $${(bal - p - m * months).toFixed(2)}`;
           }
-          case 'cagr-calculator': { const [s=100, e=200, y=5] = nums; return `CAGR: ${((Math.pow(e / s, 1 / y) - 1) * 100).toFixed(3)}% per year`; }
+          case 'cagr-calculator': {
+            const s = nums[0] ?? 100, e = nums[1] ?? 200, y = Math.max(0.01, nums[2] ?? 5);
+            if (s <= 0 || e <= 0) return 'CAGR requires positive start and end values.';
+            return `CAGR: ${((Math.pow(e / s, 1 / y) - 1) * 100).toFixed(3)}% per year`;
+          }
           case 'loan-calculator':
           case 'emi-calculator':
           case 'mortgage-calculator': {
-            const [p=250000, r=6.5, yrs=30] = nums;
-            const mr = r / 100 / 12, n = yrs * 12;
+            const p = Math.max(0, nums[0] ?? 250000), r = Math.max(0, nums[1] ?? 6.5), yrs = Math.max(0.1, nums[2] ?? 30);
+            const mr = r / 100 / 12, n = Math.max(1, Math.round(yrs * 12));
             const emi = mr === 0 ? p / n : (p * mr * Math.pow(1 + mr, n)) / (Math.pow(1 + mr, n) - 1);
             return `Monthly Payment: $${emi.toFixed(2)}\nTotal Paid (${n} mo): $${(emi * n).toFixed(2)}\nTotal Interest: $${(emi * n - p).toFixed(2)}`;
           }
-          case 'discount-calculator': { const [price=100, disc=20] = nums; return `Sale Price: $${(price * (1 - disc / 100)).toFixed(2)} (You save $${(price * disc / 100).toFixed(2)})`; }
+          case 'discount-calculator': { const price = nums[0] ?? 100, disc = nums[1] ?? 20; return `Sale Price: $${(price * (1 - disc / 100)).toFixed(2)} (You save $${(price * disc / 100).toFixed(2)})`; }
           case 'tip-calculator':
           case 'split-bill': {
-            const [bill=100, tip=15, ppl=4] = nums;
+            const bill = nums[0] ?? 100, tip = nums[1] ?? 15, ppl = Math.max(1, nums[2] ?? 4);
             const total = bill * (1 + tip / 100);
             return `Tip: $${(bill * tip / 100).toFixed(2)}\nTotal: $${total.toFixed(2)}\nPer Person (${ppl}): $${(total / ppl).toFixed(2)}`;
           }
-          case 'simple-interest': { const [p=1000, r=5, t=3] = nums; return `Interest: $${(p * r * t / 100).toFixed(2)}\nTotal: $${(p + p * r * t / 100).toFixed(2)}`; }
+          case 'simple-interest': { const p = nums[0] ?? 1000, r = nums[1] ?? 5, t = nums[2] ?? 3; return `Interest: $${(p * r * t / 100).toFixed(2)}\nTotal: $${(p + p * r * t / 100).toFixed(2)}`; }
           case 'sip-calculator': {
-            const [m=500, r=12, y=10] = nums; const i = r / 100 / 12, n = y * 12;
-            const fv = m * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
+            const m = nums[0] ?? 500, r = Math.max(0, nums[1] ?? 12), y = Math.max(0.1, nums[2] ?? 10);
+            const i = r / 100 / 12, n = Math.max(1, Math.round(y * 12));
+            const fv = i === 0 ? m * n : m * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
             return `Future Value: $${fv.toFixed(2)}\nInvested: $${(m * n).toFixed(2)}\nGain: $${(fv - m * n).toFixed(2)}`;
           }
-          case 'inflation-calculator': { const [amt=10000, r=4, y=10] = nums; return `Future Equivalent Cost: $${(amt * Math.pow(1 + r / 100, y)).toFixed(2)}\nPurchasing Power Today: $${(amt / Math.pow(1 + r / 100, y)).toFixed(2)}`; }
-          case 'savings-goal': { const [goal=50000, init=10000, mo=500, r=6] = nums; return `Months Needed: ~${Math.ceil(Math.max(0, goal - init) / Math.max(1, mo + (init * r / 1200)))} months`; }
-          case 'rule-of-72': { const [r=8] = nums; return `Years to Double @ ${r}%: ${(72 / r).toFixed(2)} years`; }
+          case 'inflation-calculator': {
+            const amt = nums[0] ?? 10000, r = Math.max(-99, nums[1] ?? 4), y = Math.max(0, nums[2] ?? 10);
+            return `Future Equivalent Cost: $${(amt * Math.pow(1 + r / 100, y)).toFixed(2)}\nPurchasing Power Today: $${(amt / Math.pow(1 + r / 100, y)).toFixed(2)}`;
+          }
+          case 'savings-goal': { const goal = nums[0] ?? 50000, init = nums[1] ?? 10000, mo = nums[2] ?? 500, r = nums[3] ?? 6; return `Months Needed: ~${Math.ceil(Math.max(0, goal - init) / Math.max(1, mo + (init * r / 1200)))} months`; }
+          case 'rule-of-72': { const r = nums[0] ?? 8; return r > 0 ? `Years to Double @ ${r}%: ${(72 / r).toFixed(2)} years` : 'Enter a positive rate (> 0%).'; }
           case 'unit-price': {
             const packs = a.split('|').map(p => p.trim().split(',').map(Number));
-            return packs.map(([qty=1, price=1], idx) => `Pack ${idx + 1}: $${(price / qty).toFixed(4)} per unit`).join('\n');
+            return packs.map(([qty = 1, price = 0], idx) => `Pack ${idx + 1}: $${(price / Math.max(1e-6, qty || 1)).toFixed(4)} per unit`).join('\n');
           }
-          case 'vat-calculator': { const [amt=100, rate=18] = nums; return `Exclusive + Tax: $${(amt * (1 + rate / 100)).toFixed(2)} (Tax: $${(amt * rate / 100).toFixed(2)})\nExtracted Pre-Tax (if inclusive): $${(amt / (1 + rate / 100)).toFixed(2)}`; }
+          case 'vat-calculator': {
+            const amt = nums[0] ?? 100, rate = Math.max(-99, nums[1] ?? 18);
+            return `Exclusive + Tax: $${(amt * (1 + rate / 100)).toFixed(2)} (Tax: $${(amt * rate / 100).toFixed(2)})\nExtracted Pre-Tax (if inclusive): $${(amt / (1 + rate / 100)).toFixed(2)}`;
+          }
           case 'average-calculator':
           case 'weighted-average': {
             if (id === 'weighted-average') {
               const pairs = a.split(',').map(p => p.split(':').map(Number));
-              const wSum = pairs.reduce((s, [, w = 1]) => s + w, 0);
-              return `Weighted Avg: ${(pairs.reduce((s, [v = 0, w = 1]) => s + v * w, 0) / (wSum || 1)).toFixed(4)}`;
+              const wSum = pairs.reduce((s, [, w = 1]) => s + (Number.isFinite(w) ? w : 0), 0);
+              const valSum = pairs.reduce((s, [v = 0, w = 1]) => s + ((Number.isFinite(v) ? v : 0) * (Number.isFinite(w) ? w : 0)), 0);
+              return `Weighted Avg: ${(wSum !== 0 ? valSum / wSum : 0).toFixed(4)}`;
             }
             const sum = nums.reduce((s, x) => s + x, 0);
             return `Count: ${nums.length}\nSum: ${sum}\nMean: ${(sum / (nums.length || 1)).toFixed(4)}`;
           }
           case 'prime-checker': {
-            const n = Math.floor(nums[0] || 2027); const fac = factorize(n);
+            const n = Math.floor(nums[0] ?? 2027);
+            if (n < 2) return `${n} is NEITHER PRIME NOR COMPOSITE`;
+            const fac = factorize(n);
             return `${n} is ${fac.length === 1 && fac[0] === n ? 'PRIME ✓' : 'COMPOSITE'}\nPrime Factors: ${fac.join(' × ')}`;
           }
-          case 'gcd-lcm': { const [x=48, y=180] = nums; const g = gcd(x, y); return `GCD(${x}, ${y}) = ${g}\nLCM(${x}, ${y}) = ${Math.abs(x * y) / g}`; }
-          case 'factorial-calculator': return `${Math.floor(nums[0] || 0)}! =\n${bigFactorial(nums[0])}`;
-          case 'exponent-calculator': { const [base=2, exp=10] = nums; return `${base}^${exp} = ${Math.pow(base, exp)}\n${exp}√(${base}) = ${Math.pow(base, 1 / exp).toFixed(6)}`; }
-          case 'logarithm-calculator': { const [x=1024, base=2] = nums; return `log_${base}(${x}) = ${(Math.log(x) / Math.log(base)).toFixed(6)}\nln(${x}) = ${Math.log(x).toFixed(6)}`; }
-          case 'modulo-calculator': { const [x=137, y=12] = nums; return `Remainder: ${x % y}\nTrue Modulo: ${((x % y) + y) % y}\nQuotient: ${Math.floor(x / y)}`; }
+          case 'gcd-lcm': { const x = nums[0] ?? 48, y = nums[1] ?? 180; const g = gcd(x, y); return `GCD(${x}, ${y}) = ${g}\nLCM(${x}, ${y}) = ${Math.abs(x * y) / g}`; }
+          case 'factorial-calculator': return `${Math.min(2000, Math.max(0, Math.floor(nums[0] || 0)))}! =\n${bigFactorial(nums[0])}`;
+          case 'exponent-calculator': {
+            const base = nums[0] ?? 2, exp = nums[1] ?? 10;
+            return `${base}^${exp} = ${Math.pow(base, exp)}\n${exp}√(${base}) = ${exp !== 0 ? Math.pow(base, 1 / exp).toFixed(6) : 'Undefined (0th root)'}`;
+          }
+          case 'logarithm-calculator': {
+            const x = nums[0] ?? 1024, base = nums[1] ?? 2;
+            if (x <= 0 || base <= 0 || base === 1) return 'Logarithm requires x > 0, base > 0, and base ≠ 1.';
+            return `log_${base}(${x}) = ${(Math.log(x) / Math.log(base)).toFixed(6)}\nln(${x}) = ${Math.log(x).toFixed(6)}`;
+          }
+          case 'modulo-calculator': {
+            const x = nums[0] ?? 137, y = nums[1] ?? 12;
+            if (y === 0) return 'Modulo by 0 is undefined.';
+            return `Remainder: ${x % y}\nTrue Modulo: ${((x % y) + y) % y}\nQuotient: ${Math.floor(x / y)}`;
+          }
           case 'quadratic-solver': {
-            const [qa=1, qb=-5, qc=6] = nums; const disc = qb * qb - 4 * qa * qc;
+            const qa = nums[0] ?? 1, qb = nums[1] ?? -5, qc = nums[2] ?? 6;
+            if (qa === 0) return qb === 0 ? 'Degenerate equation (a=0, b=0).' : `Linear root: x = ${(-qc / qb).toFixed(4)}`;
+            const disc = qb * qb - 4 * qa * qc;
             if (disc >= 0) return `x1 = ${((-qb + Math.sqrt(disc)) / (2 * qa)).toFixed(4)}\nx2 = ${((-qb - Math.sqrt(disc)) / (2 * qa)).toFixed(4)}`;
-            const re = (-qb / (2 * qa)).toFixed(4), im = (Math.sqrt(-disc) / (2 * qa)).toFixed(4);
+            const re = (-qb / (2 * qa)).toFixed(4), im = Math.abs(Math.sqrt(-disc) / (2 * qa)).toFixed(4);
             return `Complex roots:\nx1 = ${re} + ${im}i\nx2 = ${re} - ${im}i`;
           }
           case 'fraction-calculator': {
             const m = a.match(/(-?\d+)\s*\/\s*(\d+)\s*([+\-*/])\s*(-?\d+)\s*\/\s*(\d+)/);
             if (!m) return 'Format: a/b + c/d';
             const n1 = +m[1], d1 = +m[2], op = m[3], n2 = +m[4], d2 = +m[5];
+            if (!d1 || !d2) return 'Denominator cannot be zero.';
             let rn = op === '+' ? n1*d2 + n2*d1 : op === '-' ? n1*d2 - n2*d1 : op === '*' ? n1*n2 : n1*d2;
             let rd = op === '/' ? d1*n2 : d1*d2;
+            if (rd === 0) return 'Division by zero.';
             const g = gcd(rn, rd); return `${rn / g}/${rd / g} (= ${(rn / rd).toFixed(4)})`;
           }
           case 'date-difference':
           case 'working-days': {
-            const [s1, s2] = a.split(',').map(s => new Date(s.trim()));
+            const [d1Raw, d2Raw] = a.split(',').map(s => new Date(s.trim()));
+            const s1 = d1Raw && !Number.isNaN(d1Raw.getTime()) ? d1Raw : new Date();
+            const s2 = d2Raw && !Number.isNaN(d2Raw.getTime()) ? d2Raw : s1;
             const days = Math.round((s2 - s1) / 86400000);
+            const start = s1 <= s2 ? new Date(s1) : new Date(s2);
+            const end = s1 <= s2 ? s2 : s1;
             let work = 0;
-            for (let d = new Date(s1); d <= s2; d.setDate(d.getDate() + 1)) {
+            for (let d = new Date(start), guard = 0; d <= end && guard < 40000; d.setDate(d.getDate() + 1), guard++) {
               const day = d.getDay(); if (day !== 0 && day !== 6) work++;
             }
             return `Total Days: ${days} (${(days / 7).toFixed(1)} weeks)\nBusiness Days (Mon–Fri): ${work}`;
           }
           case 'add-days': {
             const [dStr, delta='30'] = a.split(',').map(s => s.trim());
-            const d = new Date(dStr); d.setDate(d.getDate() + parseInt(delta, 10));
+            const d = new Date(dStr);
+            if (Number.isNaN(d.getTime())) return 'Invalid start date (use YYYY-MM-DD).';
+            d.setDate(d.getDate() + (parseInt(delta, 10) || 0));
             return `Result Date: ${d.toISOString().slice(0, 10)}`;
           }
           case 'world-clock':
           case 'timezone-converter': {
-            const d = a.includes('T') ? new Date(a.trim()) : new Date();
+            const d = a.trim() ? new Date(a.trim()) : new Date();
+            const safeD = Number.isNaN(d.getTime()) ? new Date() : d;
             const zones = ['UTC', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Asia/Tokyo'];
-            return zones.map(z => `${z.padEnd(18)}: ${d.toLocaleString('en-US', { timeZone: z })}`).join('\n');
+            return zones.map(z => `${z.padEnd(18)}: ${safeD.toLocaleString('en-US', { timeZone: z })}`).join('\n');
           }
-          case 'week-number':
-          case 'iso-8601-formatter':
-          case 'relative-time':
-          case 'countdown-timer':
-          case 'duration-calculator':
           case 'time-calculator': {
-            const now = new Date();
-            return `ISO 8601 : ${now.toISOString()}\nRFC 2822 : ${now.toUTCString()}\nDay of Year: ${Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000)}`;
+            const m = a.match(/([0-9:]+)\s*([+\-])\s*([0-9:]+)/);
+            if (!m) return `Format: HH:MM:SS + HH:MM:SS (got "${a.trim()}")`;
+            const s1 = parseHmsSeconds(m[1]), s2 = parseHmsSeconds(m[3]);
+            const res = m[2] === '-' ? s1 - s2 : s1 + s2;
+            return `Result: ${formatHms(res)}\nTotal Seconds: ${res.toFixed(0)}s (${(res / 3600).toFixed(3)} hrs)`;
+          }
+          case 'duration-calculator': {
+            const [t1='09:00', t2='17:30'] = a.split(',').map(s => s.trim());
+            if (t1.includes('-') || t2.includes('-')) {
+              const d1 = new Date(t1), d2 = new Date(t2);
+              if (!Number.isNaN(d1.getTime()) && !Number.isNaN(d2.getTime())) {
+                const diffSec = Math.abs((d2 - d1) / 1000);
+                return `Duration: ${formatHms(diffSec)} (${(diffSec / 86400).toFixed(2)} days)`;
+              }
+            }
+            const diff = Math.abs(parseHmsSeconds(t2) - parseHmsSeconds(t1));
+            return `Duration: ${formatHms(diff)} (${(diff / 60).toFixed(1)} min / ${(diff / 3600).toFixed(2)} hrs)`;
+          }
+          case 'week-number': {
+            const d = a.trim() ? new Date(a.trim()) : new Date();
+            const safeD = Number.isNaN(d.getTime()) ? new Date() : d;
+            const doy = Math.floor((safeD - new Date(safeD.getFullYear(), 0, 0)) / 86400000);
+            return `Date: ${safeD.toISOString().slice(0, 10)}\nISO Week: W${String(isoWeekNumber(safeD)).padStart(2, '0')}\nQuarter: Q${Math.floor(safeD.getMonth() / 3) + 1}\nDay of Year: ${doy}`;
+          }
+          case 'iso-8601-formatter': {
+            const d = a.trim() ? new Date(a.trim()) : new Date();
+            const safeD = Number.isNaN(d.getTime()) ? new Date() : d;
+            return `ISO 8601 : ${safeD.toISOString()}\nRFC 2822 : ${safeD.toUTCString()}\nUnix Sec : ${Math.floor(safeD.getTime() / 1000)}`;
+          }
+          case 'relative-time':
+          case 'countdown-timer': {
+            const d = a.trim() ? new Date(a.trim()) : new Date(Date.now() + 86400000);
+            const safeD = Number.isNaN(d.getTime()) ? new Date(Date.now() + 86400000) : d;
+            const diffSec = Math.round((safeD.getTime() - Date.now()) / 1000);
+            const abs = Math.abs(diffSec);
+            const days = Math.floor(abs / 86400), hrs = Math.floor((abs % 86400) / 3600), mins = Math.floor((abs % 3600) / 60);
+            const rel = diffSec >= 0 ? `In ${days}d ${hrs}h ${mins}m` : `${days}d ${hrs}h ${mins}m ago`;
+            return `Target: ${safeD.toISOString()}\nDelta : ${rel} (${diffSec.toLocaleString()} seconds)`;
           }
           case 'dpi-calculator':
           case 'resolution-calculator': {
-            const [w=2400, h=3000, dpi=300] = nums;
+            const w = Math.max(1, nums[0] ?? 2400), h = Math.max(1, nums[1] ?? 3000), dpi = Math.max(1, nums[2] ?? 300);
             return `${w}×${h}px (${((w * h) / 1e6).toFixed(2)} MP)\nAt ${dpi} DPI -> Print Size: ${(w / dpi).toFixed(2)}" × ${(h / dpi).toFixed(2)}"`;
           }
-          case 'random-number': { const [mn=1, mx=100, cnt=5] = nums; return Array.from({ length: Math.min(50, cnt) }, () => C.secureRandomInt(mn, mx)).join(', '); }
+          case 'random-number': {
+            const mn = nums[0] ?? 1, mx = nums[1] ?? 100, cnt = Math.min(100, Math.max(1, Math.round(nums[2] ?? 5)));
+            return Array.from({ length: cnt }, () => C.secureRandomInt(mn, mx)).join(', ');
+          }
           case 'random-color': return Array.from({ length: 5 }, () => '#' + C.bytesToHex(crypto.getRandomValues(new Uint8Array(3)))).join('\n');
           case 'random-name': return ['Nova Spark', 'Arlo Vance', 'Maya Zen', 'Liam Pulse', 'Kira Matrix'].join('\n');
           case 'random-picker': { const items = a.split('\n').filter(Boolean); return `Winner: ${items[C.secureRandomInt(0, Math.max(0, items.length - 1))] || 'N/A'}`; }
           case 'dice-roller': {
             const m = a.match(/(\d*)d(\d+)/i);
-            const cnt = Math.min(20, parseInt(m?.[1] || '2', 10)), sides = parseInt(m?.[2] || '6', 10);
+            const cnt = Math.min(50, Math.max(1, parseInt(m?.[1] || '2', 10) || 2));
+            const sides = Math.min(1000, Math.max(2, parseInt(m?.[2] || '6', 10) || 6));
             const rolls = Array.from({ length: cnt }, () => C.secureRandomInt(1, sides));
             return `Rolls (${cnt}d${sides}): [${rolls.join(', ')}] | Sum: ${rolls.reduce((s,x)=>s+x,0)} | Coin: ${C.secureRandomInt(0,1) ? 'HEADS' : 'TAILS'}`;
           }
           case 'number-base-converter': {
             const [numStr='255', fromBaseStr='10'] = a.split(',').map(s => s.trim());
-            const v = parseInt(numStr, parseInt(fromBaseStr, 10) || 10);
+            const radix = Math.min(36, Math.max(2, parseInt(fromBaseStr, 10) || 10));
+            const v = parseInt(numStr || '0', radix);
+            if (Number.isNaN(v)) return `Invalid number "${numStr}" for base ${radix}.`;
             return `Decimal (10): ${v}\nHex (16)    : ${v.toString(16).toUpperCase()}\nOctal (8)   : ${v.toString(8)}\nBinary (2)  : ${v.toString(2)}\nBase36      : ${v.toString(36).toUpperCase()}`;
           }
           case 'roman-numerals': return `Roman: ${toRoman(nums[0] || 2026)}`;
-          case 'number-to-words': return P.numberToWords(a.trim());
+          case 'number-to-words': return P.numberToWords(a.trim() || '0');
           case 'amount-in-words': { const [amt='100', cur='USD'] = a.split(',').map(s => s.trim()); return P.amountToWords(amt, cur.toUpperCase()); }
-          case 'bmi-calculator': { const [kg=72, cm=178] = nums; const bmi = kg / Math.pow(cm / 100, 2); return `BMI: ${bmi.toFixed(1)} (${bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy' : bmi < 30 ? 'Overweight' : 'Obese'})`; }
-          case 'calorie-calculator': { const [w=72, h=178, age=28, act=1.55] = nums; const bmr = 10 * w + 6.25 * h - 5 * age + 5; return `BMR: ${Math.round(bmr)} kcal/day\nMaintenance (TDEE): ${Math.round(bmr * act)} kcal/day`; }
+          case 'bmi-calculator': {
+            const kg = Math.max(1, nums[0] ?? 72), cm = Math.max(10, nums[1] ?? 178);
+            const bmi = kg / Math.pow(cm / 100, 2);
+            return `BMI: ${bmi.toFixed(1)} (${bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy' : bmi < 30 ? 'Overweight' : 'Obese'})`;
+          }
+          case 'calorie-calculator': { const w = nums[0] ?? 72, h = nums[1] ?? 178, age = nums[2] ?? 28, act = nums[3] ?? 1.55; const bmr = 10 * w + 6.25 * h - 5 * age + 5; return `BMR: ${Math.round(bmr)} kcal/day\nMaintenance (TDEE): ${Math.round(bmr * act)} kcal/day`; }
           case 'age-calculator': {
             const dob = new Date(a.trim()); const now = new Date();
+            if (Number.isNaN(dob.getTime())) return 'Invalid date (use YYYY-MM-DD).';
             let yrs = now.getFullYear() - dob.getFullYear();
             if (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate())) yrs--;
             return `Exact Age: ${yrs} years (~${Math.floor((now - dob) / 86400000).toLocaleString()} days)`;
           }
-          case 'fuel-cost-calculator': { const [dist=450, eff=15, price=1.35] = nums; return `Fuel Needed: ${(dist / eff).toFixed(2)} L\nTrip Cost: $${((dist / eff) * price).toFixed(2)}`; }
-          case 'electricity-cost-calculator': { const [watts=1500, hrs=8, rate=0.16] = nums; const kwh = (watts / 1000) * hrs; return `Daily: ${kwh.toFixed(2)} kWh ($${(kwh * rate).toFixed(2)})\nMonthly: $${(kwh * 30 * rate).toFixed(2)}\nYearly: $${(kwh * 365 * rate).toFixed(2)}`; }
-          case 'pace-calculator': { const [km=10, mins=50] = nums; return `Pace: ${(mins / km).toFixed(2)} min/km\nSpeed: ${(km / (mins / 60)).toFixed(2)} km/h\nHalf Marathon Est: ${((21.0975 * mins) / km).toFixed(1)} min`; }
+          case 'fuel-cost-calculator': {
+            const dist = Math.max(0, nums[0] ?? 450), eff = Math.max(0.1, nums[1] ?? 15), price = Math.max(0, nums[2] ?? 1.35);
+            return `Fuel Needed: ${(dist / eff).toFixed(2)} L\nTrip Cost: $${((dist / eff) * price).toFixed(2)}`;
+          }
+          case 'electricity-cost-calculator': { const watts = nums[0] ?? 1500, hrs = nums[1] ?? 8, rate = nums[2] ?? 0.16; const kwh = (watts / 1000) * hrs; return `Daily: ${kwh.toFixed(2)} kWh ($${(kwh * rate).toFixed(2)})\nMonthly: $${(kwh * 30 * rate).toFixed(2)}\nYearly: $${(kwh * 365 * rate).toFixed(2)}`; }
+          case 'pace-calculator': {
+            const km = Math.max(0.01, nums[0] ?? 10), mins = Math.max(0.01, nums[1] ?? 50);
+            return `Pace: ${(mins / km).toFixed(2)} min/km\nSpeed: ${(km / (mins / 60)).toFixed(2)} km/h\nHalf Marathon Est: ${((21.0975 * mins) / km).toFixed(1)} min`;
+          }
           case 'matrix-calculator': {
-            const parseMat = s => s.split(';').map(r => r.split(',').map(Number));
+            const parseMat = s => String(s || '1,0;0,1').split(';').filter(Boolean).map(r => r.split(',').map(n => Number(n) || 0));
             const A = parseMat(a), B = parseMat(b || a);
+            if (!A.length || !A[0]?.length) return 'Provide matrix rows separated by ; and cols by ,';
             const det2 = A.length === 2 && A[0].length === 2 ? A[0][0] * A[1][1] - A[0][1] * A[1][0] : 'N/A (2x2 only)';
             const sumM = A.map((r, i) => r.map((v, j) => v + (B[i]?.[j] || 0)));
             return `A + B = ${JSON.stringify(sumM)}\ndet(A) = ${det2}\nTranspose(A) = ${JSON.stringify(A[0].map((_, c) => A.map(r => r[c])))}`;

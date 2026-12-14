@@ -1,7 +1,7 @@
 /**
  * Extended PDF Pro Engine (41 Additional Client-Side PDF Tools)
- * Complements PDFZen's 27 Core Tools with Studio, Booklet, N-Up, Bates, Interleave,
- * Flatten, Inspector, Structure, Fonts, Attachments, Watermark Remover, Duplex & Office->PDF.
+ * Complements PDFZen's 27 Core Tools with Studio, Interactive Zoom Viewer, Booklet, N-Up,
+ * Bates, Interleave, Flatten, Inspector, Structure, Fonts, Attachments, Watermark Remover & Office->PDF.
  */
 (function () {
   const SAFE_WIN = (s, p = true) => (window.sanitizeWinAnsi ? window.sanitizeWinAnsi(s, p) : String(s || ''));
@@ -26,13 +26,16 @@
 
   function parseIndices(spec, total) {
     if (!spec || !spec.trim()) return Array.from({ length: total }, (_, i) => i);
-    if (window.parsePageRanges) return window.parsePageRanges(spec, total);
+    if (window.parsePageRanges) {
+      const res = window.parsePageRanges(spec, total);
+      if (Array.isArray(res) && res.length) return res;
+    }
     const set = new Set();
     spec.split(',').forEach(part => {
       const m = part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
       if (m) {
         const a = Math.max(1, parseInt(m[1], 10)), b = Math.min(total, parseInt(m[2], 10));
-        for (let i = a; i <= b; i++) set.add(i - 1);
+        for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (i <= total) set.add(i - 1);
       } else {
         const n = parseInt(part.trim(), 10);
         if (n >= 1 && n <= total) set.add(n - 1);
@@ -42,28 +45,39 @@
   }
 
   async function renderPdfPageCanvas(pdfDoc, pageNum, scale = 1.4) {
-    const pg = await pdfDoc.getPage(pageNum);
+    const pg = await pdfDoc.getPage(Math.min(pdfDoc.numPages, Math.max(1, pageNum)));
     const vp = pg.getViewport({ scale });
     const c = document.createElement('canvas');
-    c.width = vp.width; c.height = vp.height;
+    c.width = Math.max(1, Math.round(vp.width));
+    c.height = Math.max(1, Math.round(vp.height));
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
     await pg.render({ canvasContext: ctx, viewport: vp }).promise;
     return { canvas: c, page: pg, viewport: vp };
   }
 
+  async function renderFirstPdfPreviewDataUrl(pdfBytes, scale = 0.85) {
+    try {
+      const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(pdfBytes) }).promise;
+      const { canvas } = await renderPdfPageCanvas(pdf, 1, scale);
+      return { dataUrl: canvas.toDataURL('image/png'), pages: pdf.numPages };
+    } catch (e) {
+      return null;
+    }
+  }
+
   function mountPdfProTool(tool, container) {
     const id = tool.id;
     const { esc, setLastResult, readFileAsBytes, canvasToBlob } = window.KitUI;
 
-    // 1. Direct PDF Document Generators from Text / Markdown / Office
+    // 1. Direct PDF Document Generators from Text / Markdown
     if (id === 'text-to-pdf' || id === 'markdown-to-pdf') {
       const defaultTxt = id === 'markdown-to-pdf'
         ? '# Project Specification\n\nWelcome to **PDFZen Studio**.\n\n- Zero server uploads\n- Crisp local typography\n- Supports formulas & tables'
         : 'PDFZen Document Generator\n\nWrite or paste plain text here to compile a clean, multi-page vector PDF directly inside your browser RAM.';
       window.KitUI.mountTextTransformTool(container, {
         inputLabel: id === 'markdown-to-pdf' ? 'Markdown Source' : 'Plain Text Source',
-        outputLabel: 'PDF Compilation Summary',
+        outputLabel: 'PDF Compilation & Visual Preview',
         defaultInput: defaultTxt,
         actionLabel: 'Generate PDF',
         live: false,
@@ -76,39 +90,43 @@
           </div>`,
         transformFn: async (txt) => {
           const title = document.getElementById('k-pdf-title')?.value || 'Document';
-          const fontSize = parseInt(document.getElementById('k-pdf-fsize')?.value || '12', 10);
+          const fontSize = Math.min(28, Math.max(8, parseInt(document.getElementById('k-pdf-fsize')?.value || '12', 10) || 12));
           const psize = document.getElementById('k-pdf-psize')?.value || 'A4';
-          if (id === 'text-to-pdf' && typeof window.generateTextPdf === 'function') {
-            const bytes = await window.generateTextPdf(txt, { title, fontSize, pageSize: psize });
-            const blob = new Blob([bytes], { type: 'application/pdf' });
-            return {
-              text: `Compiled "${title}" (${bytes.length.toLocaleString()} bytes vector PDF).\nClick Download to save.`,
-              blob,
-              filename: `${title.replace(/\W+/g, '_')}.pdf`
-            };
-          }
-          // Markdown -> styled HTML -> multi-page PDF via html2canvas + PDFLib
-          const htmlBody = window.KitParsers.markdownToHtml(txt);
-          const wrap = document.createElement('div');
-          wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;padding:42px;background:#fff;color:#111;font-family:sans-serif;';
-          wrap.innerHTML = `<div style="font-size:15px;line-height:1.6;">${htmlBody}</div>`;
-          document.body.appendChild(wrap);
           let bytes;
-          try {
-            const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: '#ffffff' });
-            const doc = await PDFLib.PDFDocument.create();
-            const imgBytes = DATA_BYTES(canvas.toDataURL('image/png'));
-            const img = await doc.embedPng(imgBytes);
-            const [pw, ph] = PAGE_SIZES[psize] || PAGE_SIZES.A4;
-            const sc = Math.min((pw - 48) / img.width, (ph - 48) / img.height);
-            const pg = doc.addPage([pw, ph]);
-            pg.drawImage(img, { x: 24, y: ph - img.height * sc - 24, width: img.width * sc, height: img.height * sc });
-            bytes = await doc.save();
-          } finally {
-            wrap.remove();
+          let htmlBody = '';
+          if (id === 'text-to-pdf' && typeof window.generateTextPdf === 'function') {
+            bytes = await window.generateTextPdf(txt, { title, fontSize, pageSize: psize });
+          } else {
+            htmlBody = window.KitParsers.markdownToHtml(txt);
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;padding:42px;background:#fff;color:#111;font-family:sans-serif;';
+            wrap.innerHTML = `<h1 style="font-size:22px;font-weight:900;margin-bottom:14px;">${esc(title)}</h1><div style="font-size:15px;line-height:1.6;">${htmlBody}</div>`;
+            document.body.appendChild(wrap);
+            try {
+              const canvas = await html2canvas(wrap, { scale: 1.8, backgroundColor: '#ffffff' });
+              const doc = await PDFLib.PDFDocument.create();
+              const imgBytes = DATA_BYTES(canvas.toDataURL('image/png'));
+              const img = await doc.embedPng(imgBytes);
+              const [pw, ph] = PAGE_SIZES[psize] || PAGE_SIZES.A4;
+              const sc = Math.min((pw - 48) / Math.max(1, img.width), (ph - 48) / Math.max(1, img.height));
+              const pg = doc.addPage([pw, ph]);
+              pg.drawImage(img, { x: 24, y: ph - img.height * sc - 24, width: img.width * sc, height: img.height * sc });
+              bytes = await doc.save();
+            } finally {
+              wrap.remove();
+            }
           }
           const blob = new Blob([bytes], { type: 'application/pdf' });
-          return { text: `Compiled Markdown PDF (${bytes.length.toLocaleString()} bytes).`, blob, filename: 'markdown_document.pdf' };
+          const pv = await renderFirstPdfPreviewDataUrl(bytes, 0.7);
+          const pvHtml = pv
+            ? `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg-alt)"><div class="text-[11px] font-mono opacity-80">Rendered PDF Page 1 / ${pv.pages}</div><img src="${pv.dataUrl}" alt="PDF page preview" class="max-h-72 rounded border-2 border-black bg-white shadow"/></div>`
+            : (htmlBody ? `<div class="p-4 rounded-xl bg-white text-black border-2 border-black max-h-72 overflow-auto">${htmlBody}</div>` : '');
+          return {
+            text: `Compiled "${title}" (${bytes.length.toLocaleString()} bytes PDF${pv ? `, ${pv.pages} page(s)` : ''}).\nClick Download to save.`,
+            html: pvHtml,
+            blob,
+            filename: `${(title.replace(/\W+/g, '_') || 'document')}.pdf`
+          };
         }
       });
       return;
@@ -125,6 +143,14 @@
           const f = files[0];
           const bytes = await readFileAsBytes(f);
           const base = f.name.replace(/\.[^.]+$/, '');
+          const finishPdf = async (outBytes) => {
+            const pv = await renderFirstPdfPreviewDataUrl(outBytes, 0.75);
+            outEl.innerHTML = pv
+              ? `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><div class="text-xs font-mono opacity-80">Page 1 / ${pv.pages} Preview</div><img src="${pv.dataUrl}" alt="Converted PDF preview" class="max-h-72 rounded border-2 border-black bg-white"/></div>`
+              : '';
+            setLastResult(new Blob([outBytes], { type: 'application/pdf' }), `${base}.pdf`, outEl.appendChild(document.createElement('div')));
+          };
+
           if (id === 'docx-to-pdf' && window.renderAsync) {
             const stage = document.createElement('div');
             stage.style.cssText = 'position:fixed;left:-9999px;top:0;width:820px;background:#fff;color:#000;padding:30px;';
@@ -135,15 +161,26 @@
               const doc = await PDFLib.PDFDocument.create();
               const img = await doc.embedPng(DATA_BYTES(canvas.toDataURL('image/png')));
               const pg = doc.addPage([595.28, 841.89]);
-              const sc = Math.min(555 / img.width, 801 / img.height);
+              const sc = Math.min(555 / Math.max(1, img.width), 801 / Math.max(1, img.height));
               pg.drawImage(img, { x: 20, y: 841.89 - img.height * sc - 20, width: img.width * sc, height: img.height * sc });
-              const outBytes = await doc.save();
-              setLastResult(new Blob([outBytes], { type: 'application/pdf' }), `${base}.pdf`, outEl);
+              await finishPdf(await doc.save());
               return;
             } catch (e) {
-              // Fallback text extraction
+              // Fallback XML extraction
             } finally { stage.remove(); }
           }
+
+          if (id === 'xlsx-to-pdf' && /\.csv$/i.test(f.name)) {
+            const csvTxt = new TextDecoder().decode(bytes);
+            if (typeof window.generateTablePdf === 'function') {
+              const rows = window.KitParsers.parseCsv(csvTxt);
+              if (rows.length) {
+                await finishPdf(await window.generateTablePdf(rows[0], rows.slice(1), { title: base }));
+                return;
+              }
+            }
+          }
+
           const zip = await JSZip.loadAsync(bytes);
           let lines = [];
           if (id === 'pptx-to-pdf') {
@@ -155,7 +192,7 @@
             }
           } else {
             const xmlKeys = Object.keys(zip.files).filter(k => k.endsWith('.xml'));
-            for (const xk of xmlKeys.slice(0, 6)) {
+            for (const xk of xmlKeys.slice(0, 8)) {
               const xml = await zip.files[xk].async('text');
               const stripped = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
               if (stripped) lines.push(stripped);
@@ -167,8 +204,7 @@
           const body = SAFE_WIN(lines.join('\n\n') || `Converted ${f.name}`).slice(0, 4000);
           pg.drawText(SAFE_WIN(f.name, false), { x: 40, y: 800, size: 15, font });
           pg.drawText(body, { x: 40, y: 765, size: 10, font, maxWidth: 515, lineHeight: 14 });
-          const outBytes = await doc.save();
-          setLastResult(new Blob([outBytes], { type: 'application/pdf' }), `${base}.pdf`, outEl);
+          await finishPdf(await doc.save());
         }
       });
       return;
@@ -225,17 +261,83 @@
     } else if (id === 'pdf-resize') {
       controlsHtml = `<div class="text-xs font-bold">Target Paper Size: <select id="k-res-sz" class="px-3 py-1.5 rounded border-2 border-black bg-black/15">${Object.keys(PAGE_SIZES).map(k => `<option value="${k}">${k}</option>`).join('')}</select></div>`;
     } else if (id === 'pdf-margins') {
-      controlsHtml = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold"><label>Top (pt): <input id="k-mt" type="number" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Right (pt): <input id="k-mr" type="number" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Bottom (pt): <input id="k-mb" type="number" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Left (pt): <input id="k-ml" type="number" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
+      controlsHtml = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold"><label>Top (pt): <input id="k-mt" type="number" min="0" max="300" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Right (pt): <input id="k-mr" type="number" min="0" max="300" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Bottom (pt): <input id="k-mb" type="number" min="0" max="300" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Left (pt): <input id="k-ml" type="number" min="0" max="300" value="36" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-header-footer') {
       controlsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold"><label>Header ({file}, {page}, {total}): <input id="k-hdr" value="{file} | Confidential" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Footer ({page}, {total}, {date}): <input id="k-ftr" value="Page {page} of {total} • {date}" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-add-date') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Date Text: <input id="k-dt" value="${new Date().toISOString().slice(0, 10)}" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Corner: <select id="k-dt-pos" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="tr">Top Right</option><option value="br">Bottom Right</option><option value="tl">Top Left</option></select></label></div>`;
     } else if (id === 'pdf-bates') {
-      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Prefix: <input id="k-bt-pre" value="ACME-" class="w-24 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start #: <input id="k-bt-st" type="number" value="1" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Digits: <input id="k-bt-dig" type="number" value="6" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
+      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Prefix: <input id="k-bt-pre" value="ACME-" class="w-24 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start #: <input id="k-bt-st" type="number" value="1" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Digits: <input id="k-bt-dig" type="number" min="1" max="12" value="6" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-change-password' || id === 'pdf-restrict') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Policy Label / Key: <input id="k-pw" type="password" value="Secure123" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label><input type="checkbox" id="k-no-copy" checked/> Disable text selection (Raster Shield)</label></div>`;
     } else if (id === 'pdf-screenshot') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Page #: <input id="k-ss-pg" type="number" value="1" min="1" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Scale: <select id="k-ss-sc" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="2">2× Retina</option><option value="3">3× Ultra</option></select></label></div>`;
+    }
+
+    let studioRenderSeq = 0;
+    async function mountInteractiveViewer(rawBytes, filename, outEl) {
+      const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
+      let cur = 1;
+      let zoom = 1.25;
+      let seq = ++studioRenderSeq;
+
+      outEl.innerHTML = `
+        <div class="boxy-card p-4 space-y-3" style="background:var(--card-bg)">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="k-vp-prev" class="btn-boxy px-3 py-1 bg-card-bg text-xs font-black">◀ Prev</button>
+              <span class="px-2 py-1 font-mono text-xs font-black flex items-center gap-1">
+                Page
+                <input id="k-vp-jump" type="number" min="1" max="${pdf.numPages}" value="1" class="w-12 px-1.5 py-0.5 text-center rounded border-2 border-black bg-black/20 font-mono text-xs"/>
+                <span id="k-vp-lbl">/ ${pdf.numPages}</span>
+              </span>
+              <button type="button" id="k-vp-next" class="btn-boxy px-3 py-1 bg-card-bg text-xs font-black">Next ▶</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="k-vp-zout" title="Zoom Out" class="btn-boxy px-2.5 py-1 bg-card-bg text-xs font-black">−</button>
+              <span id="k-vp-zbadge" class="px-2 py-1 font-mono text-xs font-black">${Math.round(zoom * 100)}%</span>
+              <button type="button" id="k-vp-zin" title="Zoom In" class="btn-boxy px-2.5 py-1 bg-card-bg text-xs font-black">+</button>
+              <button type="button" id="k-vp-zfit" class="btn-boxy px-2.5 py-1 bg-card-bg text-xs font-black">Reset</button>
+              ${id === 'pdf-presentation' ? '<button type="button" id="k-vp-fs" class="btn-boxy px-3 py-1 bg-brand-yellow text-black text-xs font-black">Fullscreen</button>' : ''}
+            </div>
+          </div>
+          <div id="k-vp-stage" class="flex justify-center items-start bg-black/30 p-3 rounded-xl overflow-auto max-h-[540px]"></div>
+        </div>`;
+
+      const stage = outEl.querySelector('#k-vp-stage');
+      const jump = outEl.querySelector('#k-vp-jump');
+      const zBadge = outEl.querySelector('#k-vp-zbadge');
+      const prevBtn = outEl.querySelector('#k-vp-prev');
+      const nextBtn = outEl.querySelector('#k-vp-next');
+
+      const draw = async () => {
+        const mySeq = ++seq;
+        const { canvas } = await renderPdfPageCanvas(pdf, cur, zoom);
+        if (mySeq !== seq || !document.body.contains(stage)) return;
+        canvas.className = 'shadow-xl rounded border border-black/40 bg-white';
+        canvas.style.maxWidth = 'none';
+        stage.innerHTML = '';
+        stage.appendChild(canvas);
+        jump.value = String(cur);
+        zBadge.innerText = `${Math.round(zoom * 100)}%`;
+        prevBtn.disabled = cur <= 1;
+        nextBtn.disabled = cur >= pdf.numPages;
+      };
+
+      prevBtn.onclick = () => { if (cur > 1) { cur--; draw(); } };
+      nextBtn.onclick = () => { if (cur < pdf.numPages) { cur++; draw(); } };
+      jump.onchange = () => {
+        const n = Math.min(pdf.numPages, Math.max(1, parseInt(jump.value, 10) || 1));
+        cur = n; draw();
+      };
+      outEl.querySelector('#k-vp-zout').onclick = () => { zoom = Math.max(0.5, +(zoom - 0.25).toFixed(2)); draw(); };
+      outEl.querySelector('#k-vp-zin').onclick = () => { zoom = Math.min(3.0, +(zoom + 0.25).toFixed(2)); draw(); };
+      outEl.querySelector('#k-vp-zfit').onclick = () => { zoom = 1.25; draw(); };
+      const fsBtn = outEl.querySelector('#k-vp-fs');
+      if (fsBtn) fsBtn.onclick = () => stage.requestFullscreen?.();
+      await draw();
+      window.processedBlob = new Blob([rawBytes], { type: 'application/pdf' });
+      window.processedFilename = filename;
     }
 
     window.KitUI.mountFileTool(container, {
@@ -244,15 +346,64 @@
       allowNoFiles,
       controlsHtml,
       onFileChange: async (files, outEl) => {
+        if (id === 'pdf-viewer' || id === 'pdf-presentation') {
+          const bytes = await readFileAsBytes(files[0]);
+          await mountInteractiveViewer(bytes, files[0].name, outEl);
+          return;
+        }
         if (id === 'pdf-studio' || id === 'pdf-editor') {
           const bytes = await readFileAsBytes(files[0]);
           const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(bytes) }).promise;
-          const { canvas } = await renderPdfPageCanvas(pdf, 1, 1.0);
-          if (outEl.querySelector('#kit-result-download-btn')) return;
-          outEl.innerHTML = `<div class="boxy-card p-4 text-center space-y-2" style="background:var(--card-bg)"><div class="text-xs font-black uppercase">Preview Page 1 / ${pdf.numPages}</div><div id="k-pv-mount" class="flex justify-center overflow-auto max-h-96"></div></div>`;
-          canvas.className = 'border-2 border-black rounded-lg max-h-80 w-auto';
-          const m = outEl.querySelector('#k-pv-mount');
-          if (m) m.appendChild(canvas);
+          let pvPage = 1;
+          const renderStudioPreview = async () => {
+            if (outEl.querySelector('#kit-result-download-btn')) return;
+            const rot = parseInt(document.getElementById('k-st-rot')?.value || '0', 10);
+            const stamp = document.getElementById('k-st-text')?.value || '';
+            const wm = document.getElementById('k-st-wm')?.value || '';
+            const addNum = document.getElementById('k-st-num')?.checked;
+            const { canvas } = await renderPdfPageCanvas(pdf, pvPage, 1.0);
+            const c = document.createElement('canvas');
+            const swap = rot === 90 || rot === 270;
+            c.width = swap ? canvas.height : canvas.width;
+            c.height = swap ? canvas.width : canvas.height;
+            const ctx = c.getContext('2d');
+            ctx.save();
+            ctx.translate(c.width / 2, c.height / 2);
+            if (rot) ctx.rotate((rot * Math.PI) / 180);
+            ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+            ctx.restore();
+            if (stamp) {
+              ctx.fillStyle = '#D71921'; ctx.font = 'bold 12px sans-serif';
+              ctx.fillText(stamp, 24, 28);
+            }
+            if (wm) {
+              ctx.save(); ctx.translate(c.width / 2, c.height / 2); ctx.rotate(-0.6);
+              ctx.fillStyle = 'rgba(128,128,128,0.28)'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText(wm, 0, 0); ctx.restore();
+            }
+            if (addNum) {
+              ctx.fillStyle = '#111'; ctx.font = 'bold 10px monospace';
+              ctx.fillText(`${pvPage} / ${pdf.numPages}`, c.width - 54, c.height - 14);
+            }
+            c.className = 'border-2 border-black rounded-lg max-h-80 w-auto bg-white shadow';
+            outEl.innerHTML = `
+              <div class="boxy-card p-4 text-center space-y-2" style="background:var(--card-bg)">
+                <div class="flex items-center justify-center gap-3 text-xs font-black uppercase">
+                  <button type="button" id="k-st-prev" class="btn-boxy px-2 py-0.5 bg-card-bg text-[11px]">◀</button>
+                  <span>Live Studio Preview Page ${pvPage} / ${pdf.numPages}</span>
+                  <button type="button" id="k-st-next" class="btn-boxy px-2 py-0.5 bg-card-bg text-[11px]">▶</button>
+                </div>
+                <div id="k-pv-mount" class="flex justify-center overflow-auto max-h-96"></div>
+              </div>`;
+            outEl.querySelector('#k-pv-mount').appendChild(c);
+            outEl.querySelector('#k-st-prev').onclick = () => { if (pvPage > 1) { pvPage--; renderStudioPreview(); } };
+            outEl.querySelector('#k-st-next').onclick = () => { if (pvPage < pdf.numPages) { pvPage++; renderStudioPreview(); } };
+          };
+          ['#k-st-text', '#k-st-wm', '#k-st-rot', '#k-st-num'].forEach(sel => {
+            const el = container.querySelector(sel);
+            if (el) { el.oninput = renderStudioPreview; el.onchange = renderStudioPreview; }
+          });
+          await renderStudioPreview();
         }
       },
       onFilesReady: async (files, outEl) => {
@@ -274,48 +425,24 @@
             if (wm) p.drawText(wm, { x: width * 0.25, y: height * 0.5, size: 36, font, color: PDFLib.rgb(0.5, 0.5, 0.5), opacity: 0.25, rotate: PDFLib.degrees(35) });
             if (addNum) p.drawText(`${idx + 1} / ${pages.length}`, { x: width - 60, y: 18, size: 9, font });
           });
-          setLastResult(new Blob([await doc.save()], { type: 'application/pdf' }), `${base}_studio.pdf`, outEl);
+          const outBytes = await doc.save();
+          const pv = await renderFirstPdfPreviewDataUrl(outBytes, 0.8);
+          outEl.innerHTML = pv ? `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${pv.dataUrl}" alt="Compiled PDF page 1" class="max-h-72 rounded border-2 border-black bg-white"/></div>` : '';
+          setLastResult(new Blob([outBytes], { type: 'application/pdf' }), `${base}_studio.pdf`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
         if (id === 'pdf-viewer' || id === 'pdf-presentation') {
-          const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
-          let cur = 1;
-          outEl.innerHTML = `
-            <div class="boxy-card p-4 space-y-3" style="background:var(--card-bg)">
-              <div class="flex items-center justify-between flex-wrap gap-2">
-                <div class="flex gap-2">
-                  <button type="button" id="k-vp-prev" class="btn-boxy px-3 py-1 bg-card-bg text-xs">◀ Prev</button>
-                  <span id="k-vp-lbl" class="px-3 py-1 font-mono text-xs font-black">Page 1 / ${pdf.numPages}</span>
-                  <button type="button" id="k-vp-next" class="btn-boxy px-3 py-1 bg-card-bg text-xs">Next ▶</button>
-                </div>
-                ${id === 'pdf-presentation' ? '<button type="button" id="k-vp-fs" class="btn-boxy px-3 py-1 bg-brand-yellow text-black text-xs">Fullscreen Slides</button>' : ''}
-              </div>
-              <div id="k-vp-stage" class="flex justify-center bg-black/30 p-3 rounded-xl overflow-auto max-h-[520px]"></div>
-            </div>`;
-          const stage = outEl.querySelector('#k-vp-stage');
-          const draw = async () => {
-            const { canvas } = await renderPdfPageCanvas(pdf, cur, 1.35);
-            canvas.className = 'shadow-xl max-w-full h-auto rounded';
-            stage.innerHTML = ''; stage.appendChild(canvas);
-            const lbl = outEl.querySelector('#k-vp-lbl');
-            if (lbl) lbl.innerText = `Page ${cur} / ${pdf.numPages}`;
-          };
-          outEl.querySelector('#k-vp-prev').onclick = () => { if (cur > 1) { cur--; draw(); } };
-          outEl.querySelector('#k-vp-next').onclick = () => { if (cur < pdf.numPages) { cur++; draw(); } };
-          const fsBtn = outEl.querySelector('#k-vp-fs');
-          if (fsBtn) fsBtn.onclick = () => stage.requestFullscreen?.();
-          await draw();
-          window.processedBlob = new Blob([rawBytes], { type: 'application/pdf' });
-          window.processedFilename = files[0].name;
+          await mountInteractiveViewer(rawBytes, files[0].name, outEl);
           return;
         }
 
         if (id === 'pdf-duplicate') {
           const doc = await PDFLib.PDFDocument.load(rawBytes);
           const total = doc.getPageCount();
-          const indices = parseIndices(document.getElementById('k-dup-spec')?.value || '1', total);
-          const cnt = Math.max(2, parseInt(document.getElementById('k-dup-cnt')?.value || '2', 10));
+          let indices = parseIndices(document.getElementById('k-dup-spec')?.value || '1', total);
+          if (!indices.length) indices = [0];
+          const cnt = Math.min(20, Math.max(2, parseInt(document.getElementById('k-dup-cnt')?.value || '2', 10) || 2));
           const out = await PDFLib.PDFDocument.create();
           for (let i = 0; i < total; i++) {
             const [p] = await out.copyPages(doc, [i]); out.addPage(p);
@@ -357,7 +484,7 @@
               if (nonWhite < 5) delSet.add(p - 1);
             }
           }
-          if (delSet.size >= total) delSet.delete(0); // Always preserve >=1 page
+          if (delSet.size >= total) delSet.delete(0);
           const keep = [];
           for (let i = 0; i < total; i++) if (!delSet.has(i)) keep.push(i);
           const out = await PDFLib.PDFDocument.create();
@@ -395,7 +522,7 @@
         }
 
         if (id === 'pdf-n-up') {
-          const n = parseInt(document.getElementById('k-nup-n')?.value || '4', 10);
+          const n = parseInt(document.getElementById('k-nup-n')?.value || '4', 10) || 4;
           const cols = n === 2 ? 2 : n === 4 ? 2 : n === 6 ? 3 : n === 9 ? 3 : 4;
           const rows = Math.ceil(n / cols);
           const src = await PDFLib.PDFDocument.load(rawBytes);
@@ -408,7 +535,7 @@
             for (let k = 0; k < n && start + k < embedded.length; k++) {
               const ep = embedded[start + k];
               const col = k % cols, row = Math.floor(k / cols);
-              const sc = Math.min((cellW - 12) / ep.width, (cellH - 12) / ep.height);
+              const sc = Math.min((cellW - 12) / Math.max(1, ep.width), (cellH - 12) / Math.max(1, ep.height));
               sheet.drawPage(ep, {
                 x: col * cellW + (cellW - ep.width * sc) / 2,
                 y: sheetH - (row + 1) * cellH + (cellH - ep.height * sc) / 2,
@@ -416,7 +543,10 @@
               });
             }
           }
-          setLastResult(new Blob([await out.save()], { type: 'application/pdf' }), `${base}_${n}up.pdf`, outEl);
+          const outBytes = await out.save();
+          const pv = await renderFirstPdfPreviewDataUrl(outBytes, 0.75);
+          outEl.innerHTML = pv ? `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${pv.dataUrl}" alt="${n}-up sheet preview" class="max-h-72 rounded border-2 border-black bg-white"/></div>` : '';
+          setLastResult(new Blob([outBytes], { type: 'application/pdf' }), `${base}_${n}up.pdf`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
@@ -437,7 +567,7 @@
             const drawSlot = (pNum, slotX) => {
               if (pNum >= 1 && pNum <= embedded.length) {
                 const ep = embedded[pNum - 1];
-                const sc = Math.min((sheetW / 2 - 16) / ep.width, (sheetH - 16) / ep.height);
+                const sc = Math.min((sheetW / 2 - 16) / Math.max(1, ep.width), (sheetH - 16) / Math.max(1, ep.height));
                 sheet.drawPage(ep, { x: slotX + (sheetW / 2 - ep.width * sc) / 2, y: (sheetH - ep.height * sc) / 2, width: ep.width * sc, height: ep.height * sc });
               }
             };
@@ -452,18 +582,18 @@
           const src = await PDFLib.PDFDocument.load(rawBytes);
           const out = await PDFLib.PDFDocument.create();
           const embedded = await out.embedPdf(src, src.getPageIndices());
-          const target = PAGE_SIZES[document.getElementById('k-res-sz')?.value || 'A4'];
-          const mt = parseFloat(document.getElementById('k-mt')?.value || '36');
-          const mr = parseFloat(document.getElementById('k-mr')?.value || '36');
-          const mb = parseFloat(document.getElementById('k-mb')?.value || '36');
-          const ml = parseFloat(document.getElementById('k-ml')?.value || '36');
+          const target = PAGE_SIZES[document.getElementById('k-res-sz')?.value || 'A4'] || PAGE_SIZES.A4;
+          const mt = Math.max(0, Math.min(300, parseFloat(document.getElementById('k-mt')?.value || '36') || 0));
+          const mr = Math.max(0, Math.min(300, parseFloat(document.getElementById('k-mr')?.value || '36') || 0));
+          const mb = Math.max(0, Math.min(300, parseFloat(document.getElementById('k-mb')?.value || '36') || 0));
+          const ml = Math.max(0, Math.min(300, parseFloat(document.getElementById('k-ml')?.value || '36') || 0));
           embedded.forEach(ep => {
             if (id === 'pdf-resize') {
               const pg = out.addPage(target);
-              const sc = Math.min(target[0] / ep.width, target[1] / ep.height);
+              const sc = Math.min(target[0] / Math.max(1, ep.width), target[1] / Math.max(1, ep.height));
               pg.drawPage(ep, { x: (target[0] - ep.width * sc) / 2, y: (target[1] - ep.height * sc) / 2, width: ep.width * sc, height: ep.height * sc });
             } else {
-              const pg = out.addPage([ep.width + ml + mr, ep.height + mt + mb]);
+              const pg = out.addPage([Math.max(72, ep.width + ml + mr), Math.max(72, ep.height + mt + mb)]);
               pg.drawPage(ep, { x: ml, y: mb, width: ep.width, height: ep.height });
             }
           });
@@ -491,10 +621,10 @@
               p.drawText(dt, { x, y, size: 10, font });
             } else {
               const pre = document.getElementById('k-bt-pre')?.value || 'ACME-';
-              const start = parseInt(document.getElementById('k-bt-st')?.value || '1', 10);
-              const dig = parseInt(document.getElementById('k-bt-dig')?.value || '6', 10);
+              const start = Math.max(0, parseInt(document.getElementById('k-bt-st')?.value || '1', 10) || 1);
+              const dig = Math.min(12, Math.max(1, parseInt(document.getElementById('k-bt-dig')?.value || '6', 10) || 6));
               const bates = SAFE_WIN(pre + String(start + idx).padStart(dig, '0'), false);
-              p.drawText(bates, { x: width - bates.length * 7 - 24, y: 18, size: 10, font, color: PDFLib.rgb(0.1, 0.1, 0.4) });
+              p.drawText(bates, { x: Math.max(20, width - bates.length * 7 - 24), y: 18, size: 10, font, color: PDFLib.rgb(0.1, 0.1, 0.4) });
             }
           });
           setLastResult(new Blob([await doc.save()], { type: 'application/pdf' }), `${base}_${id.replace('pdf-', '')}.pdf`, outEl);
@@ -510,7 +640,6 @@
 
         if (id === 'pdf-watermark-remover') {
           const doc = await PDFLib.PDFDocument.load(rawBytes);
-          // Clean watermark annotations & translucent OC layers where marked
           doc.getPages().forEach(p => {
             try {
               const annots = p.node.Annots();
@@ -531,7 +660,6 @@
         if (id === 'pdf-change-password' || id === 'pdf-restrict') {
           const noCopy = document.getElementById('k-no-copy')?.checked;
           if (noCopy) {
-            // Rasterizing vector text prevents casual copying/editing while preserving exact look
             const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
             const out = await PDFLib.PDFDocument.create();
             for (let p = 1; p <= pdf.numPages; p++) {
@@ -553,25 +681,32 @@
         if (id === 'pdf-to-png' || id === 'pdf-to-webp' || id === 'pdf-screenshot') {
           const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
           if (id === 'pdf-screenshot') {
-            const pgNum = Math.min(pdf.numPages, Math.max(1, parseInt(document.getElementById('k-ss-pg')?.value || '1', 10)));
-            const sc = parseFloat(document.getElementById('k-ss-sc')?.value || '2');
+            const pgNum = Math.min(pdf.numPages, Math.max(1, parseInt(document.getElementById('k-ss-pg')?.value || '1', 10) || 1));
+            const sc = Math.min(4, Math.max(0.5, parseFloat(document.getElementById('k-ss-sc')?.value || '2') || 2));
             const { canvas } = await renderPdfPageCanvas(pdf, pgNum, sc);
             const blob = await canvasToBlob(canvas, 'image/png', 1.0);
-            setLastResult(blob, `${base}_page${pgNum}.png`, outEl);
+            outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${canvas.toDataURL('image/png')}" alt="PDF Screenshot" class="max-h-72 rounded border-2 border-black bg-white"/></div>`;
+            setLastResult(blob, `${base}_page${pgNum}.png`, outEl.appendChild(document.createElement('div')));
             return;
           }
           const mime = id === 'pdf-to-webp' ? 'image/webp' : 'image/png';
           const ext = id === 'pdf-to-webp' ? 'webp' : 'png';
           if (pdf.numPages === 1) {
             const { canvas } = await renderPdfPageCanvas(pdf, 1, 2.0);
-            setLastResult(await canvasToBlob(canvas, mime, 0.92), `${base}_p1.${ext}`, outEl);
+            const blob = await canvasToBlob(canvas, mime, 0.92);
+            outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${canvas.toDataURL(mime, 0.92)}" alt="PDF Page 1" class="max-h-72 rounded border-2 border-black bg-white"/></div>`;
+            setLastResult(blob, `${base}_p1.${ext}`, outEl.appendChild(document.createElement('div')));
           } else {
             const zip = new JSZip();
+            const thumbs = [];
             for (let p = 1; p <= pdf.numPages; p++) {
               const { canvas } = await renderPdfPageCanvas(pdf, p, 1.8);
-              zip.file(`page_${p}.${ext}`, DATA_BYTES(canvas.toDataURL(mime, 0.92)));
+              const durl = canvas.toDataURL(mime, 0.92);
+              zip.file(`page_${p}.${ext}`, DATA_BYTES(durl));
+              if (thumbs.length < 6) thumbs.push(durl);
             }
-            setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_${ext}.zip`, outEl);
+            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${thumbs.map((u, idx) => `<img src="${u}" alt="Page ${idx + 1}" class="h-28 rounded border-2 border-black bg-white"/>`).join('')}</div>`;
+            setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_${ext}.zip`, outEl.appendChild(document.createElement('div')));
           }
           return;
         }
@@ -580,6 +715,7 @@
           const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
           const zip = new JSZip();
           let imgCount = 0;
+          const thumbs = [];
           for (let p = 1; p <= pdf.numPages; p++) {
             const pg = await pdf.getPage(p);
             const ops = await pg.getOperatorList();
@@ -602,18 +738,22 @@
                     }
                     ctx.putImageData(idata, 0, 0);
                     imgCount++;
-                    zip.file(`p${p}_img${imgCount}.png`, DATA_BYTES(c.toDataURL('image/png')));
+                    const durl = c.toDataURL('image/png');
+                    zip.file(`p${p}_img${imgCount}.png`, DATA_BYTES(durl));
+                    if (thumbs.length < 6) thumbs.push(durl);
                   }
                 } catch (e) {}
               }
             }
           }
           if (imgCount === 0) {
-            // Fallback: export page snapshot so archive is non-empty and immediately useful
             const { canvas } = await renderPdfPageCanvas(pdf, 1, 1.5);
-            zip.file(`${base}_page1_render.png`, DATA_BYTES(canvas.toDataURL('image/png')));
+            const durl = canvas.toDataURL('image/png');
+            zip.file(`${base}_page1_render.png`, DATA_BYTES(durl));
+            thumbs.push(durl);
           }
-          setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_embedded_images.zip`, outEl);
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${thumbs.map((u, idx) => `<img src="${u}" alt="Extracted image ${idx + 1}" class="h-24 rounded border-2 border-black bg-white"/>`).join('')}</div>`;
+          setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_embedded_images.zip`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
@@ -636,11 +776,13 @@
               sections.push(`<section><h2>Page ${p}</h2><p>${esc(tc.items.map(x => x.str).join(' '))}</p></section>`);
             }
             const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(base)}</title><style>body{font-family:sans-serif;max-width:780px;margin:40px auto;line-height:1.6}</style></head><body><h1>${esc(base)}</h1>${sections.join('\n')}</body></html>`;
-            setLastResult(new Blob([htmlDoc], { type: 'text/html' }), `${base}.html`, outEl);
+            outEl.innerHTML = `<div class="boxy-card p-4 bg-white text-black max-h-64 overflow-auto text-xs space-y-2">${sections.join('')}</div>`;
+            setLastResult(new Blob([htmlDoc], { type: 'text/html' }), `${base}.html`, outEl.appendChild(document.createElement('div')));
             return;
           }
 
           let reportRows = [];
+          let extraHtml = '';
           if (id === 'pdf-word-counter') {
             let totalWords = 0, totalChars = 0;
             for (let p = 1; p <= pdf.numPages; p++) {
@@ -669,18 +811,33 @@
           } else if (id === 'pdf-signature-verify') {
             const hasSig = fullSample.includes('/Subtype/Widget') && fullSample.includes('/FT/Sig') || fullSample.includes('/ByteRange');
             reportRows.push(['Digital Signature Dictionary (/FT/Sig)', hasSig ? 'Signature Field Present' : 'No Cryptographic /Sig Found', `Checked ${rawBytes.length.toLocaleString()} bytes`]);
+          } else if (id === 'pdf-size-analyzer') {
+            const streamMatches = Array.from(fullSample.matchAll(/stream[\r\n]+([\s\S]*?)endstream/g));
+            const streamBytes = streamMatches.reduce((s, m) => s + m[1].length, 0);
+            const imgObjs = (fullSample.match(/\/Subtype\s*\/Image/g) || []).length;
+            const fontObjs = (fullSample.match(/\/Type\s*\/Font/g) || []).length;
+            const overhead = Math.max(0, rawBytes.length - streamBytes);
+            const streamPct = rawBytes.length ? Math.round((streamBytes / rawBytes.length) * 100) : 0;
+            reportRows = [
+              ['Total File Size', `${rawBytes.length.toLocaleString()} bytes`, `${Math.round(rawBytes.length / Math.max(1, pages.length)).toLocaleString()} B/page avg`],
+              ['Compressed Streams', `${streamBytes.toLocaleString()} bytes (${streamPct}%)`, `${streamMatches.length} stream(s)`],
+              ['XRef & Catalog Structure', `${overhead.toLocaleString()} bytes (${100 - streamPct}%)`, `${pages.length} page(s)`],
+              ['Embedded Objects', `${imgObjs} Image XObject(s)`, `${fontObjs} Font Dictionary(s)`]
+            ];
+            extraHtml = `<div class="mb-3"><div class="text-[11px] font-mono mb-1">Stream vs Structure Footprint</div><div class="w-full h-3 rounded-full overflow-hidden border border-black flex"><div style="width:${streamPct}%;background:#a3e635"></div><div style="width:${100 - streamPct}%;background:#06b6d4"></div></div></div>`;
           } else {
+            const objCount = (fullSample.match(/\d+\s+\d+\s+obj/g) || []).length;
             reportRows = [
               ['PDF Header Version', verMatch ? `PDF ${verMatch[1]}` : '1.7', 'Spec Header'],
-              ['Page Count', String(pages.length), classifyPaper(pages[0].getSize().width, pages[0].getSize().height)],
-              ['File Size', `${rawBytes.length.toLocaleString()} bytes`, `${Math.round(rawBytes.length / Math.max(1, pages.length)).toLocaleString()} B/page avg`],
+              ['Page Count', String(pages.length), pages.length ? classifyPaper(pages[0].getSize().width, pages[0].getSize().height) : 'Unknown'],
+              ['Indirect Objects', String(objCount), `${rawBytes.length.toLocaleString()} bytes`],
               ['Linearized (Fast Web)', headerText.includes('/Linearized') ? 'Yes' : 'No', 'Stream Flag'],
               ['Tagged PDF (/MarkInfo)', fullSample.includes('/MarkInfo') ? 'Yes' : 'No', 'Accessibility'],
               ['Producer', doc.getProducer() || 'Unknown', doc.getCreator() || 'Unknown']
             ];
           }
 
-          const htmlTable = `<div class="boxy-card p-4 overflow-auto" style="background:var(--card-bg)"><table class="w-full text-left text-xs font-mono"><tbody>${reportRows.map(r => `<tr class="border-b border-black/20"><td class="py-2 pr-3 font-black">${esc(r[0])}</td><td class="py-2 pr-3">${esc(r[1])}</td><td class="py-2 opacity-75">${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table></div>`;
+          const htmlTable = `<div class="boxy-card p-4 overflow-auto" style="background:var(--card-bg)">${extraHtml}<table class="w-full text-left text-xs font-mono"><tbody>${reportRows.map(r => `<tr class="border-b border-black/20"><td class="py-2 pr-3 font-black">${esc(r[0])}</td><td class="py-2 pr-3">${esc(r[1])}</td><td class="py-2 opacity-75">${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table></div>`;
           outEl.innerHTML = htmlTable;
           const jsonReport = JSON.stringify({ file: files[0].name, tool: id, metrics: reportRows }, null, 2);
           setLastResult(new Blob([jsonReport], { type: 'application/json' }), `${base}_${id}_report.json`, outEl.appendChild(document.createElement('div')));

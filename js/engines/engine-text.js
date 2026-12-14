@@ -1,5 +1,5 @@
 /**
- * Text & Writing Suite Engine (All 61 Jellykit Text Tools + LaTeX-to-PDF + Speech Studio)
+ * Text & Writing Suite Engine (All 62 Jellykit Text Tools + LaTeX-to-PDF + Speech Studio)
  */
 (function () {
   const { esc, mountTextTransformTool } = window.KitUI;
@@ -8,7 +8,11 @@
   const WORDS = 'modern browser tools process every file inside client memory without server uploads ensuring complete privacy fast performance instant previews and clean geometric design for everyday creators developers students and teams across mobile tablets and desktops'.split(' ');
 
   function wordsOf(s) {
-    return (String(s || '').trim().match(/[\w'’-]+/g)) || [];
+    try {
+      return (String(s || '').trim().match(/[\p{L}\p{N}'’-]+/gu)) || [];
+    } catch (e) {
+      return (String(s || '').trim().match(/[\w'’-]+/g)) || [];
+    }
   }
   const toTokens = (s) => String(s || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\-./]+/g, ' ').trim().split(/\s+/).filter(Boolean);
   const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
@@ -16,22 +20,22 @@
   function mountTextTool(tool, container) {
     const id = tool.id;
 
-    // Text-to-Speech Studio (bonus general reader)
+    // 1. Text-to-Speech Studio
     if (id === 'text-to-speech-studio') {
       mountTextTransformTool(container, {
         inputLabel: 'Text to Read Aloud',
         outputLabel: 'Speech Analysis & Preview',
-        defaultInput: 'Welcome to PDFZen Nothing Edition. All 575+ tools run inside your browser RAM with zero server uploads.',
+        defaultInput: 'Welcome to PDFZen Nothing Edition. All 572+ tools run inside your browser RAM with zero server uploads.',
         actionLabel: 'Speak / Analyze Text',
         outputFilename: 'speech_script.txt',
-        controlsHtml: `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Rate: <input id="k-tts-r" type="number" step="0.1" value="1.0" min="0.5" max="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><button type="button" id="k-tts-stop" class="btn-boxy px-3 py-1 bg-red-500 text-white text-xs">Stop Audio</button></div>`,
+        controlsHtml: `<div class="flex flex-wrap gap-3 text-xs font-bold items-center"><label>Rate: <input id="k-tts-r" type="number" step="0.1" value="1.0" min="0.5" max="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><button type="button" id="k-tts-stop" class="btn-boxy px-3 py-1 bg-red-500 text-white text-xs">■ Stop Audio</button></div>`,
         transformFn: async (txt) => {
           const wc = wordsOf(txt).length;
-          if (typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
+          if (txt.trim() && typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
             try {
               speechSynthesis.cancel();
               const u = new SpeechSynthesisUtterance(txt);
-              u.rate = parseFloat(document.getElementById('k-tts-r')?.value || '1');
+              u.rate = Math.min(2, Math.max(0.5, parseFloat(document.getElementById('k-tts-r')?.value || '1') || 1));
               speechSynthesis.speak(u);
             } catch (e) {}
           }
@@ -43,7 +47,7 @@
       return;
     }
 
-    // LaTeX Editor -> Live Formatted Render + Export PDF
+    // 2. LaTeX Editor -> Live Formatted Render + Export PDF
     if (id === 'latex-editor') {
       const defTex = `\\title{Quantum Optimization Notes}\n\\author{PDFZen Studio}\n\\begin{document}\n\\maketitle\n\n\\section{Introduction}\nAll equations render locally with \\textbf{zero cloud latency}.\n\n$$E = mc^2 \\quad \\text{and} \\quad \\sum_{i=1}^n x_i = \\frac{n(n+1)}{2}$$\n\n\\begin{itemize}\n\\item Private client-side compilation\n\\item Instant PDF download\n\\end{itemize}\n\\end{document}`;
       mountTextTransformTool(container, {
@@ -55,13 +59,18 @@
         live: true,
         transformFn: async (tex) => {
           const rendered = P.renderLatexToHtml(tex);
-          // Generate lightweight vector/canvas PDF cleanly without failing headless fonts
-          const doc = await PDFLib.PDFDocument.create();
-          const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-          const pg = doc.addPage([595.28, 841.89]);
-          const cleanText = window.sanitizeWinAnsi ? window.sanitizeWinAnsi(tex.replace(/\\[a-zA-Z]+\{([^}]*)\}/g, '$1').replace(/\\begin\{[^}]+\}|\\end\{[^}]+\}|\\maketitle/g, ''), true) : tex;
-          pg.drawText(cleanText.slice(0, 3500), { x: 48, y: 780, size: 11, font, maxWidth: 500, lineHeight: 15 });
-          const pdfBytes = await doc.save();
+          const cleanRaw = tex.replace(/\\[a-zA-Z]+\{([^}]*)\}/g, '$1').replace(/\\begin\{[^}]+\}|\\end\{[^}]+\}|\\maketitle/g, '').trim() || 'LaTeX Document';
+          let pdfBytes;
+          if (typeof window.generateTextPdf === 'function') {
+            pdfBytes = await window.generateTextPdf(cleanRaw, { title: 'LaTeX Compiled Document' });
+          } else {
+            const doc = await PDFLib.PDFDocument.create();
+            const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+            const pg = doc.addPage([595.28, 841.89]);
+            const cleanText = window.sanitizeWinAnsi ? window.sanitizeWinAnsi(cleanRaw, true) : cleanRaw;
+            pg.drawText(cleanText.slice(0, 3500) || ' ', { x: 48, y: 780, size: 11, font, maxWidth: 500, lineHeight: 15 });
+            pdfBytes = await doc.save();
+          }
           return {
             text: `LaTeX compiled cleanly (${pdfBytes.length.toLocaleString()} bytes PDF).`,
             html: `<div class="p-4 rounded-xl bg-white text-black border-2 border-black max-h-72 overflow-auto">${rendered}</div>`,
@@ -101,7 +110,7 @@
     const needsB = ['find-replace', 'text-diff', 'markdown-diff'].includes(id);
 
     mountTextTransformTool(container, {
-      inputLabel: id === 'lorem-ipsum' ? 'Paragraph Count (1-20)' : 'Text Input',
+      inputLabel: id === 'lorem-ipsum' ? 'Paragraph Count (1-50)' : 'Text Input',
       secondaryLabel: needsB ? (id === 'find-replace' ? 'Find => Replace' : 'Modified Text') : null,
       defaultInput: defA,
       defaultSecondary: defB,
@@ -109,7 +118,7 @@
       actionLabel: `Run ${tool.name}`,
       outputFilename: id.includes('markdown-to-html') ? 'output.html' : id.includes('markdown') ? 'output.md' : `${id}.txt`,
       transformFn: async (a, b) => {
-        const lines = a.replace(/\r\n/g, '\n').split('\n');
+        const lines = String(a || '').replace(/\r\n/g, '\n').split('\n');
         switch (id) {
           case 'markdown-editor':
           case 'markdown-preview':
@@ -118,9 +127,11 @@
             return { text: h, html: `<div class="p-4 rounded-xl border-2 border-black bg-white text-black max-h-72 overflow-auto">${h}</div>`, filename: 'markdown.html' };
           }
           case 'html-to-markdown':
-            return a.replace(/<h([1-6])[^>]*>(.*?)<\/h\1>/gi, (_, n, t) => '#'.repeat(n) + ' ' + t + '\n\n')
+            return a.replace(/<h([1-6])[^>]*>(.*?)<\/h\1>/gi, (_, n, t) => '#'.repeat(Number(n)) + ' ' + t + '\n\n')
               .replace(/<strong[^>]*>(.*?)<\/strong>/gi, '**$1**')
+              .replace(/<b[^>]*>(.*?)<\/b>/gi, '**$1**')
               .replace(/<em[^>]*>(.*?)<\/em>/gi, '*$1*')
+              .replace(/<i[^>]*>(.*?)<\/i>/gi, '*$1*')
               .replace(/<a[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, '[$2]($1)')
               .replace(/<li[^>]*>(.*?)<\/li>/gi, '- $1\n')
               .replace(/<p[^>]*>(.*?)<\/p>/gi, '$1\n\n')
@@ -144,7 +155,7 @@
             const sents = a.split(/[.!?]+/).filter(x => x.trim()).length;
             const paras = a.split(/\n\s*\n/).filter(x => x.trim()).length;
             const bytes = new TextEncoder().encode(a).length;
-            return `Words            : ${w}\nChars (total)    : ${a.length}\nChars (no space) : ${a.replace(/\s/g, '').length}\nUTF-8 Bytes      : ${bytes}\nLines            : ${lines.length} (blank: ${lines.filter(l => !l.trim()).length})\nParagraphs       : ${paras}\nSentences        : ${sents}\nReading Time     : ~${Math.max(1, Math.ceil(w / 220))} min\nSpeaking Time    : ~${Math.max(1, Math.ceil(w / 140))} min`;
+            return `Words            : ${w}\nChars (total)    : ${Array.from(a).length}\nChars (no space) : ${Array.from(a.replace(/\s/g, '')).length}\nUTF-8 Bytes      : ${bytes}\nLines            : ${lines.length} (blank: ${lines.filter(l => !l.trim()).length})\nParagraphs       : ${paras}\nSentences        : ${sents}\nReading Time     : ~${Math.max(1, Math.ceil(w / 220))} min\nSpeaking Time    : ~${Math.max(1, Math.ceil(w / 140))} min`;
           }
           case 'remove-duplicate-lines': return Array.from(new Set(lines)).join('\n');
           case 'sort-lines': return [...lines].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })).join('\n');
@@ -154,13 +165,13 @@
           case 'trim-whitespace': return lines.map(l => l.trim()).join('\n');
           case 'remove-extra-spaces': return lines.map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n');
           case 'strip-html-tags': {
-            const div = document.createElement('div'); div.innerHTML = a;
-            return div.textContent || div.innerText || '';
+            const doc = new DOMParser().parseFromString(a, 'text/html');
+            return doc.body?.textContent || '';
           }
           case 'smart-quotes': return a.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--').replace(/–/g, '-');
           case 'extract-urls': return (a.match(/https?:\/\/[^\s"'<>]+/g) || []).join('\n') || 'None found';
           case 'extract-emails': return (a.match(/[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}/g) || []).join('\n') || 'None found';
-          case 'extract-hashtags': return (a.match(/#[A-Za-z0-9_]+/g) || []).join('\n') || 'None found';
+          case 'extract-hashtags': return (a.match(/#[\p{L}\p{N}_]+/gu) || []).join('\n') || 'None found';
           case 'extract-mentions': return (a.match(/@[A-Za-z0-9_.-]+/g) || []).join('\n') || 'None found';
           case 'extract-numbers': return (a.match(/-?\d+(?:\.\d+)?/g) || []).join('\n') || 'None found';
           case 'extract-phone-numbers': return (a.match(/\+?\d[\d\s\-().]{7,}\d/g) || []).join('\n') || 'None found';
@@ -181,7 +192,7 @@
           case 'title-case': return a.replace(/\b\w/g, c => c.toUpperCase());
           case 'sentence-case': return a.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, c => c.toUpperCase());
           case 'lorem-ipsum': {
-            const cnt = Math.min(20, Math.max(1, parseInt(a, 10) || 3));
+            const cnt = Math.min(50, Math.max(1, parseInt(a, 10) || 3));
             return Array.from({ length: cnt }, (_, p) => {
               const seg = Array.from({ length: 28 }, (__, w) => WORDS[(p * 11 + w) % WORDS.length]).join(' ');
               return seg.charAt(0).toUpperCase() + seg.slice(1) + '.';
@@ -189,13 +200,24 @@
           }
           case 'text-diff':
           case 'markdown-diff': {
-            const l2 = (b || '').split('\n');
-            const out = [];
+            const l2 = (b || '').replace(/\r\n/g, '\n').split('\n');
+            const out = [], htmlLines = [];
             for (let i = 0; i < Math.max(lines.length, l2.length); i++) {
-              if (lines[i] === l2[i]) out.push(`  ${lines[i] ?? ''}`);
-              else { if (lines[i] !== undefined) out.push(`- ${lines[i]}`); if (l2[i] !== undefined) out.push(`+ ${l2[i]}`); }
+              if (lines[i] === l2[i]) {
+                out.push(`  ${lines[i] ?? ''}`);
+                htmlLines.push(`<div class="opacity-70">  ${esc(lines[i] ?? '')}</div>`);
+              } else {
+                if (lines[i] !== undefined) {
+                  out.push(`- ${lines[i]}`);
+                  htmlLines.push(`<div style="background:rgba(239,68,68,0.2);color:#fca5a5;">- ${esc(lines[i])}</div>`);
+                }
+                if (l2[i] !== undefined) {
+                  out.push(`+ ${l2[i]}`);
+                  htmlLines.push(`<div style="background:rgba(163,230,53,0.2);color:#bef264;">+ ${esc(l2[i])}</div>`);
+                }
+              }
             }
-            return out.join('\n');
+            return { text: out.join('\n'), html: `<div class="p-3 rounded-xl border-2 border-black bg-black/40 font-mono text-xs max-h-48 overflow-auto">${htmlLines.join('')}</div>` };
           }
           case 'find-replace': {
             const [find, rep = ''] = (b || '').split('=>').map(s => s.trim());
@@ -218,7 +240,7 @@
             }
             return Array.from(ngrams.entries()).filter(e => e[1] > 1).map(e => `"${e[0]}" (${e[1]}×)`).join('\n') || 'No repeated 3-word phrases found.';
           }
-          case 'fancy-text-generator': return P.FANCY_STYLES.map(s => `${s.name.padEnd(20)}: ${P.toFancyText(a, s.id)}`).join('\n');
+          case 'fancy-text-generator': return P.FANCY_STYLES.map(s => `${s.name.padEnd(22)}: ${P.toFancyText(a, s.id)}`).join('\n');
           case 'bold-text-generator': return P.toFancyText(a, 'bold');
           case 'italic-text-generator': return P.toFancyText(a, 'italic');
           case 'cursive-text-generator': return P.toFancyText(a, 'script');

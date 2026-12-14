@@ -1,7 +1,8 @@
 /**
  * PDFZen × JellyKit Unified Application Controller (572+ Unique Tools + Nothing/Colorful Themes)
- * Hydrates extended grid cards, collapsible sidebar, quick search, favorites, recent history,
- * dual router dispatch, and global Ctrl+K search across all 572+ client-side tools.
+ * Hydrates extended grid cards, collapsible desktop sidebar, responsive mobile/tablet drawer,
+ * grid clear/sort/empty-state controls, favorites, recent history, dual router dispatch,
+ * and keyboard-navigable Ctrl+K search across all 572+ client-side tools.
  */
 (function () {
   function esc(s) {
@@ -12,14 +13,6 @@
     const coreTools = Array.isArray(window.TOOLS_DATABASE) ? window.TOOLS_DATABASE : [];
     const extTools = Array.isArray(window.KIT_REGISTRY) ? window.KIT_REGISTRY : [];
     const aliases = window.TOOL_ALIASES || {};
-
-    // Mark core tools with parent category 'pdf' so both legacy filters (organize/optimize/edit/secure) and 'pdf' pill include them
-    const normalizedCore = coreTools.map(t => ({
-      ...t,
-      legacyCategory: t.category,
-      category: t.id === 'jpg-to-pdf' || t.id === 'pdf-to-jpg' ? t.category : 'pdf',
-      isCorePdf: true
-    }));
 
     const allTools = [...coreTools.map(t => ({ ...t, extCategory: 'pdf', isCorePdf: true })), ...extTools];
     const allMap = new Map();
@@ -36,28 +29,59 @@
     // 1. Update Theme Toggle Hooks safely while preserving html.dark / html.light compatibility
     if (window.initTheme) window.initTheme();
 
-    // 2. Render Theme Switcher Strip in Header & Sidebar
-    const themeStrip = document.getElementById('theme-switcher-pills');
-    if (themeStrip && Array.isArray(window.PDFZEN_THEMES)) {
+    // 2. Render Theme Switcher Strip in Header & Mobile Drawer
+    const renderThemePills = (targetEl) => {
+      if (!targetEl || !Array.isArray(window.PDFZEN_THEMES)) return;
       const curTheme = document.documentElement.getAttribute('data-theme') || 'nothing-colorful';
-      themeStrip.innerHTML = window.PDFZEN_THEMES.map(th => `
+      targetEl.innerHTML = window.PDFZEN_THEMES.map(th => `
         <button type="button" data-theme-pick="${th.id}" onclick="applyTheme('${th.id}')" title="${esc(th.label)}"
           class="theme-pill-btn ${th.id === curTheme ? 'active-theme-pill' : ''} px-2.5 py-1 rounded-full border-2 border-black text-[10px] font-black uppercase flex items-center gap-1.5 bg-card-bg whitespace-nowrap">
           <span class="w-2.5 h-2.5 rounded-full border border-black" style="background:${th.swatch}"></span>
           <span>${esc(th.short)}</span>
         </button>`).join('');
-    }
+    };
+    renderThemePills(document.getElementById('theme-switcher-pills'));
+    renderThemePills(document.getElementById('mobile-drawer-themes'));
 
-    // 3. Tag 27 pre-rendered core HTML cards with data-category-ext="pdf" and nothing dots
+    // 3. Tag 27 pre-rendered core HTML cards with metadata, nothing dots & favorite star button
+    const favInitialSet = new Set(window.getFavorites ? window.getFavorites() : []);
+    let cardOrigCounter = 0;
     document.querySelectorAll('#tools-grid > .tool-item-card').forEach(card => {
       card.classList.add('nothing-corner-dots');
       if (!card.getAttribute('data-category-ext')) {
         card.setAttribute('data-category-ext', 'pdf');
       }
       const tid = card.getAttribute('data-tool-id');
-      // Add lightweight icon pill class for Nothing monochrome override
+      const tObj = allMap.get(tid);
+      card.setAttribute('data-orig-index', String(cardOrigCounter++));
+      card.setAttribute('data-tool-name', (tObj?.name || card.querySelector('h3')?.innerText || tid || '').toLowerCase());
       const iconBox = card.querySelector('.w-14.h-14');
       if (iconBox) iconBox.classList.add('tool-icon-pill');
+
+      // Attach favorite star button cleanly alongside sticker badge if not yet present
+      if (tid && !card.querySelector('.kit-fav-btn')) {
+        const badgeRow = card.querySelector('.flex.items-center.justify-between.mb-5');
+        const badgeEl = badgeRow?.querySelector('.sticker-badge');
+        if (badgeRow && badgeEl) {
+          const isFav = favInitialSet.has(tid);
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center gap-1.5';
+          const favBtn = document.createElement('button');
+          favBtn.type = 'button';
+          favBtn.title = 'Toggle Favorite';
+          favBtn.setAttribute('aria-label', `Favorite ${tObj?.name || tid}`);
+          favBtn.setAttribute('data-fav-id', tid);
+          favBtn.className = `kit-fav-btn w-7 h-7 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}`;
+          favBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (window.toggleFavoriteTool) window.toggleFavoriteTool(tid);
+          };
+          favBtn.innerHTML = `<span class="material-symbols-outlined text-sm">${isFav ? 'star' : 'star_outline'}</span>`;
+          badgeRow.replaceChild(wrap, badgeEl);
+          wrap.appendChild(favBtn);
+          wrap.appendChild(badgeEl);
+        }
+      }
     });
 
     // 4. Hydrate Extended 545 Tool Cards into #tools-grid using DocumentFragment
@@ -72,6 +96,8 @@
         card.setAttribute('data-tool-id', t.id);
         card.setAttribute('data-category', t.category);
         card.setAttribute('data-category-ext', t.category);
+        card.setAttribute('data-orig-index', String(cardOrigCounter++));
+        card.setAttribute('data-tool-name', t.name.toLowerCase());
         card.className = `tool-item-card boxy-card nothing-corner-dots ${t.theme} p-5 sm:p-6 flex flex-col justify-between cursor-pointer group`;
         card.setAttribute('role', 'button');
         card.setAttribute('tabindex', '0');
@@ -86,7 +112,7 @@
                 <span class="material-symbols-outlined text-2xl font-black" aria-hidden="true">${esc(t.icon)}</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="event.stopPropagation(); window.toggleFavoriteTool('${t.id}')" title="Toggle Favorite"
+                <button type="button" onclick="event.stopPropagation(); window.toggleFavoriteTool('${t.id}')" title="Toggle Favorite" aria-label="Favorite ${esc(t.name)}"
                   class="kit-fav-btn w-7 h-7 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}" data-fav-id="${t.id}">
                   <span class="material-symbols-outlined text-sm">${isFav ? 'star' : 'star_outline'}</span>
                 </button>
@@ -113,8 +139,18 @@
       grid.appendChild(frag);
     }
 
-    // 5. Render Collapsible Nothing/JellyKit Sidebar & Extended Category Pills
+    // Inject Empty-State Card cleanly via JS right after #tools-grid (preserves static index.html structure)
+    let emptyStateEl = document.getElementById('grid-empty-state');
+    if (grid && !emptyStateEl) {
+      emptyStateEl = document.createElement('div');
+      emptyStateEl.id = 'grid-empty-state';
+      emptyStateEl.className = 'hidden kit-empty-state boxy-card p-8 sm:p-10 text-center max-w-xl mx-auto my-8 space-y-4';
+      grid.insertAdjacentElement('afterend', emptyStateEl);
+    }
+
+    // 5. Render Collapsible Desktop Sidebar, Mobile Drawer Categories & Extended Category Pills
     const sidebarList = document.getElementById('kit-sidebar-cats');
+    const mobileCatList = document.getElementById('mobile-drawer-cats');
     const extCatContainer = document.getElementById('extended-cat-pills');
     const catsMeta = window.CATEGORIES_META || [];
     const counts = { all: allTools.length };
@@ -125,13 +161,25 @@
 
     if (sidebarList) {
       sidebarList.innerHTML = catsMeta.map(c => `
-        <button type="button" onclick="window.filterAndScrollCategory('${c.id}')" data-side-cat="${c.id}"
-          class="kit-side-btn w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold hover:bg-white/10 transition-colors text-left">
+        <button type="button" onclick="window.filterAndScrollCategory('${c.id}')" data-side-cat="${c.id}" title="${esc(c.name)} (${counts[c.id] || 0})"
+          class="kit-side-btn w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold text-left">
           <span class="flex items-center gap-2.5 truncate">
             <span class="material-symbols-outlined text-base">${esc(c.icon)}</span>
             <span class="sidebar-label truncate">${esc(c.name)}</span>
           </span>
           <span class="sidebar-count text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30 font-black">${counts[c.id] || 0}</span>
+        </button>`).join('');
+    }
+
+    if (mobileCatList) {
+      mobileCatList.innerHTML = catsMeta.map(c => `
+        <button type="button" onclick="window.filterAndScrollCategory('${c.id}'); window.closeMobileDrawer();" data-side-cat="${c.id}"
+          class="kit-side-btn w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold text-left">
+          <span class="flex items-center gap-2.5 truncate">
+            <span class="material-symbols-outlined text-base">${esc(c.icon)}</span>
+            <span class="truncate">${esc(c.name)}</span>
+          </span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 font-black">${counts[c.id] || 0}</span>
         </button>`).join('');
     }
 
@@ -157,18 +205,125 @@
     const allPillEl = document.getElementById('all-tools-pill-cnt');
     if (allPillEl) allPillEl.innerText = `All Tools (${allTools.length})`;
 
-    // 6. Quick Grid Filter + Category Filter
+    // Mobile / Tablet Drawer Controllers (<1024px)
+    let prevFocusEl = null;
+    window.openMobileDrawer = function () {
+      const drawer = document.getElementById('mobile-cat-drawer');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      const openBtn = document.getElementById('mobile-drawer-btn');
+      if (!drawer || !backdrop) return;
+      prevFocusEl = document.activeElement;
+      backdrop.classList.add('open');
+      drawer.classList.add('open');
+      if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+      const closeBtn = document.getElementById('mobile-drawer-close');
+      if (closeBtn) setTimeout(() => closeBtn.focus(), 50);
+    };
+
+    window.closeMobileDrawer = function () {
+      const drawer = document.getElementById('mobile-cat-drawer');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      const openBtn = document.getElementById('mobile-drawer-btn');
+      if (backdrop) backdrop.classList.remove('open');
+      if (drawer) drawer.classList.remove('open');
+      if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+      if (prevFocusEl && typeof prevFocusEl.focus === 'function' && prevFocusEl.isConnected) {
+        try { prevFocusEl.focus(); } catch (e) {}
+      }
+      prevFocusEl = null;
+    };
+
+    window.toggleMobileDrawer = function () {
+      const drawer = document.getElementById('mobile-cat-drawer');
+      if (drawer && drawer.classList.contains('open')) window.closeMobileDrawer();
+      else window.openMobileDrawer();
+    };
+
+    // 6. Quick Grid Filter + Category Filter + Sort Selector + Empty State
     let activeCat = 'all';
+    let currentSort = 'recommended';
+
+    function syncSidebarActive(key) {
+      document.querySelectorAll('[data-side-cat]').forEach(btn => {
+        btn.classList.toggle('active-side-cat', btn.getAttribute('data-side-cat') === key);
+      });
+    }
+
     window.filterCategory = function (cat, btn) {
       activeCat = cat;
       document.querySelectorAll('.cat-pill').forEach(b => {
+        if (!String(b.getAttribute('onclick') || '').includes('filterCategory')) return;
         b.classList.remove('bg-brand-yellow', 'text-black');
+        b.classList.add('bg-card-bg', 'text-neutral-300');
+        b.style.backgroundColor = 'var(--card-bg)';
         b.setAttribute('aria-selected', 'false');
       });
       if (btn) {
+        btn.classList.remove('bg-card-bg', 'text-neutral-300');
         btn.classList.add('bg-brand-yellow', 'text-black');
+        btn.style.backgroundColor = '';
         btn.setAttribute('aria-selected', 'true');
       }
+      syncSidebarActive(cat);
+      applyGridFilters();
+    };
+
+    const gridSearchInput = document.getElementById('grid-search-input');
+    if (gridSearchInput) {
+      gridSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && gridSearchInput.value) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.clearGridSearch();
+        }
+      });
+    }
+
+    window.clearGridSearch = function () {
+      const inp = document.getElementById('grid-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      applyGridFilters();
+    };
+
+    window.resetGridFilters = function () {
+      const inp = document.getElementById('grid-search-input');
+      if (inp) inp.value = '';
+      currentSort = 'recommended';
+      const sortSel = document.getElementById('grid-sort-select');
+      if (sortSel) sortSel.value = 'recommended';
+      reorderGridCards('recommended');
+      const allPill = document.querySelector('.ext-cat-pill[onclick*="\'all\'"]') || document.getElementById('all-tools-pill-cnt');
+      window.filterCategory('all', allPill);
+    };
+
+    function reorderGridCards(mode) {
+      if (!grid) return;
+      const cards = Array.from(grid.querySelectorAll(':scope > .tool-item-card'));
+      const favSet = new Set(window.getFavorites ? window.getFavorites() : []);
+      cards.sort((a, b) => {
+        if (mode === 'az') {
+          return (a.getAttribute('data-tool-name') || '').localeCompare(b.getAttribute('data-tool-name') || '');
+        }
+        if (mode === 'favorites') {
+          const fa = favSet.has(a.getAttribute('data-tool-id')) ? 0 : 1;
+          const fb = favSet.has(b.getAttribute('data-tool-id')) ? 0 : 1;
+          if (fa !== fb) return fa - fb;
+        }
+        return Number(a.getAttribute('data-orig-index') || 0) - Number(b.getAttribute('data-orig-index') || 0);
+      });
+      const frag = document.createDocumentFragment();
+      cards.forEach(c => frag.appendChild(c));
+      grid.appendChild(frag);
+    }
+
+    window.changeGridSort = function (mode) {
+      currentSort = mode || 'recommended';
+      reorderGridCards(currentSort);
       applyGridFilters();
     };
 
@@ -177,7 +332,14 @@
     };
 
     function applyGridFilters() {
-      const q = (document.getElementById('grid-search-input')?.value || '').toLowerCase().trim();
+      const rawQ = document.getElementById('grid-search-input')?.value || '';
+      const q = rawQ.toLowerCase().trim();
+      const clearBtn = document.getElementById('grid-search-clear');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !rawQ);
+        clearBtn.classList.toggle('flex', !!rawQ);
+      }
+
       const favSet = new Set(window.getFavorites ? window.getFavorites() : []);
       const cards = document.querySelectorAll('#tools-grid > .tool-item-card');
       let vis = 0;
@@ -189,7 +351,9 @@
         let textMatch = true;
         if (q) {
           const tObj = allMap.get(tid);
-          textMatch = tObj ? (tObj.name.toLowerCase().includes(q) || tObj.desc.toLowerCase().includes(q) || tObj.id.includes(q)) : card.innerText.toLowerCase().includes(q);
+          textMatch = tObj
+            ? (tObj.name.toLowerCase().includes(q) || tObj.desc.toLowerCase().includes(q) || tObj.id.includes(q) || String(tObj.category || '').toLowerCase().includes(q))
+            : card.innerText.toLowerCase().includes(q);
         }
         if (catMatch && textMatch) {
           card.style.display = 'flex';
@@ -198,65 +362,117 @@
           card.style.display = 'none';
         }
       });
+
       const shownEl = document.getElementById('grid-shown-count');
       if (shownEl) shownEl.innerText = `Showing ${vis} of ${allTools.length} tools`;
+
+      if (emptyStateEl) {
+        if (vis === 0) {
+          const isFavEmpty = activeCat === 'favorites' && !q;
+          const title = isFavEmpty ? 'No Favorite Tools Yet' : 'No Matching Tools Found';
+          const desc = isFavEmpty
+            ? 'Tap the ★ star icon on any tool card to pin your go-to utilities here.'
+            : `No tools matched ${q ? `"${esc(rawQ.trim())}"` : 'this category filter'} across ${allTools.length} tools.`;
+          emptyStateEl.innerHTML = `
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center">
+              <span class="material-symbols-outlined text-3xl font-black">${isFavEmpty ? 'star_outline' : 'search_off'}</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-black uppercase font-dotmatrix">${title}</h3>
+            <p class="text-xs sm:text-sm font-bold opacity-80 max-w-md mx-auto">${desc}</p>
+            <div class="pt-2">
+              <button type="button" id="grid-reset-filters-btn" onclick="window.resetGridFilters()" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-yellow text-black text-xs font-black inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-base font-black">restart_alt</span>
+                <span>Reset Filters</span>
+              </button>
+            </div>`;
+          emptyStateEl.classList.remove('hidden');
+        } else {
+          emptyStateEl.classList.add('hidden');
+        }
+      }
     }
 
     window.filterAndScrollCategory = function (cat) {
       if (window.currentRoute !== 'home') window.router.navigate('home', false);
       const pill = document.querySelector(`.ext-cat-pill[onclick*="'${cat}'"]`);
       window.filterCategory(cat, pill);
-      document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' }), 60);
     };
 
-    // 7. Upgrade Global Command Palette Search across ALL 572 Tools
+    // 7. Upgrade Global Command Palette Search across ALL 572 Tools with Keyboard Navigation
     window.filterToolsInModal = function (query) {
       const container = document.getElementById('search-results');
       if (!container) return;
+      const clearBtn = document.getElementById('modal-search-clear');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !query);
+        clearBtn.classList.toggle('flex', !!query);
+      }
+
       const q = (query || '').toLowerCase().trim();
       let matches;
       if (!q) {
         matches = allTools.slice(0, 30);
       } else {
-        matches = allTools.filter(t =>
-          t.name.toLowerCase().includes(q) ||
-          t.id.toLowerCase().includes(q) ||
-          t.category.toLowerCase().includes(q) ||
-          t.desc.toLowerCase().includes(q)
-        ).slice(0, 50);
+        const scored = [];
+        for (const t of allTools) {
+          const nm = t.name.toLowerCase();
+          const idL = t.id.toLowerCase();
+          const catL = String(t.category || '').toLowerCase();
+          const descL = String(t.desc || '').toLowerCase();
+          if (nm.includes(q) || idL.includes(q) || catL.includes(q) || descL.includes(q)) {
+            const score = nm === q || idL === q ? 0 : nm.startsWith(q) ? 1 : nm.includes(q) ? 2 : 3;
+            scored.push({ t, score });
+          }
+        }
+        scored.sort((a, b) => a.score - b.score);
+        matches = scored.slice(0, 50).map(x => x.t);
       }
 
+      let itemIdx = 0;
       let omniHtml = '';
       if (!q || ['word', 'doc', 'docx', 'convert', 'universal', 'omni'].some(k => q.includes(k) || k.includes(q))) {
+        const idx = itemIdx++;
         omniHtml = `
-          <div onclick="closeSearchModal(); router.navigate('universal')" class="search-result-item p-3.5 rounded-xl border-2 border-black bg-brand-pink/20 hover:bg-brand-pink hover:text-white flex items-center justify-between cursor-pointer transition-colors group mb-2">
-            <div class="flex items-center gap-3">
-              <span class="material-symbols-outlined font-black text-xl text-brand-pink group-hover:text-white">all_inclusive</span>
-              <div>
-                <span class="text-sm font-black uppercase">OmniConvert Universal Converter (Any ➔ Any)</span>
+          <div role="option" data-search-idx="${idx}" onmousemove="window.handleSearchItemHover && window.handleSearchItemHover(${idx}, event)" onclick="closeSearchModal(); router.navigate('universal')" class="search-result-item p-3.5 rounded-xl border-2 border-black bg-brand-pink/20 hover:bg-brand-pink hover:text-white flex items-center justify-between cursor-pointer transition-colors group mb-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined font-black text-xl text-brand-pink group-hover:text-white shrink-0">all_inclusive</span>
+              <div class="min-w-0">
+                <span class="text-sm font-black uppercase block truncate">OmniConvert Universal Converter (Any ➔ Any)</span>
                 <p class="text-xs font-bold opacity-80 line-clamp-1">1:1 high-fidelity Word (.docx), Excel, PowerPoint, PDF, Images & Text converter</p>
               </div>
             </div>
-            <span class="sticker-badge px-2 py-0.5 rounded bg-brand-pink text-white text-[10px] uppercase font-black">Universal</span>
+            <span class="sticker-badge px-2 py-0.5 rounded bg-brand-pink text-white text-[10px] uppercase font-black shrink-0 ml-2">Universal</span>
           </div>`;
       }
 
       if (matches.length === 0 && !omniHtml) {
-        container.innerHTML = `<div class="py-6 text-center text-xs font-bold text-neutral-400">No matching tools found across ${allTools.length} tools</div>`;
+        container.innerHTML = `
+          <div class="py-8 text-center space-y-3">
+            <div class="text-xs font-bold opacity-75">No matching tools found for "${esc(query.trim())}" across ${allTools.length} tools</div>
+            <button type="button" onclick="window.clearModalSearch && window.clearModalSearch()" class="btn-boxy px-4 py-1.5 bg-brand-yellow text-black text-xs font-black">Clear Search</button>
+          </div>`;
+        if (window.syncSearchModalHighlight) window.syncSearchModalHighlight(-1);
         return;
       }
 
-      container.innerHTML = omniHtml + matches.map(t => `
-        <div onclick="closeSearchModal(); router.navigate('${t.id}')" class="search-result-item p-3 rounded-xl border-2 border-black hover:bg-brand-lime hover:text-black flex items-center justify-between cursor-pointer transition-colors group">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="material-symbols-outlined font-black text-xl shrink-0">${esc(t.icon)}</span>
-            <div class="min-w-0">
-              <span class="text-sm font-black uppercase block truncate">${esc(t.name)}</span>
-              <p class="text-xs font-bold opacity-80 truncate">${esc(t.desc)}</p>
+      container.innerHTML = omniHtml + matches.map(t => {
+        const idx = itemIdx++;
+        return `
+          <div role="option" data-search-idx="${idx}" onmousemove="window.handleSearchItemHover && window.handleSearchItemHover(${idx}, event)" onclick="closeSearchModal(); router.navigate('${t.id}')" class="search-result-item p-3 rounded-xl border-2 border-black hover:bg-brand-lime hover:text-black flex items-center justify-between cursor-pointer transition-colors group">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined font-black text-xl shrink-0">${esc(t.icon)}</span>
+              <div class="min-w-0">
+                <span class="text-sm font-black uppercase block truncate">${esc(t.name)}</span>
+                <p class="text-xs font-bold opacity-80 truncate">${esc(t.desc)}</p>
+              </div>
             </div>
-          </div>
-          <span class="sticker-badge px-2 py-0.5 rounded bg-black text-white text-[10px] uppercase shrink-0 ml-2">${esc(t.category)}</span>
-        </div>`).join('');
+            <span class="sticker-badge px-2 py-0.5 rounded bg-black text-white text-[10px] uppercase shrink-0 ml-2">${esc(t.category)}</span>
+          </div>`;
+      }).join('');
+
+      if (window.lockSearchHoverToPointer) window.lockSearchHoverToPointer();
+      if (window.syncSearchModalHighlight) window.syncSearchModalHighlight(0, true);
     };
 
     // 8. Refresh Favorites & Recent Strip UI
@@ -265,6 +481,8 @@
       const rec = window.getRecentTools ? window.getRecentTools() : [];
       const favCnt = document.getElementById('fav-pill-cnt');
       if (favCnt) favCnt.innerText = favs.length;
+      const drawerFavCnt = document.getElementById('mobile-drawer-fav-cnt');
+      if (drawerFavCnt) drawerFavCnt.innerText = favs.length;
 
       document.querySelectorAll('.kit-fav-btn').forEach(btn => {
         const fid = btn.getAttribute('data-fav-id');
@@ -283,7 +501,7 @@
           strip.classList.add('hidden');
         } else {
           strip.classList.remove('hidden');
-          const chip = (t, isStar) => `<button type="button" onclick="router.navigate('${t.id}')" class="px-3 py-1.5 rounded-xl border-2 border-black bg-card-bg hover:bg-brand-yellow hover:text-black text-xs font-black flex items-center gap-1.5"><span class="material-symbols-outlined text-sm ${isStar ? 'text-brand-yellow' : ''}">${isStar ? 'star' : esc(t.icon)}</span><span>${esc(t.name)}</span></button>`;
+          const chip = (t, isStar) => `<button type="button" onclick="router.navigate('${t.id}')" class="px-3 py-1.5 rounded-xl border-2 border-black bg-card-bg hover:bg-brand-yellow hover:text-black text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)"><span class="material-symbols-outlined text-sm ${isStar ? 'text-brand-yellow' : ''}">${isStar ? 'star' : esc(t.icon)}</span><span>${esc(t.name)}</span></button>`;
           strip.innerHTML = `
             <div class="boxy-card p-4 flex flex-wrap items-center gap-2" style="background:var(--card-bg)">
               <span class="text-[10px] font-black uppercase font-dotmatrix px-2 flex items-center gap-1"><span class="nothing-dot-led"></span> YOUR WORKSPACE:</span>
@@ -292,6 +510,7 @@
             </div>`;
         }
       }
+      if (currentSort === 'favorites') reorderGridCards('favorites');
       if (activeCat === 'favorites') applyGridFilters();
     };
     window.refreshFavoritesUI();
@@ -299,7 +518,9 @@
     // 9. Upgrade Router to handle Core PDF Tools, Jellykit Aliases & Extended 545 Tools!
     const origNavigate = window.router.navigate.bind(window.router);
     window.router.navigate = function (rawTarget, updateHash = true) {
-      const target = aliases[rawTarget] || rawTarget;
+      if (window.closeMobileDrawer) window.closeMobileDrawer();
+      const cleaned = String(rawTarget || '').replace(/^#\/?/, '').replace(/^tool-/, '').trim();
+      const target = aliases[cleaned] || cleaned;
       const kitView = document.getElementById('view-kit-tool');
       const extTool = extTools.find(t => t.id === target);
 
@@ -308,6 +529,7 @@
         window.currentRoute = target;
         window.currentTool = extTool;
         if (window.updateDockActive) window.updateDockActive(target);
+        syncSidebarActive(extTool.category);
 
         document.getElementById('view-home')?.classList.add('hidden');
         document.getElementById('view-tool')?.classList.add('hidden');
@@ -335,8 +557,15 @@
           favBtn.onclick = () => { if (window.toggleFavoriteTool) window.toggleFavoriteTool(extTool.id); syncFavBtn(); };
         }
 
-        // Mount tool engine dynamically
+        // Clean up any previous stage preview URLs & mount tool engine dynamically
         const stage = document.getElementById('kit-tool-stage');
+        stage.querySelectorAll('[id]').forEach(el => {
+          if (el._kitPreviewUrl) {
+            const oldUrl = el._kitPreviewUrl;
+            el._kitPreviewUrl = null;
+            setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
+          }
+        });
         stage.innerHTML = '';
         window.processedBlob = null;
         window.processedFilename = `${extTool.id}.txt`;
@@ -354,17 +583,42 @@
         const relEl = document.getElementById('kit-related-tools');
         if (relEl) {
           relEl.innerHTML = related.map(r => `
-            <button type="button" onclick="router.navigate('${r.id}')" class="boxy-card p-3 text-left hover:border-brand-yellow transition-colors" style="background:var(--card-bg)">
-              <div class="text-xs font-black uppercase truncate">${esc(r.name)}</div>
-              <div class="text-[10px] opacity-75 truncate">${esc(r.desc)}</div>
+            <button type="button" onclick="router.navigate('${r.id}')" class="boxy-card nothing-corner-dots p-3 text-left hover:border-brand-yellow transition-colors flex items-center gap-3 min-w-0" style="background:var(--card-bg);color:var(--fg)">
+              <span class="w-9 h-9 rounded-xl ${r.accentBg} text-black border-2 border-black flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-lg font-black">${esc(r.icon)}</span>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-black uppercase truncate">${esc(r.name)}</div>
+                <div class="text-[10px] opacity-75 truncate">${esc(r.desc)}</div>
+              </div>
             </button>`).join('');
         }
 
         if (window.recordRecentTool) window.recordRecentTool(extTool.id);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
+        const stage = document.getElementById('kit-tool-stage');
+        if (stage) {
+          stage.querySelectorAll('[id]').forEach(el => {
+            if (el._kitPreviewUrl) {
+              const oldUrl = el._kitPreviewUrl;
+              el._kitPreviewUrl = null;
+              setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
+            }
+          });
+          stage.innerHTML = '';
+        }
         if (kitView) kitView.classList.add('hidden');
+        const isKnownCore = target === 'home' || target === 'universal' || target === 'word-to-pdf' || target === 'doc-to-pdf' || (Array.isArray(coreTools) && coreTools.some(t => t.id === target));
+        if (!isKnownCore) {
+          origNavigate('home', true);
+          syncSidebarActive(activeCat);
+          return;
+        }
         origNavigate(target, updateHash);
+        if (target === 'home') syncSidebarActive(activeCat);
+        else if (target === 'universal') syncSidebarActive('universal');
+        else syncSidebarActive('pdf');
         if (target !== 'home' && target !== 'universal' && window.recordRecentTool) {
           window.recordRecentTool(target);
         }
@@ -375,6 +629,8 @@
     const h = (window.location.hash || '').replace(/^#\/?/, '').replace(/^tool-/, '').toLowerCase();
     if (h && extTools.some(t => t.id === h)) {
       window.router.navigate(h, false);
+    } else if (window.currentRoute === 'home') {
+      syncSidebarActive('all');
     }
 
     applyGridFilters();
@@ -382,7 +638,18 @@
 
   window.toggleKitSidebar = function () {
     const sb = document.getElementById('kit-sidebar');
-    if (sb) sb.classList.toggle('collapsed');
+    if (!sb) return;
+    const isCollapsed = sb.classList.toggle('collapsed');
+    const toggleBtn = document.getElementById('kit-sidebar-toggle');
+    const toggleIcon = document.getElementById('kit-sidebar-toggle-icon');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+      toggleBtn.title = isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      toggleBtn.setAttribute('aria-label', isCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    }
+    if (toggleIcon) {
+      toggleIcon.innerText = isCollapsed ? 'dock_to_left' : 'dock_to_right';
+    }
   };
 
   if (document.readyState === 'loading') {

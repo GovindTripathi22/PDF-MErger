@@ -1,12 +1,12 @@
 /**
- * Design & CSS System Engine (All 33 Jellykit Design Tools + CSS Grid, Flexbox, Waves & Contrast Matrix)
+ * Design & CSS System Engine (All 37 Jellykit Design Tools + CSS Grid, Flexbox, Waves, PNG Textures & Contrast Matrix)
  */
 (function () {
-  const { esc, mountTextTransformTool, copyText, setLastResult, canvasToBlob, readFileAsBytes, mountFileTool, loadImageFromFile } = window.KitUI;
+  const { esc, mountTextTransformTool, setLastResult, canvasToBlob, readFileAsBytes, mountFileTool, loadImageFromFile } = window.KitUI;
 
   function hexToRgb(hex) {
-    const clean = (hex || '#f43f5e').replace('#', '');
-    const full = clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean;
+    const clean = (hex || '#f43f5e').replace('#', '').replace(/[^0-9a-fA-F]/g, '');
+    const full = clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean.padEnd(6, '0').slice(0, 6);
     const n = parseInt(full, 16) || 0;
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
@@ -39,47 +39,61 @@
     const l1 = relLum(hexToRgb(h1)), l2 = relLum(hexToRgb(h2));
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   }
+  function simColorBlindHex(hex, mat) {
+    const [r, g, b] = hexToRgb(hex);
+    const nr = Math.round(Math.max(0, Math.min(255, r * mat[0] + g * mat[1] + b * mat[2])));
+    const ng = Math.round(Math.max(0, Math.min(255, r * mat[3] + g * mat[4] + b * mat[5])));
+    const nb = Math.round(Math.max(0, Math.min(255, r * mat[6] + g * mat[7] + b * mat[8])));
+    return '#' + [nr, ng, nb].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
 
   function mountDesignTool(tool, container) {
     const id = tool.id;
 
-    // SVG Tools (File or Markup)
+    // 1. SVG Tools (File or Markup)
     if (id === 'svg-tools' || id === 'svg-optimizer' || id === 'svg-to-png' || id === 'svg-inspector') {
-      const defSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">\n  <!-- Adobe / Editor comment -->\n  <rect width="120" height="120" rx="24" fill="#D71921"/>\n  <circle cx="60" cy="60" r="32" fill="#facc15" stroke="#000" stroke-width="5"/>\n</svg>';
+      const defSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">\n  <!-- Editor comment -->\n  <rect width="120" height="120" rx="24" fill="#D71921"/>\n  <circle cx="60" cy="60" r="32" fill="#facc15" stroke="#000" stroke-width="5"/>\n</svg>';
       mountTextTransformTool(container, {
         inputLabel: 'SVG XML Source',
-        outputLabel: id === 'svg-to-png' ? 'PNG Conversion Result' : 'Optimized / Inspected SVG',
+        outputLabel: id === 'svg-to-png' ? 'PNG Conversion Result & Preview' : 'Optimized / Inspected SVG',
         defaultInput: defSvg,
         actionLabel: `Run ${tool.name}`,
         outputFilename: id === 'svg-to-png' ? 'vector.png' : 'output.svg',
         transformFn: async (svgSrc) => {
-          const doc = new DOMParser().parseFromString(svgSrc, 'image/svg+xml');
+          const safeSrc = String(svgSrc || '').trim() || defSvg;
+          const doc = new DOMParser().parseFromString(safeSrc, 'image/svg+xml');
           const svg = doc.documentElement;
-          const scripts = doc.querySelectorAll('script').length + (/\bon\w+=/i.test(svgSrc) ? 1 : 0);
+          const scripts = doc.querySelectorAll('script').length + (/\bon\w+=/i.test(safeSrc) ? 1 : 0);
+          const sanitizedPreview = safeSrc.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\bon\w+="[^"]*"/gi, '').replace(/\bon\w+='[^']*'/gi, '');
           if (id === 'svg-to-png') {
-            const img = await loadImageFromFile(new Blob([svgSrc], { type: 'image/svg+xml' }));
+            const img = await loadImageFromFile(new Blob([safeSrc], { type: 'image/svg+xml' }));
             const c = document.createElement('canvas');
-            c.width = img.width || 512; c.height = img.height || 512;
+            c.width = Math.max(1, img.width || 512); c.height = Math.max(1, img.height || 512);
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             const blob = await canvasToBlob(c, 'image/png');
-            return { text: `Rasterized SVG -> PNG (${c.width}×${c.height}, ${blob.size} bytes)`, blob, filename: 'rasterized.png' };
+            return {
+              text: `Rasterized SVG -> PNG (${c.width}×${c.height}, ${blob.size.toLocaleString()} bytes)`,
+              html: `<div class="p-3 bg-white/10 rounded-xl inline-block border-2 border-black"><img src="${c.toDataURL('image/png')}" alt="SVG PNG preview" class="max-h-48 rounded"/></div>`,
+              blob,
+              filename: 'rasterized.png'
+            };
           }
           if (id === 'svg-optimizer') {
-            const min = svgSrc.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim();
-            return { text: min, html: `<div class="p-3 bg-white/10 rounded-xl inline-block">${min}</div>`, filename: 'optimized.svg' };
+            const min = safeSrc.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ').trim();
+            return { text: min, html: `<div class="p-3 bg-white/10 rounded-xl inline-block max-w-full overflow-auto">${sanitizedPreview}</div>`, filename: 'optimized.svg' };
           }
           const vb = svg.getAttribute('viewBox') || 'none';
           const paths = doc.querySelectorAll('path,rect,circle,polygon,line').length;
           return {
             text: `viewBox: ${vb}\nShapes count: ${paths}\nSafety Report: ${scripts ? '⚠️ Script/event handler detected' : '✓ Safe (zero scripts)'}`,
-            html: `<div class="p-3 bg-white rounded-xl inline-block max-w-full overflow-auto">${svgSrc.replace(/<script[\s\S]*?<\/script>/gi, '')}</div>`
+            html: `<div class="p-3 bg-white rounded-xl inline-block max-w-full overflow-auto">${sanitizedPreview}</div>`
           };
         }
       });
       return;
     }
 
-    // Local Font File Inspector
+    // 2. Local Font File Inspector
     if (id === 'font-inspector') {
       mountFileTool(container, {
         accept: '.ttf,.otf,.woff,.woff2',
@@ -104,16 +118,16 @@
       return;
     }
 
-    // Visual PNG Texture Generators
+    // 3. Visual PNG Texture & SVG Wave Generators
     if (id === 'background-generator' || id === 'mesh-gradient-generator' || id === 'noise-texture-generator' || id === 'svg-wave-generator') {
       mountTextTransformTool(container, {
         inputLabel: 'Primary & Accent Hex Colors (comma separated)',
-        outputLabel: 'CSS / SVG / PNG Output',
+        outputLabel: 'CSS / SVG / PNG Output & Live Preview',
         defaultInput: '#050507, #D71921, #f43f5e, #06b6d4',
         actionLabel: `Generate ${tool.name}`,
         outputFilename: id === 'svg-wave-generator' ? 'wave.svg' : 'texture.png',
         transformFn: async (inp) => {
-          const cols = inp.split(/[\s,]+/).filter(x => /^#[0-9a-fA-F]{3,6}$/.test(x));
+          const cols = String(inp || '').split(/[\s,]+/).filter(x => /^#[0-9a-fA-F]{3,6}$/.test(x));
           const c1 = cols[0] || '#050507', c2 = cols[1] || '#D71921', c3 = cols[2] || '#06b6d4';
           if (id === 'svg-wave-generator') {
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220"><path fill="${c2}" d="M0,96L60,117.3C120,139,240,181,360,176C480,171,600,117,720,96C840,75,960,85,1080,101.3L1200,117L1200,220L0,220Z"/><path fill="${c3}" fill-opacity="0.55" d="M0,160L80,144C160,128,320,96,480,106.7C640,117,800,171,960,176C1120,181,1280,139,1360,117L1200,220L0,220Z"/></svg>`;
@@ -125,8 +139,10 @@
           if (id === 'noise-texture-generator') {
             const idata = ctx.getImageData(0, 0, 800, 450);
             for (let i = 0; i < idata.data.length; i += 4) {
-              const v = Math.random() * 45;
-              idata.data[i] += v; idata.data[i + 1] += v; idata.data[i + 2] += v;
+              const v = Math.random() * 48;
+              idata.data[i] = Math.min(255, idata.data[i] + v);
+              idata.data[i + 1] = Math.min(255, idata.data[i + 1] + v);
+              idata.data[i + 2] = Math.min(255, idata.data[i + 2] + v);
             }
             ctx.putImageData(idata, 0, 0);
           } else {
@@ -138,7 +154,13 @@
             ctx.fillStyle = g2; ctx.fillRect(0, 0, 800, 450);
           }
           const blob = await canvasToBlob(c, 'image/png');
-          return { text: `Generated 800×450 PNG (${blob.size} bytes)`, blob, filename: `${id}.png` };
+          const previewUrl = c.toDataURL('image/png');
+          return {
+            text: `Generated 800×450 PNG (${blob.size.toLocaleString()} bytes)`,
+            html: `<div class="boxy-card p-3 flex justify-center mt-2" style="background:var(--card-bg-alt)"><img src="${previewUrl}" alt="Generated texture preview" class="max-h-56 w-auto rounded-xl border-2 border-black shadow"/></div>`,
+            blob,
+            filename: `${id}.png`
+          };
         }
       });
       return;
@@ -154,8 +176,8 @@
       'palette-contrast-matrix': ['#09090b, #ffffff, #D71921, #facc15', ''],
       'type-scale': ['16', '1.25'],
       'font-pairing': ['DotGothic16 + Space Grotesk', ''],
-      'spacing-calculator': ['16px', ''],
-      'text-shadow-generator': ['#facc15', '#000000'],
+      'spacing-calculator': ['8px', ''],
+      'text-shadow-generator': ['3px 3px 0px #000000', '#facc15'],
       'glassmorphism-generator': ['rgba(255,255,255,0.12)', '16px'],
       'neumorphism-generator': ['#e0e5ec', ''],
       'neo-brutalism-generator': ['#facc15', '#000000'],
@@ -175,7 +197,7 @@
       'flexbox-playground': ['space-between', 'center']
     };
     const [defA, defB] = DEFAULTS[id] || ['#a3e635', ''];
-    const needsB = ['gradient-generator','contrast-checker','text-shadow-generator','glassmorphism-generator','neo-brutalism-generator','css-button-generator','clamp-generator','responsive-font-calculator','px-to-rem','viewport-calculator','grid-calculator','css-grid-generator','flexbox-playground'].includes(id);
+    const needsB = ['gradient-generator','contrast-checker','text-shadow-generator','glassmorphism-generator','neo-brutalism-generator','css-button-generator','clamp-generator','responsive-font-calculator','px-to-rem','viewport-calculator','grid-calculator','css-grid-generator','flexbox-playground','type-scale'].includes(id);
 
     mountTextTransformTool(container, {
       inputLabel: 'Design Parameters / Value',
@@ -185,11 +207,25 @@
       actionLabel: `Generate ${tool.name}`,
       outputFilename: `${id}.css`,
       transformFn: async (a, b) => {
-        if (id === 'color-tools' || id === 'color-blindness-simulator') {
+        if (id === 'color-tools') {
           const rgb = hexToRgb(a), hsl = rgbToHsl(...rgb);
           return {
             text: `HEX : ${a.trim()}\nRGB : rgb(${rgb.join(', ')})\nHSL : hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)\nCSS : --brand: ${a.trim()};`,
-            html: `<div class="h-14 rounded-xl border-2 border-black" style="background:${esc(a.trim())}"></div>`
+            html: `<div class="h-14 rounded-xl border-2 border-black" style="background:${esc(a.trim() || '#D71921')}"></div>`
+          };
+        }
+        if (id === 'color-blindness-simulator') {
+          const base = a.trim() || '#D71921';
+          const sims = [
+            ['Original', base],
+            ['Protanopia', simColorBlindHex(base, [0.567,0.433,0, 0.558,0.442,0, 0,0.242,0.758])],
+            ['Deuteranopia', simColorBlindHex(base, [0.625,0.375,0, 0.7,0.3,0, 0,0.3,0.7])],
+            ['Tritanopia', simColorBlindHex(base, [0.95,0.05,0, 0,0.433,0.567, 0,0.475,0.525])],
+            ['Achromatopsia', simColorBlindHex(base, [0.299,0.587,0.114, 0.299,0.587,0.114, 0.299,0.587,0.114])]
+          ];
+          return {
+            text: sims.map(([n, h]) => `${n.padEnd(15)}: ${h}`).join('\n'),
+            html: `<div class="grid grid-cols-5 gap-2">${sims.map(([n, h]) => `<div class="text-center"><div class="h-12 rounded-lg border-2 border-black" style="background:${h}"></div><div class="text-[10px] font-mono mt-1">${n}<br/>${h}</div></div>`).join('')}</div>`
           };
         }
         if (id === 'palette-generator') {
@@ -201,24 +237,29 @@
           };
         }
         if (id === 'contrast-checker') {
-          const ratio = contrastRatio(a.trim(), b.trim() || '#000000');
+          const fg = a.trim() || '#ffffff', bg = b.trim() || '#000000';
+          const ratio = contrastRatio(fg, bg);
           return {
             text: `Contrast Ratio: ${ratio.toFixed(2)}:1\nWCAG AA Normal (>=4.5): ${ratio >= 4.5 ? 'PASS ✓' : 'FAIL ✕'}\nWCAG AAA Normal (>=7.0): ${ratio >= 7 ? 'PASS ✓' : 'FAIL ✕'}`,
-            html: `<div class="p-4 rounded-xl border-2 border-black font-black text-center" style="background:${esc(b)};color:${esc(a)}">Preview Sample Text (${ratio.toFixed(2)}:1)</div>`
+            html: `<div class="p-4 rounded-xl border-2 border-black font-black text-center" style="background:${esc(bg)};color:${esc(fg)}">Preview Sample Text (${ratio.toFixed(2)}:1)</div>`
           };
         }
         if (id === 'palette-contrast-matrix') {
-          const cols = a.split(/[\s,]+/).filter(Boolean).slice(0, 6);
-          return cols.flatMap(fg => cols.map(bg => `${fg} on ${bg}: ${contrastRatio(fg, bg).toFixed(2)}:1`)).join('\n');
+          const cols = String(a || '').split(/[\s,]+/).filter(Boolean).slice(0, 6);
+          if (!cols.length) return 'Provide 2+ hex colors separated by commas.';
+          const txt = cols.flatMap(fg => cols.map(bg => `${fg} on ${bg}: ${contrastRatio(fg, bg).toFixed(2)}:1`)).join('\n');
+          const tbl = `<div class="overflow-auto"><table class="w-full text-[10px] font-mono border-collapse"><tr><th>FG \\ BG</th>${cols.map(bg => `<th class="p-1 border border-black/30">${esc(bg)}</th>`).join('')}</tr>${cols.map(fg => `<tr><th class="p-1 border border-black/30">${esc(fg)}</th>${cols.map(bg => { const r = contrastRatio(fg, bg); return `<td class="p-1.5 text-center font-bold border border-black/30" style="background:${esc(bg)};color:${esc(fg)}">${r.toFixed(1)} ${r >= 4.5 ? '✓' : '✕'}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+          return { text: txt, html: tbl };
         }
         if (id === 'px-to-rem') {
-          const px = parseFloat(a) || 16, base = parseFloat(b) || 16;
+          const px = parseFloat(a) || 0, base = Math.max(1, parseFloat(b) || 16);
           return `${px}px = ${(px / base).toFixed(4)}rem (root ${base}px)`;
         }
         if (id === 'clamp-generator' || id === 'responsive-font-calculator') {
-          const [minPx, maxPx] = a.split(',').map(Number);
-          const [minW, maxW] = (b || '375,1280').split(',').map(Number);
-          const slope = (maxPx - minPx) / (maxW - minW);
+          const [minPx = 16, maxPx = 40] = a.split(',').map(Number);
+          const [minW = 375, maxW = 1280] = (b || '375,1280').split(',').map(Number);
+          const span = (maxW - minW) || 1;
+          const slope = (maxPx - minPx) / span;
           const yInt = (minPx - slope * minW) / 16;
           return `font-size: clamp(${(minPx / 16).toFixed(3)}rem, ${yInt.toFixed(4)}rem + ${(slope * 100).toFixed(4)}vw, ${(maxPx / 16).toFixed(3)}rem);`;
         }
@@ -227,21 +268,53 @@
           return `Total: ${total}\nMajor (A): ${(total / phi).toFixed(2)}\nMinor (B): ${(total - total / phi).toFixed(2)}\nRatio A/B: ${phi.toFixed(4)}`;
         }
         if (id === 'grid-calculator') {
-          const unit = parseFloat(b) || 8;
+          const unit = Math.max(1, parseFloat(b) || 8);
           return a.split(/[\s,]+/).map(Number).filter(Number.isFinite).map(v => `${v}px -> snapped: ${Math.round(v / unit) * unit}px`).join('\n');
         }
+        if (id === 'spacing-calculator') {
+          const base = Math.max(1, parseFloat(a) || 8);
+          return [0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8].map((m, idx) => `--space-${idx + 1}: ${(base * m).toFixed(1).replace(/\.0$/, '')}px; /* ${m}x */`).join('\n');
+        }
         if (id === 'type-scale') {
-          const base = parseFloat(a) || 16, r = parseFloat(b) || 1.25;
-          return ['xs','sm','base','lg','xl','2xl','3xl','4xl'].map((n, i) => `--text-${n}: ${(base * Math.pow(r, i - 2)).toFixed(2)}px;`).join('\n');
+          const base = Math.max(8, parseFloat(a) || 16), r = Math.max(1.05, Math.min(2.5, parseFloat(b) || 1.25));
+          const names = ['xs','sm','base','lg','xl','2xl','3xl','4xl'];
+          const rows = names.map((n, i) => [n, (base * Math.pow(r, i - 2))]);
+          return {
+            text: rows.map(([n, px]) => `--text-${n}: ${px.toFixed(2)}px;`).join('\n'),
+            html: `<div class="space-y-1 p-3 rounded-xl border border-black/30 bg-black/15">${rows.slice().reverse().map(([n, px]) => `<div style="font-size:${Math.min(42, Math.round(px))}px;line-height:1.15" class="font-bold truncate">${n}: PDFZen Typography (${px.toFixed(1)}px)</div>`).join('')}</div>`
+          };
+        }
+        if (id === 'font-pairing') {
+          const [headF = 'DotGothic16', bodyF = 'Space Grotesk'] = String(a || '').split('+').map(s => s.trim());
+          return {
+            text: `Heading Font: '${headF}'\nBody Font   : '${bodyF}'\n\nh1, h2 { font-family: '${headF}', monospace; }\nbody   { font-family: '${bodyF}', sans-serif; }`,
+            html: `<div class="p-4 rounded-xl border-2 border-black bg-white text-black space-y-1"><div style="font-family:'${esc(headF)}',monospace;font-size:22px;font-weight:900;">${esc(headF)} Heading Specimen</div><div style="font-family:'${esc(bodyF)}',sans-serif;font-size:13px;">Paired with ${esc(bodyF)} body copy for crisp technical readability.</div></div>`
+          };
+        }
+        if (id === 'text-shadow-generator') {
+          const col = b || '#facc15', sh = a || '3px 3px 0px #000000';
+          return {
+            text: `color: ${col};\ntext-shadow: ${sh};`,
+            html: `<div class="p-4 rounded-xl border-2 border-black bg-neutral-900 text-center text-2xl font-black" style="color:${esc(col)};text-shadow:${esc(sh)};">PDFZen Text Shadow</div>`
+          };
+        }
+        if (id === 'css-noise-generator') {
+          const op = Math.min(1, Math.max(0.01, parseFloat(a) || 0.08));
+          return {
+            text: `.noise-overlay {\n  opacity: ${op};\n  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");\n}`,
+            html: `<div class="h-14 rounded-xl border-2 border-black flex items-center justify-center text-xs font-mono" style="background:repeating-radial-gradient(#000 0 0.0001%,#222 0 0.0002%) 50% 0/2500px 2500px;opacity:${Math.max(0.25, op * 4)}">Noise Grain Layer (${op})</div>`
+          };
         }
         if (id === 'viewport-calculator') {
           const w = parseFloat(a) || 1440, h = parseFloat(b) || 900;
           return `10vw = ${(w * 0.1).toFixed(1)}px\n50vw = ${(w * 0.5).toFixed(1)}px\n10vh = ${(h * 0.1).toFixed(1)}px\n10vmin = ${(Math.min(w, h) * 0.1).toFixed(1)}px`;
         }
         if (id === 'css-grid-generator') {
-          const [cols, rows] = a.split(',').map(Number);
-          const css = `.grid-box {\n  display: grid;\n  grid-template-columns: repeat(${cols || 3}, minmax(0, 1fr));\n  grid-template-rows: repeat(${rows || 2}, auto);\n  gap: ${b || '16px'};\n}`;
-          return { text: css, html: `<div style="display:grid;grid-template-columns:repeat(${cols || 3},1fr);gap:8px;">${'<div class="p-3 bg-brand-lime text-black font-black text-xs rounded border-2 border-black text-center">Cell</div>'.repeat((cols || 3) * (rows || 2))}</div>` };
+          const [rawC, rawR] = a.split(',').map(Number);
+          const cols = Math.min(12, Math.max(1, Math.round(rawC || 3)));
+          const rows = Math.min(12, Math.max(1, Math.round(rawR || 2)));
+          const css = `.grid-box {\n  display: grid;\n  grid-template-columns: repeat(${cols}, minmax(0, 1fr));\n  grid-template-rows: repeat(${rows}, auto);\n  gap: ${b || '16px'};\n}`;
+          return { text: css, html: `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px;">${'<div class="p-2 bg-brand-lime text-black font-black text-xs rounded border-2 border-black text-center">Cell</div>'.repeat(cols * rows)}</div>` };
         }
         if (id === 'flexbox-playground') {
           const css = `.flex-box {\n  display: flex;\n  justify-content: ${a || 'space-between'};\n  align-items: ${b || 'center'};\n  gap: 12px;\n}`;

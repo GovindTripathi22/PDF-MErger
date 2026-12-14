@@ -25,7 +25,7 @@
     return btoa(bin);
   }
   function base64ToBytes(b64) {
-    const clean = b64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    const clean = String(b64 || '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
     const pad = clean.length % 4 ? '='.repeat(4 - (clean.length % 4)) : '';
     const bin = atob(clean + pad);
     const out = new Uint8Array(bin.length);
@@ -53,7 +53,7 @@
     return out;
   }
   function base32Decode(str) {
-    const clean = str.toUpperCase().replace(/[\s=-]+/g, '');
+    const clean = String(str || '').toUpperCase().replace(/[\s=-]+/g, '');
     let bits = 0, val = 0;
     const out = [];
     for (let i = 0; i < clean.length; i++) {
@@ -327,12 +327,16 @@
 
   // Secure random helpers
   function secureRandomInt(min, max) {
-    const range = max - min + 1;
+    let lo = Number.isFinite(Number(min)) ? Math.floor(Number(min)) : 0;
+    let hi = Number.isFinite(Number(max)) ? Math.floor(Number(max)) : lo;
+    if (lo > hi) [lo, hi] = [hi, lo];
+    const range = hi - lo + 1;
+    if (range <= 1) return lo;
     const arr = new Uint32Array(1);
     const maxValid = Math.floor(0x100000000 / range) * range;
     while (true) {
       crypto.getRandomValues(arr);
-      if (arr[0] < maxValid) return min + (arr[0] % range);
+      if (arr[0] < maxValid) return lo + (arr[0] % range);
     }
   }
 
