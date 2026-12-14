@@ -8,6 +8,10 @@
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function svgIcon(name, cls = '', opts = {}) {
+    return window.KitIcons ? window.KitIcons.svg(name, cls, opts) : `<span class="material-symbols-outlined ${cls}">${esc(name)}</span>`;
+  }
+
   function formatBytes(bytes) {
     const n = Number(bytes) || 0;
     if (n <= 0) return '0 B';
@@ -176,7 +180,7 @@
       return `
         <div class="kit-preview-frame p-3 rounded-xl border-2 border-black/25 bg-black/10 space-y-2">
           <div class="text-[11px] font-mono font-black uppercase opacity-80 flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm text-brand-lime">graphic_eq</span>
+            ${svgIcon('audio-waveform', 'w-4 h-4 text-brand-lime')}
             <span>Live Audio Player (${formatBytes(blob.size)})</span>
           </div>
           <audio controls preload="metadata" src="${objUrl}" class="kit-preview-media w-full"></audio>
@@ -186,7 +190,7 @@
       return `
         <div class="kit-preview-frame p-3 rounded-xl border-2 border-black/25 bg-black/10 space-y-2">
           <div class="text-[11px] font-mono font-black uppercase opacity-80 flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm text-brand-pink">smart_display</span>
+            ${svgIcon('film', 'w-4 h-4 text-brand-pink')}
             <span>Live Video Preview (${formatBytes(blob.size)})</span>
           </div>
           <video controls playsinline preload="metadata" src="${objUrl}" class="kit-preview-media w-full max-h-72 rounded-lg border-2 border-black bg-black"></video>
@@ -196,7 +200,7 @@
       return `
         <div class="kit-preview-pdf-card p-3 rounded-xl border-2 border-black/25 bg-black/10 flex items-center gap-4 flex-wrap">
           <div class="kit-pdf-thumb-slot w-20 h-28 rounded-lg border-2 border-black bg-white text-black flex flex-col items-center justify-center shrink-0 overflow-hidden shadow">
-            <span class="material-symbols-outlined text-3xl font-black text-red-600">picture_as_pdf</span>
+            ${svgIcon('file-text', 'w-7 h-7 text-red-600')}
             <span class="text-[9px] font-mono font-black uppercase">PDF</span>
           </div>
           <div class="min-w-0 flex-1 space-y-1.5 text-left">
@@ -259,17 +263,17 @@
     const leadBadge = (kind === 'image' && hasSiblingVisual)
       ? `<img src="${objUrl}" alt="${esc(filename)} thumbnail" class="w-12 h-12 rounded-xl border-2 border-black object-cover shrink-0 bg-black/10"/>`
       : `<span class="w-10 h-10 rounded-xl bg-brand-lime text-black border-2 border-black flex items-center justify-center shrink-0">
-           <span class="material-symbols-outlined font-black">${kind === 'audio' ? 'audiotrack' : kind === 'video' ? 'movie' : kind === 'pdf' ? 'picture_as_pdf' : kind === 'image' ? 'image' : 'check_circle'}</span>
+           ${svgIcon(kind === 'audio' ? 'music' : kind === 'video' ? 'film' : kind === 'pdf' ? 'file-text' : kind === 'image' ? 'images' : 'check-circle-2', 'w-5 h-5')}
          </span>`;
 
     const extraBtn = kind === 'text'
       ? `<button type="button" id="kit-result-copy-btn" class="btn-boxy px-4 py-2 bg-brand-cyan text-black text-xs font-black flex items-center gap-1.5">
-           <span class="material-symbols-outlined text-sm font-black">content_copy</span>
+           ${svgIcon('copy', 'w-3.5 h-3.5')}
            <span>COPY</span>
          </button>`
       : (kind === 'pdf' || kind === 'image')
       ? `<a href="${objUrl}" target="_blank" rel="noopener" class="btn-boxy px-4 py-2 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)">
-           <span class="material-symbols-outlined text-sm font-black">open_in_new</span>
+           ${svgIcon('external-link', 'w-3.5 h-3.5')}
            <span>OPEN</span>
          </a>`
       : '';
@@ -289,7 +293,7 @@
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             ${extraBtn}
             <button type="button" id="kit-result-download-btn" class="btn-boxy btn-primary-nothing px-5 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-sm font-black">download</span>
+              ${svgIcon('download', 'w-4 h-4')}
               <span>DOWNLOAD</span>
             </button>
           </div>
@@ -342,16 +346,16 @@
       <div class="space-y-5">
         <div class="drop-zone-boxy p-6 sm:p-8 text-center cursor-pointer flex flex-col items-center justify-center bg-black/10 relative" id="kit-drop-zone">
           <input type="file" id="kit-file-input" class="hidden" accept="${esc(accept)}" ${multiple ? 'multiple' : ''}/>
-          <span id="kit-dz-icon" class="material-symbols-outlined text-4xl text-brand-yellow mb-2 font-black transition-transform">upload_file</span>
+          <span id="kit-dz-icon" class="kit-icon-slot text-brand-yellow mb-2 transition-transform">${svgIcon('file-up', 'w-10 h-10')}</span>
           <div id="kit-dz-hint" class="text-base sm:text-lg font-black uppercase">${esc(defaultHint)}</div>
           <div id="kit-file-chosen" class="text-xs font-mono text-brand-lime mt-2 font-bold flex flex-wrap items-center justify-center gap-2"></div>
           <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
             <button type="button" id="kit-choose-btn" class="btn-boxy px-6 py-2.5 bg-brand-lime text-black text-xs font-black flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-base font-black">folder_open</span>
+              ${svgIcon('folder-open', 'w-4 h-4')}
               <span>Choose File${multiple ? 's' : ''}</span>
             </button>
             <button type="button" id="kit-clear-files-btn" class="hidden btn-boxy px-4 py-2.5 bg-card-bg text-xs font-black items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
-              <span class="material-symbols-outlined text-sm font-black">close</span>
+              ${svgIcon('x', 'w-3.5 h-3.5')}
               <span>Clear</span>
             </button>
           </div>
@@ -362,7 +366,7 @@
             <span class="nothing-dot-led"></span> ${isPureViewer ? 'Instant Viewer · Auto-opens on file drop' : 'Local RAM Engine Ready'}
           </span>
           <button type="button" id="kit-run-btn" class="${isPureViewer ? 'hidden ' : ''}btn-boxy btn-primary-nothing px-7 py-3 bg-brand-yellow text-black text-sm font-black flex items-center gap-2">
-            <span class="material-symbols-outlined text-lg font-black">bolt</span>
+            ${svgIcon('zap', 'w-4 h-4')}
             <span>${esc(buttonLabel)}</span>
           </button>
         </div>
@@ -447,7 +451,7 @@
       outputArea.innerHTML = `
         <div class="kit-error-card boxy-card p-4 rounded-xl bg-red-500/15 border-2 border-red-500 space-y-3 text-left">
           <div class="flex items-start gap-2.5">
-            <span class="material-symbols-outlined text-red-500 font-black shrink-0">error</span>
+            ${svgIcon('alert-circle', 'w-5 h-5 text-red-500 shrink-0')}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-black uppercase text-red-400">Processing Failed</div>
               <div class="text-xs font-mono font-bold text-red-400 break-words mt-0.5">${esc(err?.message || 'Unexpected processing error')}</div>
@@ -456,11 +460,11 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="kit-err-retry" class="btn-boxy px-3.5 py-1.5 bg-brand-yellow text-black text-xs font-black flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm font-black">refresh</span>
+              ${svgIcon('refresh-cw', 'w-3.5 h-3.5')}
               <span>Retry</span>
             </button>
             <button type="button" id="kit-err-reset" class="btn-boxy px-3.5 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
-              <span class="material-symbols-outlined text-sm font-black">folder_open</span>
+              ${svgIcon('folder-open', 'w-3.5 h-3.5')}
               <span>Choose Different File</span>
             </button>
           </div>
@@ -488,7 +492,7 @@
         revokePreviewUrl(outputArea);
         outputArea.innerHTML = `
           <div class="boxy-card p-4 text-xs font-mono font-bold flex items-center gap-3" style="background:var(--card-bg)">
-            <span class="material-symbols-outlined animate-spin text-brand-yellow">sync</span>
+            ${svgIcon('refresh-cw', 'w-4 h-4 animate-spin text-brand-yellow')}
             <span>Processing in local browser RAM...</span>
           </div>`;
         await onFilesReady(window.kitActiveFiles, outputArea, container);
@@ -545,7 +549,7 @@
         </div>
         <div class="flex justify-end">
           <button type="button" id="kit-run-btn" class="btn-boxy btn-primary-nothing px-7 py-3 bg-brand-yellow text-black text-sm font-black flex items-center gap-2">
-            <span class="material-symbols-outlined text-base font-black">bolt</span>
+            ${svgIcon('zap', 'w-4 h-4')}
             <span>${esc(actionLabel)}</span>
           </button>
         </div>

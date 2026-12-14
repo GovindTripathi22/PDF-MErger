@@ -79,9 +79,15 @@
 
     const icon = document.getElementById('theme-icon');
     const dockIcon = document.getElementById('dock-theme-icon');
-    const iconName = valid.mode === 'light' ? 'dark_mode' : 'light_mode';
-    if (icon) icon.innerText = iconName;
-    if (dockIcon) dockIcon.innerText = iconName;
+    const iconName = valid.mode === 'light' ? 'moon' : 'sun';
+    if (window.KitIcons) {
+      if (icon) window.KitIcons.set(icon, iconName);
+      if (dockIcon) window.KitIcons.set(dockIcon, iconName);
+    } else {
+      const matName = valid.mode === 'light' ? 'dark_mode' : 'light_mode';
+      if (icon) icon.innerText = matName;
+      if (dockIcon) dockIcon.innerText = matName;
+    }
 
     const toggleBtn = document.getElementById('theme-toggle');
     if (toggleBtn) {

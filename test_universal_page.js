@@ -326,7 +326,7 @@ async function testUniversalPage() {
     if (!isUploadVisibleAfterReset) throw new Error('Reset failed to return to drop zone');
 
     // Test Back button
-    await page.click('#view-universal button:has(span.material-symbols-outlined)');
+    await page.click('#view-universal button[onclick*="router.navigate(\'home\')"]');
     const isHomeAfterBack = await page.evaluate(() => !document.getElementById('view-home').classList.contains('hidden'));
     console.log(`  ✓ Back button returned to Home: ${isHomeAfterBack}`);
 

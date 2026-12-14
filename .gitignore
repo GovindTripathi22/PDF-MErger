@@ -1,4 +1,5 @@
 node_modules/
+dist/
 .chrome_profile/
 .chrome_univ_profile*
 *.log

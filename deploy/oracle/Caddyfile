@@ -1,0 +1,23 @@
+# Replace {$PDFZEN_DOMAIN} or edit with your domain (e.g., pdfzen.org)
+{$PDFZEN_DOMAIN:localhost} {
+	root * /var/www/pdfzen/dist
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	@static path /assets/* /css/* /js/* /vendor/* /docx-preview.min.js /favicon.ico
+	header @static Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+
+	file_server
+	try_files {path} {path}/index.html /index.html
+}
+
+# Optional: if you prefer dynamic Node SSR route injection instead of static ./dist/:
+# {$PDFZEN_DOMAIN} {
+# 	encode zstd gzip
+# 	reverse_proxy 127.0.0.1:3000
+# }

@@ -442,12 +442,14 @@ async function runAllTests() {
   // TEST 17: Full node:vm Syntax & Compilation Validation
   // --------------------------------------------------------------------------
   console.log('\n▶ Test 17: Full node:vm Syntax & Compilation Validation...');
-  // Find all inline scripts in index.html
-  const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+  // Find all inline JavaScript scripts in index.html (skip non-JS data blocks like application/ld+json)
+  const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   let sMatch;
   let scriptCount = 0;
   while ((sMatch = scriptRegex.exec(htmlContent)) !== null) {
-    const code = sMatch[1].trim();
+    const attrs = sMatch[1] || '';
+    if (/type\s*=\s*["']application\/ld\+json["']/i.test(attrs)) continue;
+    const code = sMatch[2].trim();
     if (code.length > 50) {
       scriptCount++;
       try {
@@ -700,7 +702,7 @@ async function runAllTests() {
   // --------------------------------------------------------------------------
   console.log('\n▶ Test 22: Extended 572+ Tool Registry, Modular JS & Nothing/Colorful Themes...');
   const jsFiles = [
-    'js/utils/theme-engine.js', 'js/utils/crypto-codec.js', 'js/utils/media-codecs.js',
+    'js/utils/icons.js', 'js/utils/theme-engine.js', 'js/utils/crypto-codec.js', 'js/utils/media-codecs.js',
     'js/utils/barcode-qr.js', 'js/utils/parsers.js', 'js/utils/workspace-ui.js',
     'js/engines/engine-pdf-pro.js', 'js/engines/engine-images.js', 'js/engines/engine-dev.js',
     'js/engines/engine-data.js', 'js/engines/engine-text.js', 'js/engines/engine-design.js',

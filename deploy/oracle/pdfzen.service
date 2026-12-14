@@ -1,0 +1,16 @@
+[Unit]
+Description=PDFZen 572+ Browser Tools Node Server
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/pdfzen
+Environment=PORT=3000
+Environment=SITE_URL=https://your-domain.com
+ExecStart=/usr/bin/node /var/www/pdfzen/server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

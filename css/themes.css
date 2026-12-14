@@ -578,13 +578,17 @@ html[data-theme="nothing-light"] .tool-icon-pill {
 }
 
 html:root[data-theme="nothing-light"].light .tool-icon-pill,
-html:root[data-theme="nothing-light"].light .tool-icon-pill .material-symbols-outlined {
+html:root[data-theme="nothing-light"].light .tool-icon-pill .material-symbols-outlined,
+html:root[data-theme="nothing-light"].light .tool-icon-pill .kit-icon-slot,
+html:root[data-theme="nothing-light"].light .tool-icon-pill .kit-svg {
   color: #09090b !important;
 }
 
 html[data-theme="nothing-dark"] .tool-item-card:hover .tool-icon-pill,
 html[data-theme="nothing-light"] .tool-item-card:hover .tool-icon-pill,
-html:root[data-theme="nothing-light"].light .tool-item-card:hover .tool-icon-pill .material-symbols-outlined {
+html:root[data-theme="nothing-light"].light .tool-item-card:hover .tool-icon-pill .material-symbols-outlined,
+html:root[data-theme="nothing-light"].light .tool-item-card:hover .tool-icon-pill .kit-icon-slot,
+html:root[data-theme="nothing-light"].light .tool-item-card:hover .tool-icon-pill .kit-svg {
   background: var(--nothing-red) !important;
   color: #ffffff !important;
   border-color: var(--nothing-red) !important;
@@ -898,7 +902,7 @@ html.light .card-theme-pink h2,
 html.light .card-theme-pink h3,
 html.light .card-theme-pink h4,
 html.light .card-theme-pink p,
-html.light .card-theme-pink span:not(.sticker-badge):not(.material-symbols-outlined):not(.nothing-dot-led),
+html.light .card-theme-pink span:not(.sticker-badge):not(.material-symbols-outlined):not(.kit-icon-slot):not(.nothing-dot-led),
 html.light .card-theme-lime h1,
 html.light .card-theme-lime h2,
 html.light .card-theme-lime h3,
@@ -925,6 +929,8 @@ html.light .card-theme-purple p {
 /* Preserve white icon/text inside solid pink icon wrappers on light cards (excluding Nothing Light ceramic pills) */
 html.light .card-theme-pink .bg-brand-pink:not(.tool-icon-pill),
 html.light .card-theme-pink .bg-brand-pink:not(.tool-icon-pill) .material-symbols-outlined,
+html.light .card-theme-pink .bg-brand-pink:not(.tool-icon-pill) .kit-icon-slot,
+html.light .card-theme-pink .bg-brand-pink:not(.tool-icon-pill) .kit-svg,
 html:root[data-theme="colorful-light"].light .card-theme-pink .bg-black,
 html:root[data-theme="colorful-light"].light .card-theme-pink .bg-black span {
   color: #ffffff !important;
@@ -1417,7 +1423,8 @@ html.light .kit-error-card {
     border-radius: 0.75rem !important;
     flex-shrink: 0;
   }
-  header a[aria-label="PDFZen Home"] > div:first-child .material-symbols-outlined {
+  header a[aria-label="PDFZen Home"] > div:first-child .material-symbols-outlined,
+  header a[aria-label="PDFZen Home"] > div:first-child .kit-icon-slot {
     font-size: 1.45rem !important;
   }
   header a[aria-label="PDFZen Home"] .text-2xl {
@@ -1479,4 +1486,28 @@ html.light .kit-error-card {
   .scroll-top-pill:hover {
     transform: none !important;
   }
+}
+
+/* ============================================================================
+   Crisp Lucide Vector SVG Icons (Zero-FOIT Inline Geometry)
+   ============================================================================ */
+.kit-svg {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.kit-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.tool-icon-pill svg.kit-svg {
+  width: 1.5rem;
+  height: 1.5rem;
 }

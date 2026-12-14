@@ -9,6 +9,48 @@
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function svgIcon(name, cls = '', opts = {}) {
+    return window.KitIcons ? window.KitIcons.svg(name, cls, opts) : `<span class="material-symbols-outlined ${cls}">${esc(name)}</span>`;
+  }
+
+  const HOME_META = {
+    title: 'PDFZen — 572+ Free Browser Tools (PDF, Image, Audio, Dev & Converter)',
+    desc: 'Free privacy-first browser suite with 572+ tools for PDF merge/split/compress/sign, images, audio/video, developer formatters, cryptography, and OmniConvert with zero server uploads.'
+  };
+
+  function updateSeoHead(route, toolObj) {
+    try {
+      const origin = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? window.location.origin : 'https://pdfzen.org';
+      let title = HOME_META.title;
+      let desc = HOME_META.desc;
+      let cleanPath = '/';
+
+      if (route === 'universal') {
+        title = 'OmniConvert Universal File Converter (Free, In-Browser) — PDFZen';
+        desc = 'Convert Word (.docx), PDF, Excel, CSV, Markdown, HTML, JSON, and images cleanly in local browser RAM with zero server uploads.';
+        cleanPath = '/universal';
+      } else if (toolObj) {
+        title = `${toolObj.name} Free Online (No Upload, In-Browser) — PDFZen`;
+        desc = `${toolObj.desc} 100% client-side in your browser RAM with zero uploads, limits, or watermarks.`;
+        cleanPath = `/${toolObj.id}`;
+      }
+
+      document.title = title;
+      const setMeta = (sel, attr, val) => {
+        const el = document.querySelector(sel);
+        if (el) el.setAttribute(attr, val);
+      };
+      setMeta('meta[name="description"]', 'content', desc);
+      setMeta('link[rel="canonical"]', 'href', origin + cleanPath);
+      setMeta('meta[property="og:title"]', 'content', title);
+      setMeta('meta[property="og:description"]', 'content', desc);
+      setMeta('meta[property="og:url"]', 'content', origin + cleanPath);
+      setMeta('meta[name="twitter:title"]', 'content', title);
+      setMeta('meta[name="twitter:description"]', 'content', desc);
+    } catch (e) {}
+  }
+  window.updateSeoHead = updateSeoHead;
+
   function bootstrapUnifiedApp() {
     const coreTools = Array.isArray(window.TOOLS_DATABASE) ? window.TOOLS_DATABASE : [];
     const extTools = Array.isArray(window.KIT_REGISTRY) ? window.KIT_REGISTRY : [];
@@ -76,10 +118,22 @@
             e.stopPropagation();
             if (window.toggleFavoriteTool) window.toggleFavoriteTool(tid);
           };
-          favBtn.innerHTML = `<span class="material-symbols-outlined text-sm">${isFav ? 'star' : 'star_outline'}</span>`;
+          favBtn.innerHTML = svgIcon('star', 'w-3.5 h-3.5', { filled: isFav });
           badgeRow.replaceChild(wrap, badgeEl);
           wrap.appendChild(favBtn);
           wrap.appendChild(badgeEl);
+        }
+      }
+      // Upgrade core arrow icon to crisp vector & ensure crawlable link href
+      if (tid) {
+        const openSpan = card.querySelector('.pt-4.border-t-2 .underline.uppercase');
+        if (openSpan && openSpan.tagName !== 'A') {
+          const a = document.createElement('a');
+          a.href = `/${tid}`;
+          a.className = 'underline uppercase';
+          a.textContent = 'OPEN TOOL →';
+          a.onclick = (e) => { e.preventDefault(); e.stopPropagation(); window.router.navigate(tid); };
+          openSpan.replaceWith(a);
         }
       }
     });
@@ -109,12 +163,12 @@
           <div>
             <div class="flex items-center justify-between mb-4">
               <div class="tool-icon-pill w-12 h-12 rounded-2xl ${t.accentBg} text-black border-2 border-black boxy-shadow flex items-center justify-center font-black group-hover:rotate-6 transition-transform">
-                <span class="material-symbols-outlined text-2xl font-black" aria-hidden="true">${esc(t.icon)}</span>
+                ${svgIcon(t.icon, 'w-6 h-6', { toolId: t.id, category: t.category })}
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="event.stopPropagation(); window.toggleFavoriteTool('${t.id}')" title="Toggle Favorite" aria-label="Favorite ${esc(t.name)}"
                   class="kit-fav-btn w-7 h-7 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}" data-fav-id="${t.id}">
-                  <span class="material-symbols-outlined text-sm">${isFav ? 'star' : 'star_outline'}</span>
+                  ${svgIcon('star', 'w-3.5 h-3.5', { filled: isFav })}
                 </button>
                 <span class="sticker-badge px-2.5 py-0.5 rounded-md bg-black text-white text-[10px] font-black tracking-wider">
                   ${esc(t.badge)}
@@ -123,7 +177,7 @@
             </div>
             <h3 class="text-lg sm:text-xl font-black uppercase mb-1.5 flex items-center justify-between group-hover:text-brand-yellow transition-colors">
               <span class="truncate pr-2">${esc(t.name)}</span>
-              <span class="material-symbols-outlined text-lg font-black group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform shrink-0" aria-hidden="true">arrow_outward</span>
+              ${svgIcon('arrow-up-right', 'w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform shrink-0')}
             </h3>
             <p class="text-xs font-bold opacity-85 leading-relaxed mb-4 line-clamp-2">${esc(t.desc)}</p>
           </div>
@@ -132,7 +186,7 @@
               <span class="nothing-dot-led"></span>
               LOCAL RAM
             </span>
-            <span class="underline uppercase">OPEN TOOL &rarr;</span>
+            <a href="/${esc(t.id)}" onclick="event.preventDefault(); event.stopPropagation(); window.router.navigate('${t.id}')" class="underline uppercase">OPEN TOOL &rarr;</a>
           </div>`;
         frag.appendChild(card);
       }
@@ -164,7 +218,7 @@
         <button type="button" onclick="window.filterAndScrollCategory('${c.id}')" data-side-cat="${c.id}" title="${esc(c.name)} (${counts[c.id] || 0})"
           class="kit-side-btn w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold text-left">
           <span class="flex items-center gap-2.5 truncate">
-            <span class="material-symbols-outlined text-base">${esc(c.icon)}</span>
+            ${svgIcon(c.icon, 'w-4 h-4', { category: c.id })}
             <span class="sidebar-label truncate">${esc(c.name)}</span>
           </span>
           <span class="sidebar-count text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30 font-black">${counts[c.id] || 0}</span>
@@ -176,7 +230,7 @@
         <button type="button" onclick="window.filterAndScrollCategory('${c.id}'); window.closeMobileDrawer();" data-side-cat="${c.id}"
           class="kit-side-btn w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold text-left">
           <span class="flex items-center gap-2.5 truncate">
-            <span class="material-symbols-outlined text-base">${esc(c.icon)}</span>
+            ${svgIcon(c.icon, 'w-4 h-4', { category: c.id })}
             <span class="truncate">${esc(c.name)}</span>
           </span>
           <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 font-black">${counts[c.id] || 0}</span>
@@ -187,12 +241,12 @@
       extCatContainer.innerHTML = catsMeta.map(c => `
         <button type="button" onclick="filterCategory('${c.id}', this)"
           class="ext-cat-pill cat-pill btn-boxy px-3.5 py-1.5 ${c.id === 'all' ? 'bg-brand-yellow text-black' : 'bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black'} text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-sm">${esc(c.icon)}</span>
+          ${svgIcon(c.icon, 'w-3.5 h-3.5', { category: c.id })}
           <span>${esc(c.name)} (${counts[c.id] || 0})</span>
         </button>`).join('') + `
         <button type="button" onclick="filterCategory('favorites', this)"
-          class="ext-cat-pill cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1">
-          <span class="material-symbols-outlined text-sm text-brand-yellow">star</span>
+          class="ext-cat-pill cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1.5">
+          ${svgIcon('star', 'w-3.5 h-3.5 text-brand-yellow', { filled: true })}
           <span>Favorites (<span id="fav-pill-cnt">0</span>)</span>
         </button>`;
     }
@@ -371,17 +425,17 @@
           const isFavEmpty = activeCat === 'favorites' && !q;
           const title = isFavEmpty ? 'No Favorite Tools Yet' : 'No Matching Tools Found';
           const desc = isFavEmpty
-            ? 'Tap the ★ star icon on any tool card to pin your go-to utilities here.'
+            ? 'Tap the star icon on any tool card to pin your go-to utilities here.'
             : `No tools matched ${q ? `"${esc(rawQ.trim())}"` : 'this category filter'} across ${allTools.length} tools.`;
           emptyStateEl.innerHTML = `
             <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center">
-              <span class="material-symbols-outlined text-3xl font-black">${isFavEmpty ? 'star_outline' : 'search_off'}</span>
+              ${svgIcon(isFavEmpty ? 'star' : 'search', 'w-7 h-7')}
             </div>
             <h3 class="text-xl sm:text-2xl font-black uppercase font-dotmatrix">${title}</h3>
             <p class="text-xs sm:text-sm font-bold opacity-80 max-w-md mx-auto">${desc}</p>
             <div class="pt-2">
               <button type="button" id="grid-reset-filters-btn" onclick="window.resetGridFilters()" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-yellow text-black text-xs font-black inline-flex items-center gap-2">
-                <span class="material-symbols-outlined text-base font-black">restart_alt</span>
+                ${svgIcon('rotate-ccw', 'w-4 h-4')}
                 <span>Reset Filters</span>
               </button>
             </div>`;
@@ -436,9 +490,9 @@
         omniHtml = `
           <div role="option" data-search-idx="${idx}" onmousemove="window.handleSearchItemHover && window.handleSearchItemHover(${idx}, event)" onclick="closeSearchModal(); router.navigate('universal')" class="search-result-item p-3.5 rounded-xl border-2 border-black bg-brand-pink/20 hover:bg-brand-pink hover:text-white flex items-center justify-between cursor-pointer transition-colors group mb-2">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="material-symbols-outlined font-black text-xl text-brand-pink group-hover:text-white shrink-0">all_inclusive</span>
+              ${svgIcon('infinity', 'w-5 h-5 text-brand-pink group-hover:text-white shrink-0')}
               <div class="min-w-0">
-                <span class="text-sm font-black uppercase block truncate">OmniConvert Universal Converter (Any ➔ Any)</span>
+                <span class="text-sm font-black uppercase block truncate">OmniConvert Universal Converter (Any-to-Any)</span>
                 <p class="text-xs font-bold opacity-80 line-clamp-1">1:1 high-fidelity Word (.docx), Excel, PowerPoint, PDF, Images & Text converter</p>
               </div>
             </div>
@@ -461,7 +515,7 @@
         return `
           <div role="option" data-search-idx="${idx}" onmousemove="window.handleSearchItemHover && window.handleSearchItemHover(${idx}, event)" onclick="closeSearchModal(); router.navigate('${t.id}')" class="search-result-item p-3 rounded-xl border-2 border-black hover:bg-brand-lime hover:text-black flex items-center justify-between cursor-pointer transition-colors group">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="material-symbols-outlined font-black text-xl shrink-0">${esc(t.icon)}</span>
+              ${svgIcon(t.icon, 'w-5 h-5 shrink-0', { toolId: t.id, category: t.category })}
               <div class="min-w-0">
                 <span class="text-sm font-black uppercase block truncate">${esc(t.name)}</span>
                 <p class="text-xs font-bold opacity-80 truncate">${esc(t.desc)}</p>
@@ -487,8 +541,12 @@
       document.querySelectorAll('.kit-fav-btn').forEach(btn => {
         const fid = btn.getAttribute('data-fav-id');
         const active = favs.includes(fid);
-        const sp = btn.querySelector('.material-symbols-outlined');
-        if (sp) sp.innerText = active ? 'star' : 'star_outline';
+        if (window.KitIcons) {
+          btn.innerHTML = window.KitIcons.svg('star', 'w-3.5 h-3.5', { filled: active });
+        } else {
+          const sp = btn.querySelector('.material-symbols-outlined');
+          if (sp) sp.innerText = active ? 'star' : 'star_outline';
+        }
         btn.classList.toggle('text-brand-yellow', active);
         btn.classList.toggle('opacity-60', !active);
       });
@@ -501,7 +559,7 @@
           strip.classList.add('hidden');
         } else {
           strip.classList.remove('hidden');
-          const chip = (t, isStar) => `<button type="button" onclick="router.navigate('${t.id}')" class="px-3 py-1.5 rounded-xl border-2 border-black bg-card-bg hover:bg-brand-yellow hover:text-black text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)"><span class="material-symbols-outlined text-sm ${isStar ? 'text-brand-yellow' : ''}">${isStar ? 'star' : esc(t.icon)}</span><span>${esc(t.name)}</span></button>`;
+          const chip = (t, isStar) => `<button type="button" onclick="router.navigate('${t.id}')" class="px-3 py-1.5 rounded-xl border-2 border-black bg-card-bg hover:bg-brand-yellow hover:text-black text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)">${svgIcon(isStar ? 'star' : t.icon, `w-3.5 h-3.5 ${isStar ? 'text-brand-yellow' : ''}`, { filled: isStar, toolId: t.id, category: t.category })}<span>${esc(t.name)}</span></button>`;
           strip.innerHTML = `
             <div class="boxy-card p-4 flex flex-wrap items-center gap-2" style="background:var(--card-bg)">
               <span class="text-[10px] font-black uppercase font-dotmatrix px-2 flex items-center gap-1"><span class="nothing-dot-led"></span> YOUR WORKSPACE:</span>
@@ -539,18 +597,32 @@
         void kitView.offsetWidth;
         kitView.classList.add('view-enter');
 
-        if (updateHash) window.location.hash = `tool-${extTool.id}`;
+        if (updateHash) {
+          if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+            const targetUrl = `/${extTool.id}`;
+            if (window.location.pathname !== targetUrl || window.location.hash) {
+              history.pushState(null, '', targetUrl);
+            }
+          } else {
+            window.location.hash = `tool-${extTool.id}`;
+          }
+        }
+        updateSeoHead(extTool.id, extTool);
 
         document.getElementById('kit-tool-title').innerText = extTool.name;
         document.getElementById('kit-tool-desc').innerText = extTool.desc;
         document.getElementById('kit-tool-badge').innerText = `${extTool.category.toUpperCase()} • ${extTool.badge}`;
-        document.getElementById('kit-tool-icon').innerText = extTool.icon;
+        const kitIconEl = document.getElementById('kit-tool-icon');
+        if (kitIconEl) {
+          if (window.KitIcons) window.KitIcons.set(kitIconEl, extTool.icon, { toolId: extTool.id, category: extTool.category, className: 'w-8 h-8' });
+          else kitIconEl.innerText = extTool.icon;
+        }
 
         // Favorite toggle inside tool header
         const favBtn = document.getElementById('kit-tool-fav-btn');
         const syncFavBtn = () => {
           const isFav = (window.getFavorites ? window.getFavorites() : []).includes(extTool.id);
-          if (favBtn) favBtn.innerHTML = `<span class="material-symbols-outlined text-base ${isFav ? 'text-brand-yellow' : ''}">${isFav ? 'star' : 'star_outline'}</span><span>${isFav ? 'Favorited' : 'Favorite'}</span>`;
+          if (favBtn) favBtn.innerHTML = `${svgIcon('star', `w-4 h-4 ${isFav ? 'text-brand-yellow' : ''}`, { filled: isFav })}<span>${isFav ? 'Favorited' : 'Favorite'}</span>`;
         };
         if (favBtn) {
           syncFavBtn();
@@ -583,15 +655,15 @@
         const relEl = document.getElementById('kit-related-tools');
         if (relEl) {
           relEl.innerHTML = related.map(r => `
-            <button type="button" onclick="router.navigate('${r.id}')" class="boxy-card nothing-corner-dots p-3 text-left hover:border-brand-yellow transition-colors flex items-center gap-3 min-w-0" style="background:var(--card-bg);color:var(--fg)">
+            <a href="/${esc(r.id)}" onclick="event.preventDefault(); router.navigate('${r.id}')" class="boxy-card nothing-corner-dots p-3 text-left hover:border-brand-yellow transition-colors flex items-center gap-3 min-w-0" style="background:var(--card-bg);color:var(--fg)">
               <span class="w-9 h-9 rounded-xl ${r.accentBg} text-black border-2 border-black flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-lg font-black">${esc(r.icon)}</span>
+                ${svgIcon(r.icon, 'w-4 h-4', { toolId: r.id, category: r.category })}
               </span>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-black uppercase truncate">${esc(r.name)}</div>
                 <div class="text-[10px] opacity-75 truncate">${esc(r.desc)}</div>
               </div>
-            </button>`).join('');
+            </a>`).join('');
         }
 
         if (window.recordRecentTool) window.recordRecentTool(extTool.id);
@@ -616,6 +688,8 @@
           return;
         }
         origNavigate(target, updateHash);
+        const coreObj = Array.isArray(coreTools) ? coreTools.find(t => t.id === target) : null;
+        updateSeoHead(target, coreObj);
         if (target === 'home') syncSidebarActive(activeCat);
         else if (target === 'universal') syncSidebarActive('universal');
         else syncSidebarActive('pdf');
@@ -625,12 +699,19 @@
       }
     };
 
-    // Re-check hash after extended tools are registered (handles direct #tool-<ext-slug> links!)
+    // Re-check hash or clean path after extended tools are registered (handles /slug & #tool-slug!)
     const h = (window.location.hash || '').replace(/^#\/?/, '').replace(/^tool-/, '').toLowerCase();
-    if (h && extTools.some(t => t.id === h)) {
-      window.router.navigate(h, false);
+    const pSlug = (window.location.pathname || '/').replace(/^\/+|\/+$/g, '').replace(/^tools?\//, '').replace(/\/index\.html$/, '').toLowerCase();
+    const initSlug = aliases[h || pSlug] || (h || pSlug);
+    if (initSlug && extTools.some(t => t.id === initSlug)) {
+      window.router.navigate(initSlug, false);
+    } else if (initSlug === 'universal' || initSlug === 'omniconvert' || initSlug === 'word-to-pdf' || initSlug === 'doc-to-pdf') {
+      window.router.navigate('universal', false);
+    } else if (initSlug && coreTools.some(t => t.id === initSlug)) {
+      window.router.navigate(initSlug, false);
     } else if (window.currentRoute === 'home') {
       syncSidebarActive('all');
+      updateSeoHead('home', null);
     }
 
     applyGridFilters();
@@ -648,7 +729,11 @@
       toggleBtn.setAttribute('aria-label', isCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
     }
     if (toggleIcon) {
-      toggleIcon.innerText = isCollapsed ? 'dock_to_left' : 'dock_to_right';
+      if (window.KitIcons) {
+        window.KitIcons.set(toggleIcon, isCollapsed ? 'panel-left-open' : 'panel-left-close', { className: 'w-4 h-4' });
+      } else {
+        toggleIcon.innerText = isCollapsed ? 'dock_to_left' : 'dock_to_right';
+      }
     }
   };
 

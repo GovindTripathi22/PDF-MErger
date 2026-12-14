@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@custom-variant dark (&:where(.dark, .dark *));
+@source "../index.html";
+@source "../js/**/*.js";
+
+@theme {
+  --font-sans: "Space Grotesk", sans-serif;
+  --font-mono: "Space Grotesk", monospace;
+  --font-heading: "Plus Jakarta Sans", sans-serif;
+  --font-handwriting: "Caveat", cursive;
+
+  --color-brand-lime: #a3e635;
+  --color-brand-pink: #f43f5e;
+  --color-brand-cyan: #06b6d4;
+  --color-brand-yellow: #facc15;
+  --color-brand-orange: #fb923c;
+  --color-brand-purple: #c084fc;
+  --color-brand-mint: #34d399;
+}
+
+@layer utilities {
+  .border-3 { border-width: 3px; border-style: solid; }
+  .border-t-3 { border-top-width: 3px; border-top-style: solid; }
+  .border-b-3 { border-bottom-width: 3px; border-bottom-style: solid; }
+  .bg-card-bg { background-color: var(--card-bg); }
+}
