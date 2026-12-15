@@ -1401,7 +1401,8 @@ html.light .kit-error-card {
     white-space: nowrap !important;
   }
   /* Hide redundant CTA button in header on tablet so all nav items fit without overflow */
-  header a.btn-boxy[href="#tools"] {
+  header a.btn-boxy[href="#tools"],
+  header a.btn-boxy[href="/#tools"] {
     display: none !important;
   }
 }
@@ -1410,7 +1411,7 @@ html.light .kit-error-card {
   header > div {
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
-    height: 4.25rem !important;
+    height: 4rem !important;
     gap: 0.4rem !important;
   }
   header a[aria-label="PDFZen Home"] {
@@ -1442,17 +1443,73 @@ html.light .kit-error-card {
   #quick-search-btn,
   #theme-toggle,
   #mobile-drawer-btn {
-    width: 2.25rem !important;
-    height: 2.25rem !important;
+    width: 2.5rem !important;
+    height: 2.5rem !important;
   }
   .hero-title span {
-    font-size: clamp(1.45rem, 6.8vw, 2.2rem) !important;
+    font-size: clamp(1.38rem, 6.4vw, 2.2rem) !important;
   }
 }
 
 @media (max-width: 767px) {
   .scroll-top-pill {
     bottom: calc(82px + var(--safe-bottom)) !important;
+  }
+}
+
+/* ============================================================================
+   Mobile & Tablet Universal Fit Safeguards (Zero Overflow / Touch Comfort)
+   ============================================================================ */
+.boxy-card,
+.tool-item-card {
+  min-width: 0;
+}
+
+canvas,
+img,
+video,
+audio {
+  max-width: 100%;
+}
+
+#kit-tool-stage svg:not(.kit-svg),
+#tool-result-preview svg:not(.kit-svg),
+#univ-preview-content svg:not(.kit-svg) {
+  max-width: 100%;
+  height: auto;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.scroll-touch {
+  scrollbar-width: none;
+}
+.scroll-touch::-webkit-scrollbar {
+  display: none;
+}
+
+.theme-pill-btn {
+  min-height: 36px;
+}
+
+@media (max-width: 1023px) {
+  .kit-mobile-drawer {
+    max-height: 100dvh;
+    padding-bottom: calc(1.25rem + var(--safe-bottom));
+  }
+  .kit-mobile-drawer .kit-side-btn {
+    min-height: 42px;
+  }
+  #kit-tool-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  #kit-tool-stage select,
+  #dynamic-tool-controls input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  #dynamic-tool-controls select {
+    min-height: 40px;
   }
 }
 

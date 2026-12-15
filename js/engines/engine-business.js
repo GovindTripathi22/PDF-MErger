@@ -36,7 +36,7 @@
         outputFilename: `${id}.pdf`,
         live: true,
         controlsHtml: `
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-bold w-full">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 text-xs font-bold w-full">
             <label>From Business: <input id="k-bz-from" value="PDFZen Studio Inc." class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
             <label>Bill To / Client: <input id="k-bz-to" value="Acme Corp" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
             <label>Doc # / Ref: <input id="k-bz-num" value="DOC-2026-001" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
@@ -147,6 +147,7 @@
                   <div><div style="font-size:10px;text-transform:uppercase;color:#71717a;font-weight:700;">From</div><div style="font-weight:800;">${esc(fromRaw)}</div></div>
                   <div><div style="font-size:10px;text-transform:uppercase;color:#71717a;font-weight:700;">Bill To</div><div style="font-weight:800;">${esc(toRaw)}</div></div>
                 </div>
+                <div class="overflow-x-auto max-w-full">
                 <table class="bg-white" style="width:100%;border-collapse:collapse;font-size:12px;background:#ffffff;color:#09090b;">
                   <thead>
                     <tr style="background:#f4f4f5;text-align:left;font-size:10px;text-transform:uppercase;color:#3f3f46;">
@@ -157,9 +158,10 @@
                   </thead>
                   <tbody>${rowsHtml || '<tr><td colspan="4" style="padding:12px;text-align:center;color:#71717a;">No line items</td></tr>'}</tbody>
                 </table>
+                </div>
                 ${id !== 'packing-slip' ? `
                 <div style="margin-top:14px;display:flex;justify-content:flex-end;">
-                  <div style="min-width:210px;font-size:12px;line-height:1.7;">
+                  <div style="width:100%;max-width:220px;font-size:12px;line-height:1.7;">
                     <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${esc(curSym)}${sub.toFixed(2)}</span></div>
                     <div style="display:flex;justify-content:space-between;"><span>Tax (${taxPct}%)</span><span>${esc(curSym)}${taxAmt.toFixed(2)}</span></div>
                     <div style="display:flex;justify-content:space-between;border-top:2px solid #09090b;margin-top:4px;padding-top:4px;font-weight:900;font-size:14px;color:#D71921;">

@@ -77,7 +77,7 @@
       const curTheme = document.documentElement.getAttribute('data-theme') || 'nothing-colorful';
       targetEl.innerHTML = window.PDFZEN_THEMES.map(th => `
         <button type="button" data-theme-pick="${th.id}" onclick="applyTheme('${th.id}')" title="${esc(th.label)}"
-          class="theme-pill-btn ${th.id === curTheme ? 'active-theme-pill' : ''} px-2.5 py-1 rounded-full border-2 border-black text-[10px] font-black uppercase flex items-center gap-1.5 bg-card-bg whitespace-nowrap">
+          class="theme-pill-btn ${th.id === curTheme ? 'active-theme-pill' : ''} px-3 py-1.5 rounded-full border-2 border-black text-[11px] font-black uppercase flex items-center gap-1.5 bg-card-bg whitespace-nowrap">
           <span class="w-2.5 h-2.5 rounded-full border border-black" style="background:${th.swatch}"></span>
           <span>${esc(th.short)}</span>
         </button>`).join('');
@@ -152,7 +152,7 @@
         card.setAttribute('data-category-ext', t.category);
         card.setAttribute('data-orig-index', String(cardOrigCounter++));
         card.setAttribute('data-tool-name', t.name.toLowerCase());
-        card.className = `tool-item-card boxy-card nothing-corner-dots ${t.theme} p-5 sm:p-6 flex flex-col justify-between cursor-pointer group`;
+        card.className = `tool-item-card boxy-card nothing-corner-dots ${t.theme} p-4 sm:p-6 flex flex-col justify-between cursor-pointer group`;
         card.setAttribute('role', 'button');
         card.setAttribute('tabindex', '0');
         card.setAttribute('aria-label', `${t.name}: ${t.desc}`);
@@ -167,7 +167,7 @@
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="event.stopPropagation(); window.toggleFavoriteTool('${t.id}')" title="Toggle Favorite" aria-label="Favorite ${esc(t.name)}"
-                  class="kit-fav-btn w-7 h-7 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}" data-fav-id="${t.id}">
+                  class="kit-fav-btn w-8 h-8 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}" data-fav-id="${t.id}">
                   ${svgIcon('star', 'w-3.5 h-3.5', { filled: isFav })}
                 </button>
                 <span class="sticker-badge px-2.5 py-0.5 rounded-md bg-black text-white text-[10px] font-black tracking-wider">
@@ -240,12 +240,12 @@
     if (extCatContainer) {
       extCatContainer.innerHTML = catsMeta.map(c => `
         <button type="button" onclick="filterCategory('${c.id}', this)"
-          class="ext-cat-pill cat-pill btn-boxy px-3.5 py-1.5 ${c.id === 'all' ? 'bg-brand-yellow text-black' : 'bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black'} text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1.5">
+          class="ext-cat-pill cat-pill btn-boxy px-3.5 py-2 ${c.id === 'all' ? 'bg-brand-yellow text-black' : 'bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black'} text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1.5">
           ${svgIcon(c.icon, 'w-3.5 h-3.5', { category: c.id })}
           <span>${esc(c.name)} (${counts[c.id] || 0})</span>
         </button>`).join('') + `
         <button type="button" onclick="filterCategory('favorites', this)"
-          class="ext-cat-pill cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1.5">
+          class="ext-cat-pill cat-pill btn-boxy px-3.5 py-2 bg-card-bg text-neutral-300 hover:bg-brand-yellow hover:text-black text-xs font-black whitespace-nowrap shrink-0 flex items-center gap-1.5">
           ${svgIcon('star', 'w-3.5 h-3.5 text-brand-yellow', { filled: true })}
           <span>Favorites (<span id="fav-pill-cnt">0</span>)</span>
         </button>`;

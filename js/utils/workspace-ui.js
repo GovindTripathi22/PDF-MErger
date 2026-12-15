@@ -267,12 +267,12 @@
          </span>`;
 
     const extraBtn = kind === 'text'
-      ? `<button type="button" id="kit-result-copy-btn" class="btn-boxy px-4 py-2 bg-brand-cyan text-black text-xs font-black flex items-center gap-1.5">
+      ? `<button type="button" id="kit-result-copy-btn" class="btn-boxy px-4 py-2 min-h-[38px] bg-brand-cyan text-black text-xs font-black flex items-center gap-1.5">
            ${svgIcon('copy', 'w-3.5 h-3.5')}
            <span>COPY</span>
          </button>`
       : (kind === 'pdf' || kind === 'image')
-      ? `<a href="${objUrl}" target="_blank" rel="noopener" class="btn-boxy px-4 py-2 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)">
+      ? `<a href="${objUrl}" target="_blank" rel="noopener" class="btn-boxy px-4 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background:var(--card-bg);color:var(--fg)">
            ${svgIcon('external-link', 'w-3.5 h-3.5')}
            <span>OPEN</span>
          </a>`
@@ -281,7 +281,7 @@
     const previewBody = buildPreviewMarkup(blob, filename, objUrl, { hasSiblingVisual, hasSiblingText });
 
     previewEl.innerHTML = `
-      <div class="kit-result-card boxy-card p-4 mt-4 space-y-3" style="background:var(--card-bg-alt);color:var(--fg)">
+      <div class="kit-result-card boxy-card p-3.5 sm:p-4 mt-4 space-y-3" style="background:var(--card-bg-alt);color:var(--fg)">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
             ${leadBadge}
@@ -290,9 +290,9 @@
               <div class="text-[11px] font-mono opacity-80">${formatBytes(blob.size)} (${blob.size.toLocaleString()} bytes) • Processed in local RAM</div>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             ${extraBtn}
-            <button type="button" id="kit-result-download-btn" class="btn-boxy btn-primary-nothing px-5 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
+            <button type="button" id="kit-result-download-btn" class="btn-boxy btn-primary-nothing flex-1 sm:flex-none px-5 py-2 min-h-[38px] bg-brand-yellow text-black text-xs font-black flex items-center justify-center gap-1.5">
               ${svgIcon('download', 'w-4 h-4')}
               <span>DOWNLOAD</span>
             </button>
@@ -343,29 +343,29 @@
     const isPureViewer = ['pdf-viewer', 'pdf-presentation', 'image-viewer'].includes(curToolId);
 
     container.innerHTML = `
-      <div class="space-y-5">
-        <div class="drop-zone-boxy p-6 sm:p-8 text-center cursor-pointer flex flex-col items-center justify-center bg-black/10 relative" id="kit-drop-zone">
+      <div class="space-y-4 sm:space-y-5">
+        <div class="drop-zone-boxy p-5 sm:p-8 text-center cursor-pointer flex flex-col items-center justify-center bg-black/10 relative" id="kit-drop-zone">
           <input type="file" id="kit-file-input" class="hidden" accept="${esc(accept)}" ${multiple ? 'multiple' : ''}/>
-          <span id="kit-dz-icon" class="kit-icon-slot text-brand-yellow mb-2 transition-transform">${svgIcon('file-up', 'w-10 h-10')}</span>
-          <div id="kit-dz-hint" class="text-base sm:text-lg font-black uppercase">${esc(defaultHint)}</div>
-          <div id="kit-file-chosen" class="text-xs font-mono text-brand-lime mt-2 font-bold flex flex-wrap items-center justify-center gap-2"></div>
-          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
-            <button type="button" id="kit-choose-btn" class="btn-boxy px-6 py-2.5 bg-brand-lime text-black text-xs font-black flex items-center gap-1.5">
+          <span id="kit-dz-icon" class="kit-icon-slot text-brand-yellow mb-2 transition-transform">${svgIcon('file-up', 'w-9 h-9 sm:w-10 sm:h-10')}</span>
+          <div id="kit-dz-hint" class="text-sm sm:text-lg font-black uppercase">${esc(defaultHint)}</div>
+          <div id="kit-file-chosen" class="text-xs font-mono text-brand-lime mt-2 font-bold flex flex-wrap items-center justify-center gap-2 break-all"></div>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-3.5 w-full sm:w-auto">
+            <button type="button" id="kit-choose-btn" class="btn-boxy w-full sm:w-auto px-6 py-2.5 min-h-[42px] bg-brand-lime text-black text-xs font-black flex items-center justify-center gap-1.5">
               ${svgIcon('folder-open', 'w-4 h-4')}
               <span>Choose File${multiple ? 's' : ''}</span>
             </button>
-            <button type="button" id="kit-clear-files-btn" class="hidden btn-boxy px-4 py-2.5 bg-card-bg text-xs font-black items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
+            <button type="button" id="kit-clear-files-btn" class="hidden btn-boxy px-4 py-2.5 min-h-[42px] bg-card-bg text-xs font-black items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
               ${svgIcon('x', 'w-3.5 h-3.5')}
               <span>Clear</span>
             </button>
           </div>
         </div>
-        ${showControls ? `<div id="kit-tool-controls" class="boxy-card p-5 space-y-4" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        ${showControls ? `<div id="kit-tool-controls" class="boxy-card p-3.5 sm:p-5 space-y-3 sm:space-y-4" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span class="text-xs font-mono opacity-75 flex items-center gap-2">
             <span class="nothing-dot-led"></span> ${isPureViewer ? 'Instant Viewer · Auto-opens on file drop' : 'Local RAM Engine Ready'}
           </span>
-          <button type="button" id="kit-run-btn" class="${isPureViewer ? 'hidden ' : ''}btn-boxy btn-primary-nothing px-7 py-3 bg-brand-yellow text-black text-sm font-black flex items-center gap-2">
+          <button type="button" id="kit-run-btn" class="${isPureViewer ? 'hidden ' : ''}btn-boxy btn-primary-nothing w-full sm:w-auto px-7 py-3 min-h-[44px] bg-brand-yellow text-black text-sm font-black flex items-center justify-center gap-2">
             ${svgIcon('zap', 'w-4 h-4')}
             <span>${esc(buttonLabel)}</span>
           </button>
@@ -521,34 +521,34 @@
     const showTextControls = hasMeaningfulControls(controlsHtml);
 
     container.innerHTML = `
-      <div class="space-y-4">
-        ${showTextControls ? `<div id="kit-text-controls" class="boxy-card p-4 flex flex-wrap items-center gap-3" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)">
-            <div class="flex items-center justify-between">
+      <div class="space-y-3.5 sm:space-y-4">
+        ${showTextControls ? `<div id="kit-text-controls" class="boxy-card p-3.5 sm:p-4 flex flex-wrap items-center gap-3" style="background:var(--card-bg)">${controlsHtml}</div>` : ''}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
+          <div class="boxy-card p-3.5 sm:p-4 space-y-2" style="background:var(--card-bg)">
+            <div class="flex items-center justify-between gap-2">
               <label class="text-xs font-black uppercase font-dotmatrix">${esc(inputLabel)}</label>
-              <button type="button" id="kit-clear-in" class="text-[11px] font-bold underline opacity-75">Clear</button>
+              <button type="button" id="kit-clear-in" class="px-3 py-1.5 min-h-[34px] rounded-lg border border-black/40 bg-black/15 hover:bg-brand-yellow hover:text-black text-[11px] font-black uppercase">Clear</button>
             </div>
-            <textarea id="kit-in-a" rows="10" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)">${esc(defaultInput)}</textarea>
+            <textarea id="kit-in-a" rows="6" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none sm:min-h-[210px]" style="color:var(--fg)">${esc(defaultInput)}</textarea>
             ${secondaryLabel !== null ? `
               <label class="text-xs font-black uppercase font-dotmatrix block pt-1">${esc(secondaryLabel)}</label>
               <textarea id="kit-in-b" rows="4" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)">${esc(defaultSecondary)}</textarea>
             ` : ''}
           </div>
-          <div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)">
+          <div class="boxy-card p-3.5 sm:p-4 space-y-2" style="background:var(--card-bg)">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <label class="text-xs font-black uppercase font-dotmatrix">${esc(outputLabel)}</label>
               <div class="flex items-center gap-2">
-                <button type="button" id="kit-copy-out" class="sticker-badge px-2.5 py-1 rounded bg-brand-cyan text-black text-[10px]">Copy</button>
-                <button type="button" id="kit-dl-out" class="sticker-badge px-2.5 py-1 rounded bg-brand-lime text-black text-[10px]">Download</button>
+                <button type="button" id="kit-copy-out" class="sticker-badge px-3 py-1.5 min-h-[34px] rounded-lg bg-brand-cyan text-black text-[11px] inline-flex items-center justify-center">Copy</button>
+                <button type="button" id="kit-dl-out" class="sticker-badge px-3 py-1.5 min-h-[34px] rounded-lg bg-brand-lime text-black text-[11px] inline-flex items-center justify-center">Download</button>
               </div>
             </div>
-            <textarea id="kit-out" rows="10" readonly class="w-full p-3 rounded-xl border-2 border-black bg-black/20 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)"></textarea>
-            <div id="kit-extra-out" class="text-xs font-mono pt-1 space-y-2"></div>
+            <textarea id="kit-out" rows="6" readonly class="w-full p-3 rounded-xl border-2 border-black bg-black/20 font-mono text-xs sm:text-sm outline-none sm:min-h-[210px]" style="color:var(--fg)"></textarea>
+            <div id="kit-extra-out" class="text-xs font-mono pt-1 space-y-2 overflow-x-auto max-w-full"></div>
           </div>
         </div>
         <div class="flex justify-end">
-          <button type="button" id="kit-run-btn" class="btn-boxy btn-primary-nothing px-7 py-3 bg-brand-yellow text-black text-sm font-black flex items-center gap-2">
+          <button type="button" id="kit-run-btn" class="btn-boxy btn-primary-nothing w-full sm:w-auto px-7 py-3 min-h-[44px] bg-brand-yellow text-black text-sm font-black flex items-center justify-center gap-2">
             ${svgIcon('zap', 'w-4 h-4')}
             <span>${esc(actionLabel)}</span>
           </button>

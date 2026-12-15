@@ -196,7 +196,14 @@
         bottom: calc(76px + var(--safe-bottom) + 12px) !important;
         right: 12px !important;
         left: 12px !important;
-        max-width: none !important;
+        width: auto !important;
+        max-width: calc(100vw - 24px) !important;
+      }
+      #toast-container .toast-item-anim {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0.65rem 0.85rem !important;
+        font-size: 0.78rem !important;
       }
     }
 
@@ -331,9 +338,6 @@
       box-shadow: 4px 4px 0px #000000;
       font-weight: 700;
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, color 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
     }
     .btn-boxy:hover {
       transform: translate(-3px, -3px) scale(1.015);
@@ -794,7 +798,7 @@
         </button>
 
         <!-- CTA Button -->
-        <a href="#tools" onclick="router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;" class="hidden lg:inline-flex btn-boxy px-5 py-2.5 bg-brand-lime text-black text-sm font-extrabold items-center gap-2 whitespace-nowrap">
+        <a href="/#tools" onclick="router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;" class="hidden lg:inline-flex btn-boxy px-5 py-2.5 bg-brand-lime text-black text-sm font-extrabold items-center gap-2 whitespace-nowrap">
           <span>Explore Tools</span>
           <span class="kit-icon-slot text-sm font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-down" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
         </a>
@@ -806,28 +810,28 @@
   <div id="a11y-announcer" class="sr-only" role="status" aria-live="polite"></div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-6 md:bottom-20 right-6 z-50 flex flex-col gap-3 max-w-md pointer-events-none" aria-live="polite"></div>
+  <div id="toast-container" class="fixed bottom-6 md:bottom-20 right-6 z-50 flex flex-col gap-2.5 w-[calc(100vw-24px)] sm:w-auto max-w-md pointer-events-none" aria-live="polite"></div>
 
   <!-- Quick Search Modal -->
-  <div id="search-modal" role="dialog" aria-modal="true" aria-label="Quick Tool Search" onclick="if(event.target === this) closeSearchModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
-    <div class="modal-spring-box w-full max-w-xl rounded-3xl p-5 sm:p-6 border-4 border-black boxy-shadow bg-card-bg" style="background-color: var(--card-bg)">
-      <div class="flex items-center justify-between pb-4 border-b-3 border-black gap-2">
-        <div class="flex items-center gap-3 w-full min-w-0">
-          <span class="kit-icon-slot text-brand-pink text-3xl font-black shrink-0" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="search" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+  <div id="search-modal" role="dialog" aria-modal="true" aria-label="Quick Tool Search" onclick="if(event.target === this) closeSearchModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-start sm:items-center justify-center p-3 pt-10 sm:p-4">
+    <div class="modal-spring-box w-full max-w-xl max-h-[85dvh] flex flex-col rounded-2xl sm:rounded-3xl p-4 sm:p-6 border-4 border-black boxy-shadow bg-card-bg" style="background-color: var(--card-bg)">
+      <div class="flex items-center justify-between pb-3 sm:pb-4 border-b-3 border-black gap-2">
+        <div class="flex items-center gap-2.5 sm:gap-3 w-full min-w-0">
+          <span class="kit-icon-slot text-brand-pink text-2xl sm:text-3xl font-black shrink-0" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="search" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
           <input type="text" id="tool-search-input" placeholder="Type tool name (merge, compress, sign, ocr)..." 
                  autocomplete="off" spellcheck="false"
-                 class="w-full bg-transparent border-none focus:ring-0 text-lg sm:text-xl font-bold placeholder-neutral-500 font-sans outline-none"
+                 class="w-full bg-transparent border-none focus:ring-0 text-base sm:text-xl font-bold placeholder-neutral-500 font-sans outline-none"
                  style="color: var(--fg);"
                  oninput="filterToolsInModal(this.value)"/>
         </div>
-        <button type="button" id="modal-search-clear" onclick="clearModalSearch()" class="hidden w-8 h-8 rounded-lg border-2 border-black/30 hover:bg-brand-yellow hover:text-black items-center justify-center shrink-0" aria-label="Clear search query">
+        <button type="button" id="modal-search-clear" onclick="clearModalSearch()" class="hidden w-9 h-9 rounded-lg border-2 border-black/30 hover:bg-brand-yellow hover:text-black items-center justify-center shrink-0" aria-label="Clear search query">
           <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
         </button>
         <button type="button" onclick="closeSearchModal()" class="w-9 h-9 rounded-lg bg-red-500 text-white border-2 border-black flex items-center justify-center hover:scale-105 shrink-0" aria-label="Close search">
           <span class="kit-icon-slot font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
         </button>
       </div>
-      <div id="search-results" role="listbox" aria-label="Matching tools" class="mt-4 max-h-80 overflow-y-auto space-y-2.5 pr-1">
+      <div id="search-results" role="listbox" aria-label="Matching tools" class="mt-3 sm:mt-4 max-h-72 sm:max-h-80 overflow-y-auto space-y-2 pr-1">
         <!-- Populated via JS -->
       </div>
       <div class="mt-3 pt-2.5 border-t border-black/20 flex items-center justify-between text-[10px] font-mono opacity-75">
@@ -908,25 +912,25 @@
     <div id="view-home" class="view-panel view-enter">
       
       <!-- HERO SECTION -->
-      <section class="relative pt-14 pb-12 md:pt-20 md:pb-16 max-w-7xl mx-auto px-6 text-center">
+      <section class="relative pt-7 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16 max-w-7xl mx-auto px-3.5 sm:px-6 text-center">
         <!-- Floating Sticker Badges -->
-        <div class="flex items-center justify-center gap-3 flex-wrap mb-6">
-          <span class="sticker-badge px-4 py-1.5 rounded-full bg-brand-pink text-white text-xs -rotate-3 hover-wiggle cursor-default inline-flex items-center gap-1.5">
+        <div class="flex items-center justify-center gap-2 sm:gap-3 flex-wrap mb-4 sm:mb-6">
+          <span class="sticker-badge px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-brand-pink text-white text-[11px] sm:text-xs -rotate-2 hover-wiggle cursor-default inline-flex items-center gap-1.5">
             <span class="kit-icon-slot text-sm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="shield" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>
             <span>100% IN-BROWSER</span>
           </span>
-          <span class="sticker-badge px-4 py-1.5 rounded-full bg-brand-lime text-black text-xs rotate-2 hover-wiggle cursor-default inline-flex items-center gap-1.5">
+          <span class="sticker-badge px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-brand-lime text-black text-[11px] sm:text-xs rotate-1 hover-wiggle cursor-default inline-flex items-center gap-1.5">
             <span class="kit-icon-slot text-sm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="badge-check" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/><path d="m16 9-5.5 5.5L8 12"/></svg></span>
             <span>NO FILE SIZE LIMITS</span>
           </span>
-          <span class="sticker-badge px-4 py-1.5 rounded-full bg-brand-cyan text-black text-xs -rotate-1 hover-wiggle cursor-default inline-flex items-center gap-1.5">
+          <span class="sticker-badge px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-brand-cyan text-black text-[11px] sm:text-xs -rotate-1 hover-wiggle cursor-default inline-flex items-center gap-1.5">
             <span class="kit-icon-slot text-sm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></span>
             <span>INSTANT WASM</span>
           </span>
         </div>
 
         <!-- Theme Mode Picker (Nothing OS × Original Colorful) -->
-        <div class="flex items-center justify-center gap-2 flex-wrap mb-6">
+        <div class="flex items-center justify-center gap-2 flex-wrap mb-4 sm:mb-6">
           <span class="text-[10px] font-mono uppercase tracking-wider opacity-75 mr-1 flex items-center gap-1.5">
             <span class="nothing-dot-led"></span> THEME:
           </span>
@@ -934,65 +938,65 @@
         </div>
 
         <!-- Big Punchy Boxy Headline -->
-        <h1 class="hero-title text-4xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 max-w-5xl mx-auto leading-none uppercase">
-          <span class="inline-block px-3 py-1 bg-brand-lime text-black border-4 border-black boxy-shadow -rotate-1 mb-2 font-dotmatrix">572+ LOCAL TOOLS</span><br/>
+        <h1 class="hero-title text-3xl sm:text-6xl md:text-7xl font-black tracking-tight mb-4 sm:mb-6 max-w-5xl mx-auto leading-tight sm:leading-none uppercase">
+          <span class="inline-block px-3 py-1 bg-brand-lime text-black border-4 border-black boxy-shadow -rotate-1 mb-1.5 sm:mb-2 font-dotmatrix">572+ LOCAL TOOLS</span><br/>
           <span class="inline-block px-3 py-1 bg-brand-pink text-white border-4 border-black boxy-shadow rotate-1 mt-1">PDF, IMAGE, DEV &amp; MORE.</span>
         </h1>
 
         <!-- Subtitle -->
-        <p class="text-base sm:text-xl text-neutral-300 max-w-2xl mx-auto mb-8 font-bold leading-relaxed">
+        <p class="text-sm sm:text-xl text-neutral-300 max-w-2xl mx-auto mb-6 sm:mb-8 font-bold leading-relaxed">
           Every PDF, Image, Data, Dev, Text, Design, Business, Security, and Audio/Video utility running 100% locally in browser RAM.
           Nothing OS dot-matrix precision meets vibrant multi-color craft.
         </p>
 
         <!-- Big Dual CTA Buttons -->
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
-          <a href="#tools" class="btn-boxy btn-primary-nothing w-full sm:w-auto px-8 py-4 bg-brand-yellow text-black text-base sm:text-lg font-black flex items-center justify-center gap-3">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-6 sm:mb-10">
+          <a href="#tools" class="btn-boxy btn-primary-nothing w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 min-h-[48px] bg-brand-yellow text-black text-sm sm:text-lg font-black flex items-center justify-center gap-2.5 sm:gap-3">
             <span id="hero-browse-count" class="font-dotmatrix">BROWSE ALL 572 TOOLS</span>
             <span class="kit-icon-slot font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-down" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
           </a>
-          <button onclick="openSearchModal()" class="btn-boxy w-full sm:w-auto px-8 py-4 bg-brand-cyan text-black text-base sm:text-lg font-black flex items-center justify-center gap-2">
+          <button onclick="openSearchModal()" class="btn-boxy w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 min-h-[48px] bg-brand-cyan text-black text-sm sm:text-lg font-black flex items-center justify-center gap-2">
             <span class="kit-icon-slot font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="search" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
             <span>QUICK SEARCH (CTRL+K)</span>
           </button>
         </div>
 
         <!-- Favorites & Recent Workspace Strip -->
-        <div id="kit-recent-strip" class="hidden max-w-4xl mx-auto mb-6 text-left"></div>
+        <div id="kit-recent-strip" class="hidden max-w-4xl mx-auto mb-5 sm:mb-6 text-left"></div>
 
         <!-- Trust Badges Row -->
-        <div class="inline-grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto w-full">
-          <div class="p-4 rounded-2xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center gap-3 font-bold text-sm" style="background-color: var(--card-bg)">
-            <span class="kit-icon-slot text-brand-lime text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="lock" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <div class="inline-grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 max-w-4xl mx-auto w-full">
+          <div class="p-3 sm:p-4 rounded-2xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center gap-2.5 sm:gap-3 font-bold text-xs sm:text-sm" style="background-color: var(--card-bg)">
+            <span class="kit-icon-slot text-brand-lime text-xl sm:text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="lock" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
             <span>Zero Cloud Uploads</span>
           </div>
-          <div class="p-4 rounded-2xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center gap-3 font-bold text-sm" style="background-color: var(--card-bg)">
-            <span class="kit-icon-slot text-brand-pink text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="wifi-off" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg></span>
+          <div class="p-3 sm:p-4 rounded-2xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center gap-2.5 sm:gap-3 font-bold text-xs sm:text-sm" style="background-color: var(--card-bg)">
+            <span class="kit-icon-slot text-brand-pink text-xl sm:text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="wifi-off" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg></span>
             <span>Works 100% Offline</span>
           </div>
-          <div class="p-4 rounded-2xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center gap-3 font-bold text-sm" style="background-color: var(--card-bg)">
-            <span class="kit-icon-slot text-brand-yellow text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="wallet" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>
+          <div class="p-3 sm:p-4 rounded-2xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-center gap-2.5 sm:gap-3 font-bold text-xs sm:text-sm" style="background-color: var(--card-bg)">
+            <span class="kit-icon-slot text-brand-yellow text-xl sm:text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="wallet" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>
             <span>Free Forever, No Ads</span>
           </div>
         </div>
 
         <!-- FEATURED BENTO BOX: UNIVERSAL CONVERTER ("OMNICONVERT") -->
-        <div class="mt-8 max-w-4xl mx-auto w-full boxy-card card-theme-pink p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 text-left cursor-pointer group" onclick="router.navigate('universal')" role="button" tabindex="0" aria-label="Open Universal Converter: Convert any document, image, or spreadsheet format into any other format">
-          <div class="flex items-center gap-5">
-            <div class="w-16 h-16 rounded-2xl bg-brand-pink text-white border-3 border-black boxy-shadow flex items-center justify-center text-3xl font-black shrink-0 group-hover:rotate-12 transition-transform">
-              <span class="kit-icon-slot text-4xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
+        <div class="mt-6 sm:mt-8 max-w-4xl mx-auto w-full boxy-card card-theme-pink p-4 sm:p-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 sm:gap-6 text-left cursor-pointer group" onclick="router.navigate('universal')" role="button" tabindex="0" aria-label="Open Universal Converter: Convert any document, image, or spreadsheet format into any other format">
+          <div class="flex items-start sm:items-center gap-3.5 sm:gap-5 min-w-0">
+            <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-brand-pink text-white border-3 border-black boxy-shadow flex items-center justify-center text-2xl sm:text-3xl font-black shrink-0 group-hover:rotate-12 transition-transform">
+              <span class="kit-icon-slot text-3xl sm:text-4xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
             </div>
-            <div>
-              <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-                <span class="sticker-badge px-2.5 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black uppercase">NEW FEATURE</span>
-                <span class="sticker-badge px-2.5 py-0.5 rounded bg-black text-brand-lime text-[10px] font-black uppercase">ANY-TO-ANY</span>
-                <span class="text-xs font-mono font-bold text-neutral-300">100% CLIENT MEMORY</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 sm:gap-2 mb-1.5 flex-wrap">
+                <span class="sticker-badge px-2 sm:px-2.5 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black uppercase">NEW FEATURE</span>
+                <span class="sticker-badge px-2 sm:px-2.5 py-0.5 rounded bg-black text-brand-lime text-[10px] font-black uppercase">ANY-TO-ANY</span>
+                <span class="text-[11px] sm:text-xs font-mono font-bold text-neutral-300">100% CLIENT MEMORY</span>
               </div>
-              <h3 class="text-2xl sm:text-3xl font-black uppercase group-hover:text-brand-yellow transition-colors" style="color: var(--fg)">Universal Format Converter</h3>
+              <h3 class="text-lg sm:text-3xl font-black uppercase group-hover:text-brand-yellow transition-colors" style="color: var(--fg)">Universal Format Converter</h3>
               <p class="text-xs sm:text-sm font-bold text-neutral-300 mt-1">Convert ANY file type: PDF ⇄ Word, Excel/CSV ⇄ PDF Table, Images ⇄ PDF/WebP/PNG, Text/Markdown ⇄ DOCX/PDF.</p>
             </div>
           </div>
-          <button class="btn-boxy w-full md:w-auto px-6 py-3.5 bg-brand-yellow text-black text-sm font-black whitespace-nowrap shrink-0 group-hover:translate-x-1 transition-transform flex items-center justify-center gap-2">
+          <button class="btn-boxy w-full md:w-auto px-5 sm:px-6 py-3 sm:py-3.5 min-h-[44px] bg-brand-yellow text-black text-sm font-black whitespace-nowrap shrink-0 group-hover:translate-x-1 transition-transform flex items-center justify-center gap-2">
             <span>LAUNCH CONVERTER</span>
             <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-right" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
           </button>
@@ -1000,31 +1004,31 @@
       </section>
 
       <!-- TOOLS CATEGORY FILTER BAR -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 mb-8 space-y-4">
-        <div class="flex items-center justify-between flex-wrap gap-4 pb-4 border-b-4 border-black">
+      <section class="max-w-7xl mx-auto px-3.5 sm:px-6 mb-6 sm:mb-8 space-y-3.5 sm:space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-3 sm:gap-4 pb-3.5 sm:pb-4 border-b-4 border-black">
           <div class="flex items-center justify-between gap-3 w-full md:w-auto">
             <div>
               <span class="sticker-badge px-2.5 py-1 rounded bg-brand-orange text-black text-xs font-black font-dotmatrix">572+ TOOLS SUITE</span>
-              <h2 class="text-3xl sm:text-4xl font-black tracking-tight uppercase mt-2">Pick Your Tool</h2>
+              <h2 class="text-2xl sm:text-4xl font-black tracking-tight uppercase mt-2">Pick Your Tool</h2>
             </div>
-            <button type="button" id="mobile-cats-btn" onclick="window.openMobileDrawer && window.openMobileDrawer()" class="lg:hidden btn-boxy px-3.5 py-2 bg-card-bg text-xs font-black flex items-center gap-1.5 shrink-0" style="background-color: var(--card-bg); color: var(--fg)">
+            <button type="button" id="mobile-cats-btn" onclick="window.openMobileDrawer && window.openMobileDrawer()" class="lg:hidden btn-boxy px-3.5 py-2 min-h-[40px] bg-card-bg text-xs font-black flex items-center gap-1.5 shrink-0" style="background-color: var(--card-bg); color: var(--fg)">
               <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="layout-grid" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>
               <span>12 Categories</span>
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-            <div class="relative flex-1 min-w-[190px] md:w-64">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full md:w-auto">
+            <div class="relative flex-1 min-w-[180px] md:w-64">
               <span class="kit-icon-slot text-base absolute left-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="search" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
               <input id="grid-search-input" type="text" oninput="filterGridByQuery()" placeholder="Filter 572+ tools instantly..."
-                class="w-full pl-9 pr-9 py-2 rounded-xl border-2 border-black bg-card-bg text-xs font-bold outline-none" style="background-color: var(--card-bg); color: var(--fg);"/>
+                class="w-full min-h-[40px] pl-9 pr-9 py-2 rounded-xl border-2 border-black bg-card-bg text-xs font-bold outline-none" style="background-color: var(--card-bg); color: var(--fg);"/>
               <button type="button" id="grid-search-clear" onclick="window.clearGridSearch && window.clearGridSearch()" aria-label="Clear tool filter"
-                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg bg-black/20 hover:bg-brand-yellow hover:text-black flex items-center justify-center text-sm font-black">
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-black/20 hover:bg-brand-yellow hover:text-black flex items-center justify-center text-sm font-black">
                 &times;
               </button>
             </div>
             <select id="grid-sort-select" onchange="window.changeGridSort && window.changeGridSort(this.value)" aria-label="Sort tools"
-              class="kit-sort-select px-3 py-2 rounded-xl border-2 border-black text-xs font-black outline-none cursor-pointer">
+              class="kit-sort-select min-h-[40px] px-3 py-2 rounded-xl border-2 border-black text-xs font-black outline-none cursor-pointer">
               <option value="recommended">Recommended</option>
               <option value="az">A–Z</option>
               <option value="favorites">Favorites First</option>
@@ -1039,22 +1043,22 @@
         <!-- Legacy Core PDF Quick Sub-Filters -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 scroll-touch px-1" role="tablist" aria-label="Tool Categories">
           <span class="text-[10px] font-mono uppercase opacity-65 shrink-0 mr-1">PDF Quick Filter:</span>
-          <button onclick="router.navigate('universal')" class="cat-pill btn-boxy px-3.5 py-1.5 bg-brand-pink text-white text-xs font-black flex items-center gap-1.5 hover:bg-brand-yellow hover:text-black transition-colors whitespace-nowrap shrink-0" role="tab">
+          <button onclick="router.navigate('universal')" class="cat-pill btn-boxy px-3.5 py-2 bg-brand-pink text-white text-xs font-black flex items-center gap-1.5 hover:bg-brand-yellow hover:text-black transition-colors whitespace-nowrap shrink-0" role="tab">
             <span class="kit-icon-slot text-sm font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
             <span>Universal (Any-to-Any)</span>
           </button>
-          <button onclick="filterCategory('all', this)" id="all-tools-pill-cnt" class="cat-pill btn-boxy px-3.5 py-1.5 bg-brand-yellow text-black text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="true">All Tools (572)</button>
-          <button onclick="filterCategory('organize', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-lime text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Organize</button>
-          <button onclick="filterCategory('optimize', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-pink text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Optimize</button>
-          <button onclick="filterCategory('convert', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-cyan text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Convert</button>
-          <button onclick="filterCategory('edit', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-purple text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Edit & Sign</button>
-          <button onclick="filterCategory('secure', this)" class="cat-pill btn-boxy px-3.5 py-1.5 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-orange text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Security</button>
+          <button onclick="filterCategory('all', this)" id="all-tools-pill-cnt" class="cat-pill btn-boxy px-3.5 py-2 bg-brand-yellow text-black text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="true">All Tools (572)</button>
+          <button onclick="filterCategory('organize', this)" class="cat-pill btn-boxy px-3.5 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-lime text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Organize</button>
+          <button onclick="filterCategory('optimize', this)" class="cat-pill btn-boxy px-3.5 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-pink text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Optimize</button>
+          <button onclick="filterCategory('convert', this)" class="cat-pill btn-boxy px-3.5 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-cyan text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Convert</button>
+          <button onclick="filterCategory('edit', this)" class="cat-pill btn-boxy px-3.5 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-purple text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Edit & Sign</button>
+          <button onclick="filterCategory('secure', this)" class="cat-pill btn-boxy px-3.5 py-2 bg-card-bg text-neutral-300 hover:text-black hover:bg-brand-orange text-xs font-black whitespace-nowrap shrink-0" role="tab" aria-selected="false" style="background-color: var(--card-bg)">Security</button>
         </div>
       </section>
 
       <!-- BENTO BOX TOOL GRID -->
-      <section id="tools" class="max-w-7xl mx-auto px-6 pb-24 scroll-mt-28">
-        <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section id="tools" class="max-w-7xl mx-auto px-3.5 sm:px-6 pb-16 sm:pb-24 scroll-mt-24 sm:scroll-mt-28">
+        <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
 
         <!-- Merge PDF -->
         <div data-tool-id="merge" data-category="organize" class="tool-item-card boxy-card card-theme-lime p-6 sm:p-7 flex flex-col justify-between cursor-pointer group" role="button" tabindex="0" aria-label="Merge PDF: Combine multiple PDFs into a single unified document with drag-and-drop re-sequencing." onclick="router.navigate('merge')">
@@ -1761,16 +1765,16 @@
       </section>
 
       <!-- WHY CLIENT SIDE SECTION (NEO-BRUTALIST BENTO) -->
-      <section id="features" class="py-20 border-t-4 border-black" style="background-color: var(--card-bg-alt);">
-        <div class="max-w-7xl mx-auto px-6">
-          <div class="text-center max-w-3xl mx-auto mb-16">
+      <section id="features" class="py-12 sm:py-20 border-t-4 border-black" style="background-color: var(--card-bg-alt);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+          <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
             <span class="sticker-badge px-3 py-1 rounded bg-brand-pink text-white text-xs font-black">ZERO COMPROMISE</span>
-            <h2 class="text-3xl sm:text-5xl font-black tracking-tight uppercase mt-3">Why Traditional PDF Sites Suck</h2>
-            <p class="text-neutral-300 mt-4 font-bold text-base">Other sites upload your tax documents, contracts, and signatures to mystery cloud buckets. Here is how PDFZen breaks the mold:</p>
+            <h2 class="text-2xl sm:text-5xl font-black tracking-tight uppercase mt-3">Why Traditional PDF Sites Suck</h2>
+            <p class="text-neutral-300 mt-3 sm:mt-4 font-bold text-sm sm:text-base">Other sites upload your tax documents, contracts, and signatures to mystery cloud buckets. Here is how PDFZen breaks the mold:</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div class="boxy-card card-theme-lime p-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8">
+            <div class="boxy-card card-theme-lime p-5 sm:p-8">
               <div class="w-14 h-14 rounded-2xl bg-brand-lime text-black border-3 border-black boxy-shadow flex items-center justify-center text-3xl font-black mb-6">
                 <span class="kit-icon-slot text-3xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="shield-check" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
               </div>
@@ -1780,17 +1784,17 @@
               </p>
             </div>
 
-            <div class="boxy-card card-theme-pink p-8">
-              <div class="w-14 h-14 rounded-2xl bg-brand-pink text-white border-3 border-black boxy-shadow flex items-center justify-center text-3xl font-black mb-6">
-                <span class="kit-icon-slot text-3xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></span>
+            <div class="boxy-card card-theme-pink p-5 sm:p-8">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-brand-pink text-white border-3 border-black boxy-shadow flex items-center justify-center text-2xl sm:text-3xl font-black mb-4 sm:mb-6">
+                <span class="kit-icon-slot text-2xl sm:text-3xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></span>
               </div>
-              <h3 class="text-xl font-black uppercase mb-3">Zero Upload Queues</h3>
+              <h3 class="text-lg sm:text-xl font-black uppercase mb-2 sm:mb-3">Zero Upload Queues</h3>
               <p class="text-sm font-medium leading-relaxed opacity-90">
                 Tired of waiting 3 minutes for a cloud server to compress a 40MB file? PDFZen directly taps into your GPU & CPU multi-threading via WebAssembly.
               </p>
             </div>
 
-            <div class="boxy-card card-theme-yellow p-8">
+            <div class="boxy-card card-theme-yellow p-5 sm:p-8">
               <div class="w-14 h-14 rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center text-3xl font-black mb-6">
                 <span class="kit-icon-slot text-3xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="smile" aria-hidden="true"><path d="M15 10V9"/><path d="M16.472 15a6 6 0 0 1-8.943 0"/><path d="M9 10V9"/><circle cx="12" cy="12" r="10"/></svg></span>
               </div>
@@ -1804,13 +1808,13 @@
       </section>
 
       <!-- FREQUENTLY ASKED QUESTIONS -->
-      <section id="faq" class="py-20 max-w-4xl mx-auto px-6">
-        <div class="text-center mb-12">
+      <section id="faq" class="py-12 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6">
+        <div class="text-center mb-8 sm:mb-12">
           <span class="sticker-badge px-3 py-1 rounded bg-brand-cyan text-black text-xs font-black">GOT QUESTIONS?</span>
-          <h2 class="text-3xl sm:text-4xl font-black tracking-tight uppercase mt-3">FAQ for the Curious</h2>
+          <h2 class="text-2xl sm:text-4xl font-black tracking-tight uppercase mt-3">FAQ for the Curious</h2>
         </div>
-        <div class="space-y-4">
-          <details class="boxy-card p-6 cursor-pointer group" style="background-color: var(--card-bg)">
+        <div class="space-y-3 sm:space-y-4">
+          <details class="boxy-card p-4 sm:p-6 cursor-pointer group" style="background-color: var(--card-bg)">
             <summary class="font-black text-lg flex items-center justify-between list-none">
               <span>Is my confidential file really safe?</span>
               <span class="kit-icon-slot text-2xl font-black group-open:rotate-180 transition-transform" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
@@ -1864,63 +1868,63 @@
     </div>
 
     <!-- VIEW: UNIVERSAL FORMAT CONVERTER ("OMNICONVERT") -->
-    <div id="view-universal" class="view-panel hidden max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div id="view-universal" class="view-panel hidden max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-10">
       
       <!-- Top Bar: Back Button & Tool Tag -->
-      <div class="flex items-center justify-between mb-8">
-        <button onclick="router.navigate('home')" class="btn-boxy px-5 py-2.5 bg-card-bg text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-8">
+        <button onclick="router.navigate('home')" class="btn-boxy px-4 sm:px-5 py-2 sm:py-2.5 min-h-[40px] bg-card-bg text-xs sm:text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
           <span class="kit-icon-slot text-base group-hover:-translate-x-1 transition-transform font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-left" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
           <span>ALL TOOLS</span>
         </button>
-        <span class="sticker-badge px-3 py-1.5 rounded-lg bg-brand-pink text-white text-xs font-black">
+        <span class="sticker-badge px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand-pink text-white text-[11px] sm:text-xs font-black">
           OMNICONVERT MATRIX
         </span>
       </div>
 
       <!-- Tool Header in Bento Box -->
-      <div class="boxy-card card-theme-pink p-6 sm:p-8 mb-8 flex flex-col sm:flex-row items-center gap-6">
-        <div class="w-20 h-20 rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white text-4xl shrink-0">
-          <span class="kit-icon-slot text-5xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
+      <div class="boxy-card card-theme-pink p-3.5 sm:p-7 mb-4 sm:mb-7 flex flex-row items-center gap-3.5 sm:gap-6">
+        <div class="w-12 h-12 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white text-2xl sm:text-4xl shrink-0">
+          <span class="kit-icon-slot text-3xl sm:text-5xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
         </div>
-          <div class="text-center sm:text-left">
-            <div class="flex items-center gap-2 justify-center sm:justify-start mb-1">
-              <span class="sticker-badge px-2 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black uppercase">ANY-TO-ANY ENGINE</span>
-              <span class="text-xs font-mono font-bold text-neutral-300">100% IN-BROWSER</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl font-black tracking-tight uppercase" style="color: var(--fg)">Universal Converter</h1>
-            <p class="text-neutral-300 text-sm sm:text-base mt-1.5 font-bold">Select any document, image, or data file and convert it into any compatible format with real-time browser acceleration.</p>
+        <div class="text-left min-w-0 flex-1">
+          <div class="flex items-center gap-2 justify-start mb-1 flex-wrap">
+            <span class="sticker-badge px-2 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black uppercase">ANY-TO-ANY ENGINE</span>
+            <span class="text-[11px] sm:text-xs font-mono font-bold text-neutral-300">100% IN-BROWSER</span>
           </div>
+          <h1 class="text-xl sm:text-4xl font-black tracking-tight uppercase leading-tight" style="color: var(--fg)">Universal Converter</h1>
+          <p class="text-neutral-300 text-xs sm:text-base mt-1 font-bold line-clamp-2 sm:line-clamp-none">Select any document, image, or data file and convert it into any compatible format with real-time browser acceleration.</p>
+        </div>
       </div>
 
       <!-- MAIN INTERACTIVE WORKSPACE CARD -->
-      <div class="boxy-card p-4 sm:p-8 md:p-10" style="background-color: var(--card-bg);">
+      <div class="boxy-card p-3.5 sm:p-8 md:p-10" style="background-color: var(--card-bg);">
         
         <!-- STEP 1: UNIVERSAL FILE UPLOAD ZONE -->
-        <div id="univ-upload-step" class="space-y-6">
-          <div id="univ-drop-zone" class="drop-zone-boxy p-10 sm:p-16 text-center cursor-pointer flex flex-col items-center justify-center bg-black/5 hover:bg-black/10">
+        <div id="univ-upload-step" class="space-y-4 sm:space-y-6">
+          <div id="univ-drop-zone" class="drop-zone-boxy p-5 sm:p-14 text-center cursor-pointer flex flex-col items-center justify-center bg-black/5 hover:bg-black/10">
             <input type="file" id="univ-file-input" class="hidden" accept=".pdf,.docx,.doc,.xlsx,.csv,.txt,.md,.html,.htm,.jpg,.jpeg,.png,.webp,.svg,.json,.bmp,.gif"/>
-            <div class="w-24 h-24 rounded-3xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white mb-6 hover-wiggle">
-              <span class="kit-icon-slot text-5xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="upload-cloud" aria-hidden="true"><path d="M12 13v8"/><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"/><path d="m9 16 3-3 3 3"/></svg></span>
+            <div class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white mb-3.5 sm:mb-6 hover-wiggle">
+              <span class="kit-icon-slot text-4xl sm:text-5xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="upload-cloud" aria-hidden="true"><path d="M12 13v8"/><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"/><path d="m9 16 3-3 3 3"/></svg></span>
             </div>
-            <h3 class="text-2xl sm:text-3xl font-black uppercase mb-2">Drop Any File to Convert</h3>
-            <p class="text-neutral-300 text-sm max-w-lg mb-6 font-bold">PDF, Word (.docx), Excel/CSV, Text, Markdown, HTML, JSON, or Images (JPG, PNG, WebP, SVG)</p>
+            <h3 class="text-lg sm:text-3xl font-black uppercase mb-1.5 sm:mb-2">Drop Any File to Convert</h3>
+            <p class="text-neutral-300 text-xs sm:text-sm max-w-lg mb-4 sm:mb-6 font-bold">PDF, Word (.docx), Excel/CSV, Text, Markdown, HTML, JSON, or Images (JPG, PNG, WebP, SVG)</p>
             
             <!-- Supported Format Badges -->
-            <div class="flex items-center justify-center gap-2 flex-wrap max-w-xl mb-6">
-              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-yellow text-black text-[11px] font-extrabold">PDF</span>
-              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-cyan text-black text-[11px] font-extrabold">WORD (.DOCX)</span>
-              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-lime text-black text-[11px] font-extrabold">CSV / EXCEL</span>
-              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-pink text-white text-[11px] font-extrabold">JPG / PNG / WEBP</span>
-              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-orange text-black text-[11px] font-extrabold">JSON</span>
-              <span class="sticker-badge px-2.5 py-1 rounded bg-brand-purple text-black text-[11px] font-extrabold">TXT / MARKDOWN</span>
-              <span class="sticker-badge px-2.5 py-1 rounded bg-emerald-400 text-black text-[11px] font-extrabold">HTML</span>
+            <div class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap max-w-xl mb-4 sm:mb-6">
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brand-yellow text-black text-[10px] sm:text-[11px] font-extrabold">PDF</span>
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brand-cyan text-black text-[10px] sm:text-[11px] font-extrabold">WORD (.DOCX)</span>
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brand-lime text-black text-[10px] sm:text-[11px] font-extrabold">CSV / EXCEL</span>
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brand-pink text-white text-[10px] sm:text-[11px] font-extrabold">JPG / PNG / WEBP</span>
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brand-orange text-black text-[10px] sm:text-[11px] font-extrabold">JSON</span>
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brand-purple text-black text-[10px] sm:text-[11px] font-extrabold">TXT / MARKDOWN</span>
+              <span class="sticker-badge px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-emerald-400 text-black text-[10px] sm:text-[11px] font-extrabold">HTML</span>
             </div>
 
-            <button type="button" onclick="document.getElementById('univ-file-input').click()" class="btn-boxy px-8 py-3.5 bg-brand-yellow text-black text-base font-black flex items-center gap-2">
+            <button type="button" onclick="document.getElementById('univ-file-input').click()" class="btn-boxy w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 min-h-[46px] bg-brand-yellow text-black text-sm sm:text-base font-black flex items-center justify-center gap-2">
               <span class="kit-icon-slot text-xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="file-up" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></svg></span>
               <span>Select File from Device</span>
             </button>
-            <p class="text-xs text-neutral-400 font-mono mt-4 font-bold">Zero Server Uploads • Multi-Format Matrix • Hardware Accelerated</p>
+            <p class="text-[11px] sm:text-xs text-neutral-400 font-mono mt-3.5 sm:mt-4 font-bold">Zero Server Uploads • Multi-Format Matrix • Hardware Accelerated</p>
           </div>
         </div>
 
@@ -2045,64 +2049,64 @@
     </div>
 
     <!-- VIEW: WORKSPACE TOOL RUNNER -->
-    <div id="view-tool" class="view-panel hidden max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div id="view-tool" class="view-panel hidden max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-10">
       
       <!-- Top Bar: Back Button & Tool Tag -->
-      <div class="flex items-center justify-between mb-8">
-        <button onclick="router.navigate('home')" class="btn-boxy px-5 py-2.5 bg-card-bg text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-8">
+        <button onclick="router.navigate('home')" class="btn-boxy px-4 sm:px-5 py-2 sm:py-2.5 min-h-[40px] bg-card-bg text-xs sm:text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
           <span class="kit-icon-slot text-base group-hover:-translate-x-1 transition-transform font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-left" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
           <span>ALL TOOLS</span>
         </button>
-        <span id="tool-badge" class="sticker-badge px-3 py-1.5 rounded-lg bg-brand-yellow text-black text-xs font-black">
+        <span id="tool-badge" class="sticker-badge px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand-yellow text-black text-[11px] sm:text-xs font-black">
           TOOL WORKSPACE
         </span>
       </div>
 
       <!-- Tool Header in Bento Box -->
-      <div class="boxy-card p-6 sm:p-8 mb-8 flex flex-col sm:flex-row items-center gap-6" style="background-color: var(--card-bg);">
-        <div id="tool-icon-wrapper" class="w-20 h-20 rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white text-4xl shrink-0">
-          <span id="tool-header-icon" class="kit-icon-slot text-5xl font-black" data-icon="wrench" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="wrench" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg></span>
+      <div class="boxy-card p-3.5 sm:p-7 mb-4 sm:mb-7 flex flex-row items-center gap-3.5 sm:gap-6" style="background-color: var(--card-bg);">
+        <div id="tool-icon-wrapper" class="w-12 h-12 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white text-2xl sm:text-4xl shrink-0">
+          <span id="tool-header-icon" class="kit-icon-slot text-3xl sm:text-5xl font-black" data-icon="wrench" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="wrench" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg></span>
         </div>
-        <div class="text-center sm:text-left">
-          <h1 id="tool-title" class="text-3xl sm:text-4xl font-black tracking-tight uppercase">Tool Name</h1>
-          <p id="tool-desc" class="text-neutral-300 text-sm sm:text-base mt-1.5 font-bold">Tool description goes here.</p>
+        <div class="text-left min-w-0 flex-1">
+          <h1 id="tool-title" class="text-xl sm:text-4xl font-black tracking-tight uppercase leading-tight truncate">Tool Name</h1>
+          <p id="tool-desc" class="text-neutral-300 text-xs sm:text-base mt-1 font-bold line-clamp-2 sm:line-clamp-none">Tool description goes here.</p>
         </div>
       </div>
 
       <!-- MAIN INTERACTIVE WORKSPACE CARD -->
-      <div class="boxy-card p-4 sm:p-8 md:p-10" style="background-color: var(--card-bg);">
+      <div class="boxy-card p-3.5 sm:p-8 md:p-10" style="background-color: var(--card-bg);">
         
         <!-- STEP 1: FILE UPLOAD ZONE -->
-        <div id="upload-step" class="space-y-6">
-          <div id="drop-zone" class="drop-zone-boxy p-10 sm:p-16 text-center cursor-pointer flex flex-col items-center justify-center bg-black/5 hover:bg-black/10">
+        <div id="upload-step" class="space-y-4 sm:space-y-6">
+          <div id="drop-zone" class="drop-zone-boxy p-5 sm:p-14 text-center cursor-pointer flex flex-col items-center justify-center bg-black/5 hover:bg-black/10">
             <input type="file" id="file-input" class="hidden" multiple/>
-            <div class="w-24 h-24 rounded-3xl bg-brand-yellow border-3 border-black boxy-shadow flex items-center justify-center text-black mb-6 hover-wiggle">
-              <span id="upload-icon" class="kit-icon-slot text-5xl font-black" data-icon="upload-cloud" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="upload-cloud" aria-hidden="true"><path d="M12 13v8"/><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"/><path d="m9 16 3-3 3 3"/></svg></span>
+            <div class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-brand-yellow border-3 border-black boxy-shadow flex items-center justify-center text-black mb-3.5 sm:mb-6 hover-wiggle">
+              <span id="upload-icon" class="kit-icon-slot text-4xl sm:text-5xl font-black" data-icon="upload-cloud" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="upload-cloud" aria-hidden="true"><path d="M12 13v8"/><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"/><path d="m9 16 3-3 3 3"/></svg></span>
             </div>
-            <h3 class="text-2xl sm:text-3xl font-black uppercase mb-2" id="upload-heading">Select PDF files</h3>
-            <p class="text-neutral-300 text-sm max-w-md mb-6 font-bold" id="upload-subheading">Drag and drop files here, or click to browse from your device</p>
-            <button type="button" onclick="document.getElementById('file-input').click()" class="btn-boxy px-8 py-3.5 bg-brand-lime text-black text-base font-black flex items-center gap-2">
+            <h3 class="text-lg sm:text-3xl font-black uppercase mb-1.5 sm:mb-2" id="upload-heading">Select PDF files</h3>
+            <p class="text-neutral-300 text-xs sm:text-sm max-w-md mb-4 sm:mb-6 font-bold" id="upload-subheading">Drag and drop files here, or click to browse from your device</p>
+            <button type="button" onclick="document.getElementById('file-input').click()" class="btn-boxy w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 min-h-[46px] bg-brand-lime text-black text-sm sm:text-base font-black flex items-center justify-center gap-2">
               <span class="kit-icon-slot text-xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="folder-open" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></span>
               <span>Choose Files</span>
             </button>
-            <p id="upload-limit-notice" class="text-xs text-neutral-400 font-mono mt-4 font-bold">⚡ 100% Unlimited File Size • In-Memory Processing • Zero Server Caps</p>
+            <p id="upload-limit-notice" class="text-[11px] sm:text-xs text-neutral-400 font-mono mt-3.5 sm:mt-4 font-bold">⚡ 100% Unlimited File Size • In-Memory Processing • Zero Server Caps</p>
           </div>
         </div>
 
         <!-- STEP 2: TOOL CONFIGURATION & FILE MANAGEMENT -->
-        <div id="config-step" class="hidden space-y-8">
+        <div id="config-step" class="hidden space-y-5 sm:space-y-8">
           <!-- Files List / Summary Strip -->
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b-3 border-black pb-4">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="kit-icon-slot text-brand-lime text-2xl font-black shrink-0" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="file-text" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
-              <h3 class="font-black text-lg uppercase truncate" id="files-summary-title">Loaded Documents</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b-3 border-black pb-3.5 sm:pb-4">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <span class="kit-icon-slot text-brand-lime text-xl sm:text-2xl font-black shrink-0" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="file-text" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+              <h3 class="font-black text-base sm:text-lg uppercase truncate" id="files-summary-title">Loaded Documents</h3>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="resetWorkspace()" class="btn-boxy px-3.5 py-1.5 bg-red-500 text-white text-xs font-bold flex items-center gap-1">
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <button type="button" onclick="resetWorkspace()" class="btn-boxy px-3.5 py-2 min-h-[38px] bg-red-500 text-white text-xs font-bold flex items-center gap-1">
                 <span class="kit-icon-slot text-sm font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="rotate-ccw" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
                 <span>Change File</span>
               </button>
-              <button id="add-more-btn" type="button" onclick="document.getElementById('file-input').click()" class="hidden btn-boxy px-3.5 py-1.5 bg-brand-cyan text-black text-xs font-bold flex items-center gap-1">
+              <button id="add-more-btn" type="button" onclick="document.getElementById('file-input').click()" class="hidden btn-boxy px-3.5 py-2 min-h-[38px] bg-brand-cyan text-black text-xs font-bold items-center gap-1">
                 <span class="kit-icon-slot text-sm font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="plus" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>
                 <span>Add More</span>
               </button>
@@ -2112,17 +2116,17 @@
           <div id="tool-error-banner" class="hidden kit-error-card p-4 rounded-xl bg-red-500/15 border-2 border-red-500 text-left space-y-2"></div>
 
           <!-- Dynamic Tool Option Controls Container -->
-          <div id="dynamic-tool-controls" class="space-y-6">
+          <div id="dynamic-tool-controls" class="space-y-4 sm:space-y-6">
             <!-- Injected according to tool active -->
           </div>
 
           <!-- Action Button Strip -->
-          <div class="pt-6 border-t-3 border-black flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="pt-4 sm:pt-6 border-t-3 border-black flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
             <div id="status-hint" class="text-xs font-bold text-neutral-300 flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-brand-lime border border-black animate-ping"></span>
               <span>Ready to process in local RAM</span>
             </div>
-            <button id="execute-btn" onclick="executeCurrentTool()" class="w-full sm:w-auto btn-boxy animate-glow-yellow px-10 py-4 bg-brand-yellow text-black text-lg font-black flex items-center justify-center gap-3">
+            <button id="execute-btn" onclick="executeCurrentTool()" class="w-full sm:w-auto btn-boxy animate-glow-yellow px-6 sm:px-10 py-3.5 sm:py-4 min-h-[48px] bg-brand-yellow text-black text-base sm:text-lg font-black flex items-center justify-center gap-2.5 sm:gap-3">
               <span id="execute-btn-text">Execute Tool</span>
               <span class="kit-icon-slot text-2xl font-black" id="execute-btn-icon" data-icon="arrow-right" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-right" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
             </button>
@@ -2174,36 +2178,36 @@
     </div>
 
     <!-- VIEW: EXTENDED JELLYKIT × PDFZEN WORKSPACE (545+ Tools) -->
-    <div id="view-kit-tool" class="view-panel hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <button onclick="router.navigate('home')" class="btn-boxy px-5 py-2.5 bg-card-bg text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
+    <div id="view-kit-tool" class="view-panel hidden max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-10">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-6">
+        <button onclick="router.navigate('home')" class="btn-boxy px-4 sm:px-5 py-2 sm:py-2.5 min-h-[40px] bg-card-bg text-xs sm:text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
           <span class="kit-icon-slot text-base group-hover:-translate-x-1 transition-transform font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-left" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
           <span>ALL 572+ TOOLS</span>
         </button>
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="px-3 py-1 rounded-full border border-black/40 bg-black/15 text-[11px] font-mono font-bold flex items-center gap-1.5" style="color: var(--fg)">
+          <span class="hidden sm:inline-flex px-3 py-1 rounded-full border border-black/40 bg-black/15 text-[11px] font-mono font-bold items-center gap-1.5" style="color: var(--fg)">
             <span class="nothing-dot-led"></span> Local · Nothing Uploaded
           </span>
-          <button type="button" id="kit-tool-fav-btn" class="btn-boxy px-3.5 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1" style="background-color: var(--card-bg);">
+          <button type="button" id="kit-tool-fav-btn" class="btn-boxy px-3 sm:px-3.5 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1" style="background-color: var(--card-bg);">
             <span class="kit-icon-slot text-base" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="star" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></svg></span><span>Favorite</span>
           </button>
-          <span id="kit-tool-badge" class="sticker-badge px-3 py-1.5 rounded-lg bg-brand-yellow text-black text-xs font-black">TOOL</span>
+          <span id="kit-tool-badge" class="sticker-badge px-2.5 sm:px-3 py-1.5 rounded-lg bg-brand-yellow text-black text-[11px] sm:text-xs font-black">TOOL</span>
         </div>
       </div>
 
-      <div class="boxy-card nothing-corner-dots p-5 sm:p-6 mb-6 flex flex-col sm:flex-row items-center gap-5" style="background-color: var(--card-bg);">
-        <div class="w-16 h-16 rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center shrink-0">
-          <span id="kit-tool-icon" class="kit-icon-slot text-4xl font-black" data-icon="zap" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></span>
+      <div class="boxy-card nothing-corner-dots p-3.5 sm:p-6 mb-4 sm:mb-6 flex flex-row items-center gap-3.5 sm:gap-5" style="background-color: var(--card-bg);">
+        <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center shrink-0">
+          <span id="kit-tool-icon" class="kit-icon-slot text-2xl sm:text-4xl font-black" data-icon="zap" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></span>
         </div>
-        <div class="text-center sm:text-left min-w-0 flex-1 w-full">
-          <h1 id="kit-tool-title" class="text-2xl sm:text-3xl font-black uppercase font-dotmatrix break-words">Tool Title</h1>
-          <p id="kit-tool-desc" class="text-neutral-300 text-xs sm:text-sm mt-1 font-bold">Description</p>
+        <div class="text-left min-w-0 flex-1">
+          <h1 id="kit-tool-title" class="text-lg sm:text-3xl font-black uppercase font-dotmatrix leading-tight break-words">Tool Title</h1>
+          <p id="kit-tool-desc" class="text-neutral-300 text-xs sm:text-sm mt-1 font-bold line-clamp-2 sm:line-clamp-none">Description</p>
         </div>
       </div>
 
-      <div id="kit-tool-stage" class="space-y-6"></div>
+      <div id="kit-tool-stage" class="space-y-4 sm:space-y-6"></div>
 
-      <div class="mt-10 pt-6 border-t border-black/30">
+      <div class="mt-8 sm:mt-10 pt-5 sm:pt-6 border-t border-black/30">
         <div class="text-xs font-black uppercase font-dotmatrix mb-3 flex items-center gap-2">
           <span class="nothing-dot-led"></span> Related Tools in Category
         </div>
@@ -2214,8 +2218,8 @@
   </div>
 
   <!-- FOOTER -->
-  <footer class="border-t-4 border-black bg-card-bg py-12 text-sm" style="background-color: var(--card-bg)">
-    <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+  <footer class="border-t-4 border-black bg-card-bg pt-8 pb-24 md:py-12 text-sm" style="background-color: var(--card-bg)">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6 text-center md:text-left">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl border-2 border-black boxy-shadow overflow-hidden bg-[#09090b] shrink-0">
           <img src="/assets/favicon.svg" alt="PDFZen mark" class="w-full h-full object-cover" width="40" height="40"/>
@@ -3823,30 +3827,30 @@
       wrapper.className = "space-y-4";
       wrapper.innerHTML = `
         <!-- Boxy Annotator Toolbar -->
-        <div class="boxy-card p-4 space-y-3" style="background-color: var(--card-bg)">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" aria-label="Pen draw tool" onclick="setAnnotMode('draw', this)" class="annot-tool-btn btn-boxy px-3 py-1.5 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
+        <div class="boxy-card p-3 sm:p-4 space-y-3" style="background-color: var(--card-bg)">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <button type="button" aria-label="Pen draw tool" onclick="setAnnotMode('draw', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-sm font-black">edit</span>
                 <span>PEN DRAW</span>
               </button>
-              <button type="button" aria-label="Highlighter tool" onclick="setAnnotMode('highlight', this)" class="annot-tool-btn btn-boxy px-3 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
+              <button type="button" aria-label="Highlighter tool" onclick="setAnnotMode('highlight', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
                 <span class="material-symbols-outlined text-sm font-black">ink_highlighter</span>
                 <span>HIGHLIGHTER</span>
               </button>
-              <button type="button" aria-label="Rectangle box tool" onclick="setAnnotMode('rect', this)" class="annot-tool-btn btn-boxy px-3 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
+              <button type="button" aria-label="Rectangle box tool" onclick="setAnnotMode('rect', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
                 <span class="material-symbols-outlined text-sm font-black">crop_square</span>
                 <span>RECTANGLE</span>
               </button>
-              <button type="button" aria-label="Arrow tool" onclick="setAnnotMode('arrow', this)" class="annot-tool-btn btn-boxy px-3 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
+              <button type="button" aria-label="Arrow tool" onclick="setAnnotMode('arrow', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
                 <span class="material-symbols-outlined text-sm font-black">arrow_outward</span>
                 <span>ARROW</span>
               </button>
-              <button type="button" aria-label="Text stamp tool" onclick="setAnnotMode('text', this)" class="annot-tool-btn btn-boxy px-3 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
+              <button type="button" aria-label="Text stamp tool" onclick="setAnnotMode('text', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
                 <span class="material-symbols-outlined text-sm font-black">title</span>
                 <span>TEXT STAMP</span>
               </button>
-              <button type="button" aria-label="Eraser tool" onclick="setAnnotMode('eraser', this)" class="annot-tool-btn btn-boxy px-3 py-1.5 bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
+              <button type="button" aria-label="Eraser tool" onclick="setAnnotMode('eraser', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
                 <span class="material-symbols-outlined text-sm font-black">backspace</span>
                 <span>ERASER</span>
               </button>
@@ -3854,42 +3858,42 @@
 
             <!-- Page Switcher -->
             <div class="flex items-center gap-2 border-2 border-black rounded-xl px-2.5 py-1 bg-black/20">
-              <button type="button" aria-label="Previous Page" onclick="changeAnnotPage(-1)" class="btn-boxy px-2 py-0.5 bg-neutral-800 text-white text-xs font-black hover:bg-brand-pink">&lt; Prev</button>
-              <span class="text-xs font-black font-mono">Page <span id="annot-page-num">1</span> of <span id="annot-total-pages">${totalPages}</span></span>
-              <button type="button" aria-label="Next Page" onclick="changeAnnotPage(1)" class="btn-boxy px-2 py-0.5 bg-neutral-800 text-white text-xs font-black hover:bg-brand-pink">Next &gt;</button>
+              <button type="button" aria-label="Previous Page" onclick="changeAnnotPage(-1)" class="btn-boxy px-3 py-1.5 min-h-[36px] bg-neutral-800 text-white text-xs font-black hover:bg-brand-pink">&lt; Prev</button>
+              <span class="text-xs font-black font-mono px-1">Page <span id="annot-page-num">1</span> of <span id="annot-total-pages">${totalPages}</span></span>
+              <button type="button" aria-label="Next Page" onclick="changeAnnotPage(1)" class="btn-boxy px-3 py-1.5 min-h-[36px] bg-neutral-800 text-white text-xs font-black hover:bg-brand-pink">Next &gt;</button>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-black/20">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t-2 border-black/20">
             <!-- Color Palette -->
             <div class="flex items-center gap-2">
               <span class="text-[10px] font-black uppercase text-neutral-400">Color:</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" aria-label="Red color" onclick="setAnnotColor('#ef4444', this)" class="w-6 h-6 rounded-full bg-red-500 border-2 border-black ring-2 ring-brand-yellow"></button>
-                <button type="button" aria-label="Blue color" onclick="setAnnotColor('#3b82f6', this)" class="w-6 h-6 rounded-full bg-blue-500 border-2 border-black"></button>
-                <button type="button" aria-label="Emerald color" onclick="setAnnotColor('#10b981', this)" class="w-6 h-6 rounded-full bg-emerald-500 border-2 border-black"></button>
-                <button type="button" aria-label="Yellow color" onclick="setAnnotColor('#eab308', this)" class="w-6 h-6 rounded-full bg-yellow-500 border-2 border-black"></button>
-                <button type="button" aria-label="Black color" onclick="setAnnotColor('#000000', this)" class="w-6 h-6 rounded-full bg-black border-2 border-neutral-400"></button>
-                <button type="button" aria-label="White color" onclick="setAnnotColor('#ffffff', this)" class="w-6 h-6 rounded-full bg-white border-2 border-black"></button>
+              <div class="flex items-center gap-2">
+                <button type="button" aria-label="Red color" onclick="setAnnotColor('#ef4444', this)" class="w-8 h-8 rounded-full bg-red-500 border-2 border-black ring-2 ring-brand-yellow"></button>
+                <button type="button" aria-label="Blue color" onclick="setAnnotColor('#3b82f6', this)" class="w-8 h-8 rounded-full bg-blue-500 border-2 border-black"></button>
+                <button type="button" aria-label="Emerald color" onclick="setAnnotColor('#10b981', this)" class="w-8 h-8 rounded-full bg-emerald-500 border-2 border-black"></button>
+                <button type="button" aria-label="Yellow color" onclick="setAnnotColor('#eab308', this)" class="w-8 h-8 rounded-full bg-yellow-500 border-2 border-black"></button>
+                <button type="button" aria-label="Black color" onclick="setAnnotColor('#000000', this)" class="w-8 h-8 rounded-full bg-black border-2 border-neutral-400"></button>
+                <button type="button" aria-label="White color" onclick="setAnnotColor('#ffffff', this)" class="w-8 h-8 rounded-full bg-white border-2 border-black"></button>
               </div>
             </div>
 
             <!-- Quick Text Stamps -->
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-black uppercase text-neutral-400">Stamps:</span>
-              <button type="button" onclick="setQuickStamp('APPROVED')" class="sticker-badge px-2 py-0.5 rounded bg-brand-lime text-black text-[10px] font-black">APPROVED</button>
-              <button type="button" onclick="setQuickStamp('CONFIDENTIAL')" class="sticker-badge px-2 py-0.5 rounded bg-red-500 text-white text-[10px] font-black">CONFIDENTIAL</button>
-              <button type="button" onclick="setQuickStamp('DRAFT')" class="sticker-badge px-2 py-0.5 rounded bg-brand-yellow text-black text-[10px] font-black">DRAFT</button>
-              <button type="button" onclick="setQuickStamp('REVISED')" class="sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px] font-black">REVISED</button>
-              <button type="button" onclick="setQuickStamp('SIGN HERE')" class="sticker-badge px-2 py-0.5 rounded bg-brand-pink text-white text-[10px] font-black">SIGN HERE</button>
+              <button type="button" onclick="setQuickStamp('APPROVED')" class="sticker-badge px-2.5 py-1.5 rounded bg-brand-lime text-black text-[10px] font-black">APPROVED</button>
+              <button type="button" onclick="setQuickStamp('CONFIDENTIAL')" class="sticker-badge px-2.5 py-1.5 rounded bg-red-500 text-white text-[10px] font-black">CONFIDENTIAL</button>
+              <button type="button" onclick="setQuickStamp('DRAFT')" class="sticker-badge px-2.5 py-1.5 rounded bg-brand-yellow text-black text-[10px] font-black">DRAFT</button>
+              <button type="button" onclick="setQuickStamp('REVISED')" class="sticker-badge px-2.5 py-1.5 rounded bg-brand-cyan text-black text-[10px] font-black">REVISED</button>
+              <button type="button" onclick="setQuickStamp('SIGN HERE')" class="sticker-badge px-2.5 py-1.5 rounded bg-brand-pink text-white text-[10px] font-black">SIGN HERE</button>
             </div>
 
-            <button type="button" aria-label="Clear page annotations" onclick="clearAnnotator()" class="sticker-badge px-2.5 py-1 rounded bg-red-600 text-white text-xs font-bold hover:bg-red-700">Clear Page</button>
+            <button type="button" aria-label="Clear page annotations" onclick="clearAnnotator()" class="sticker-badge px-3 py-1.5 min-h-[34px] rounded bg-red-600 text-white text-xs font-bold hover:bg-red-700">Clear Page</button>
           </div>
         </div>
 
         <!-- Canvas Container -->
-        <div class="boxy-card p-4 overflow-auto flex justify-center bg-black/30 max-w-full" style="max-height: 550px;">
+        <div class="boxy-card p-2 sm:p-4 overflow-auto flex justify-center bg-black/30 max-w-full" style="max-height: 550px;">
           <div id="annot-stage" class="relative inline-block border-3 border-black boxy-shadow rounded-lg overflow-hidden bg-white max-w-full" style="touch-action: none;">
             <canvas id="pdf-base-canvas" class="block max-w-full h-auto"></canvas>
             <canvas id="annot-overlay-canvas" class="absolute inset-0 cursor-crosshair touch-none w-full h-full" style="touch-action: none;"></canvas>
@@ -4319,7 +4323,7 @@
     let compareDoc2 = null;
     async function renderComparePdfControls(container) {
       const wrapper = document.createElement('div');
-      wrapper.className = "boxy-card p-6 space-y-5";
+      wrapper.className = "boxy-card p-4 sm:p-6 space-y-4 sm:space-y-5";
       
       const doc1 = loadedFiles[0];
       const doc2 = loadedFiles[1] || null;
@@ -4414,14 +4418,14 @@
       redactKeywordsList = [];
       redactCurrentPage = 1;
       const wrapper = document.createElement('div');
-      wrapper.className = "boxy-card p-6 space-y-5";
+      wrapper.className = "boxy-card p-4 sm:p-6 space-y-4 sm:space-y-5";
       wrapper.innerHTML = `
-        <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
-          <div class="w-12 h-12 rounded-xl bg-brand-pink text-black border-2 border-black flex items-center justify-center text-2xl font-black">
+        <div class="flex items-center gap-3.5 sm:gap-4 pb-3.5 sm:pb-4 border-b-2 border-black/30">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-brand-pink text-black border-2 border-black flex items-center justify-center text-2xl font-black shrink-0">
             <span class="material-symbols-outlined text-2xl font-black">ink_eraser</span>
           </div>
-          <div>
-            <h4 class="text-lg font-black uppercase">Permanent Redact &amp; Sanitize</h4>
+          <div class="min-w-0">
+            <h4 class="text-base sm:text-lg font-black uppercase">Permanent Redact &amp; Sanitize</h4>
             <p class="text-xs text-neutral-300 font-bold">Burn blackout rectangles into the underlying raster layer to physically eliminate confidential data from the PDF.</p>
           </div>
         </div>
@@ -4429,19 +4433,19 @@
         <div>
           <label class="block text-xs font-black uppercase mb-2">Automated Pattern Sanitize Presets</label>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="window.applyRedactPreset('ssn')" class="btn-boxy px-3 py-1.5 bg-brand-pink text-white text-xs font-black flex items-center gap-1">
+            <button type="button" onclick="window.applyRedactPreset('ssn')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-pink text-white text-xs font-black flex items-center gap-1">
               <span class="material-symbols-outlined text-sm font-black">badge</span>
               <span>SSN / Tax IDs</span>
             </button>
-            <button type="button" onclick="window.applyRedactPreset('email')" class="btn-boxy px-3 py-1.5 bg-brand-cyan text-black text-xs font-black flex items-center gap-1">
+            <button type="button" onclick="window.applyRedactPreset('email')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-cyan text-black text-xs font-black flex items-center gap-1">
               <span class="material-symbols-outlined text-sm font-black">email</span>
               <span>Email Addresses</span>
             </button>
-            <button type="button" onclick="window.applyRedactPreset('phone')" class="btn-boxy px-3 py-1.5 bg-brand-lime text-black text-xs font-black flex items-center gap-1">
+            <button type="button" onclick="window.applyRedactPreset('phone')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-lime text-black text-xs font-black flex items-center gap-1">
               <span class="material-symbols-outlined text-sm font-black">phone</span>
               <span>Phone Numbers</span>
             </button>
-            <button type="button" onclick="window.applyRedactPreset('creditcard')" class="btn-boxy px-3 py-1.5 bg-brand-yellow text-black text-xs font-black flex items-center gap-1">
+            <button type="button" onclick="window.applyRedactPreset('creditcard')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-yellow text-black text-xs font-black flex items-center gap-1">
               <span class="material-symbols-outlined text-sm font-black">credit_card</span>
               <span>Credit Cards</span>
             </button>
@@ -4450,9 +4454,9 @@
 
         <div>
           <label class="block text-xs font-black uppercase mb-1">Custom Keyword Redaction</label>
-          <div class="flex gap-2">
-            <input type="text" id="redact-keyword-input" placeholder="Enter keyword or name to blackout..." class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono outline-none"/>
-            <button type="button" onclick="window.applyKeywordRedact()" class="btn-boxy px-4 py-2 bg-brand-yellow text-black text-xs font-black shrink-0">Blackout All</button>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="redact-keyword-input" placeholder="Enter keyword or name to blackout..." class="w-full min-h-[40px] bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono outline-none"/>
+            <button type="button" onclick="window.applyKeywordRedact()" class="btn-boxy w-full sm:w-auto px-4 py-2 min-h-[40px] bg-brand-yellow text-black text-xs font-black shrink-0">Blackout All</button>
           </div>
         </div>
 
@@ -6869,25 +6873,45 @@ ${rowsXml}  </sheetData>
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      
-      let bg = 'bg-brand-cyan text-black';
-      let icon = 'info';
-      if (type === 'success') { bg = 'bg-brand-lime text-black'; icon = 'check_circle'; }
-      if (type === 'error') { bg = 'bg-red-500 text-white'; icon = 'error'; }
+      if (!container) return;
 
-      toast.className = `toast-item-anim pointer-events-auto p-4 rounded-xl border-3 border-black boxy-shadow ${bg} flex items-center gap-3 text-sm font-black transition-all duration-300`;
+      // Coalesce repeated or transient "Loading..." toasts and cap active stack on small viewports
+      const existing = Array.from(container.children);
+      if (type === 'info' && /^Loading\s/i.test(String(message || ''))) {
+        existing.forEach(el => { if (el.dataset.toastTransient === '1') el.remove(); });
+      }
+      const maxVisible = window.innerWidth < 768 ? 2 : 3;
+      while (container.children.length >= maxVisible) {
+        container.firstElementChild?.remove();
+      }
+
+      const toast = document.createElement('div');
+      toast.dataset.toastTransient = (type === 'info' && /^Loading\s/i.test(String(message || ''))) ? '1' : '0';
+
+      let bg = 'bg-brand-cyan text-black';
+      let svgPath = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>';
+      if (type === 'success') {
+        bg = 'bg-brand-lime text-black';
+        svgPath = '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>';
+      }
+      if (type === 'error') {
+        bg = 'bg-red-500 text-white';
+        svgPath = '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>';
+      }
+
+      toast.className = `toast-item-anim pointer-events-auto p-3 sm:p-4 rounded-xl border-3 border-black boxy-shadow ${bg} flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-black transition-all duration-300 w-full sm:w-auto max-w-full`;
       toast.innerHTML = `
-        <span class="material-symbols-outlined text-2xl font-black">${icon}</span>
-        <span>${message}</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 shrink-0" aria-hidden="true">${svgPath}</svg>
+        <span class="min-w-0 flex-1 break-words leading-snug">${message}</span>
       `;
       container.appendChild(toast);
 
+      const duration = window.innerWidth < 768 ? 2800 : 3800;
       setTimeout(() => {
         toast.style.transform = 'translateY(16px) scale(0.95)';
         toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 300);
-      }, 4200);
+      }, duration);
     }
 
     function triggerConfetti() {

@@ -19,6 +19,14 @@
   --color-brand-mint: #34d399;
 }
 
+@layer components {
+  .btn-boxy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @layer utilities {
   .border-3 { border-width: 3px; border-style: solid; }
   .border-t-3 { border-top-width: 3px; border-top-style: solid; }
