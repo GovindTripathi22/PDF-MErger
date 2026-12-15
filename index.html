@@ -7,24 +7,30 @@
   <meta name="description" content="572+ free privacy-first tools running 100% locally in your browser RAM with zero uploads: Merge, Split, Compress &amp; Sign PDFs, OmniConvert Any-to-Any, Image &amp; Audio/Video Studios, Dev Formatters, and WebCrypto Security."/>
   <meta name="keywords" content="free online pdf tools, merge pdf free, compress pdf no upload, split pdf, sign pdf, omniconvert, client-side web tools, browser audio editor, image converter, developer tools"/>
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"/>
+  <meta name="application-name" content="PDFZen"/>
   <meta name="author" content="PDFZen"/>
+  <meta name="rating" content="general"/>
+  <meta name="referrer" content="strict-origin-when-cross-origin"/>
+  <meta name="format-detection" content="telephone=no"/>
   <meta name="theme-color" content="#050507"/>
   <link rel="canonical" href="https://pdfzen.org/"/>
 
   <!-- Open Graph & Social Meta -->
   <meta property="og:type" content="website"/>
+  <meta property="og:locale" content="en_US"/>
   <meta property="og:site_name" content="PDFZen"/>
   <meta property="og:title" content="PDFZen — 572+ Free Privacy-First Browser Tools (Zero Server Uploads)"/>
   <meta property="og:description" content="Process PDFs, images, audio/video, code, CSV, and encrypted files in local browser RAM with zero upload queues or paywalls."/>
   <meta property="og:url" content="https://pdfzen.org/"/>
-  <meta property="og:image" content="/assets/og-preview.png"/>
+  <meta property="og:image" content="https://pdfzen.org/assets/og-preview.png"/>
   <meta property="og:image:width" content="1200"/>
   <meta property="og:image:height" content="630"/>
   <meta property="og:image:alt" content="PDFZen — 572+ Free Privacy Browser Tools"/>
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="PDFZen — 572+ Free Privacy-First Browser Tools"/>
   <meta name="twitter:description" content="100% client-side PDF suite, OmniConvert, image/audio/video editors &amp; developer utilities with zero cloud uploads."/>
-  <meta name="twitter:image" content="/assets/og-preview.png"/>
+  <meta name="twitter:image" content="https://pdfzen.org/assets/og-preview.png"/>
+  <link rel="alternate" type="text/plain" title="LLM Context" href="/llms.txt"/>
 
   <!-- Geometric Brand Favicons & PWA Manifest -->
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg"/>
@@ -46,12 +52,41 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://pdfzen.org/#org",
+        "name": "PDFZen",
+        "url": "https://pdfzen.org/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://pdfzen.org/assets/icon-512.png",
+          "width": 512,
+          "height": 512
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://pdfzen.org/#website",
+        "name": "PDFZen",
+        "url": "https://pdfzen.org/",
+        "publisher": { "@id": "https://pdfzen.org/#org" },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://pdfzen.org/?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
         "@type": "WebApplication",
         "name": "PDFZen — 572+ Client-Side Browser Tools",
         "url": "https://pdfzen.org/",
+        "publisher": { "@id": "https://pdfzen.org/#org" },
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any (Web Browser)",
         "browserRequirements": "Requires JavaScript and WebAssembly",
+        "isAccessibleForFree": true,
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -2232,6 +2267,7 @@
         <a href="/#tools" onclick="router.navigate('home'); return false;" class="hover:text-brand-yellow transition-colors">All 572 Tools</a>
         <a href="/universal" onclick="router.navigate('universal'); return false;" class="hover:text-brand-pink transition-colors">OmniConvert</a>
         <a href="/sitemap.xml" class="hover:text-brand-cyan transition-colors">Sitemap</a>
+        <a href="/llms.txt" class="hover:text-brand-orange transition-colors">LLMs.txt</a>
         <a href="#" onclick="showPrivacyModal(); return false;" class="hover:text-brand-cyan transition-colors">Zero-Log Guarantee</a>
         <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener" class="hover:text-brand-lime transition-colors">pdf-lib &amp; PDF.js Powered</a>
       </div>

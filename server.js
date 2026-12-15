@@ -48,13 +48,7 @@ function loadSeoManifest() {
   return seoManifest;
 }
 
-function escHtml(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+const { injectSeoIntoHtml } = require('./scripts/build-seo');
 
 function injectRouteSeo(htmlStr, routeEntry, req) {
   if (!routeEntry) return htmlStr;
@@ -64,55 +58,7 @@ function injectRouteSeo(htmlStr, routeEntry, req) {
   const origin = host && !host.startsWith('localhost') && !host.startsWith('127.0.0.1')
     ? `${proto}://${host}`
     : manifestOrigin;
-  const canonicalUrl = `${origin.replace(/\/+$/, '')}/${routeEntry.canonicalSlug}`;
-  const ogImg = `${origin.replace(/\/+$/, '')}/assets/og-preview.png`;
-
-  let out = htmlStr;
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escHtml(routeEntry.title)}</title>`);
-  out = out.replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escHtml(routeEntry.description)}"/>`);
-  out = out.replace(/<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/i, `<meta name="keywords" content="${escHtml(routeEntry.keywords)}"/>`);
-  out = out.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escHtml(canonicalUrl)}"/>`);
-  out = out.replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escHtml(routeEntry.title)}"/>`);
-  out = out.replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escHtml(routeEntry.description)}"/>`);
-  out = out.replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escHtml(canonicalUrl)}"/>`);
-  out = out.replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escHtml(ogImg)}"/>`);
-  out = out.replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escHtml(routeEntry.title)}"/>`);
-  out = out.replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escHtml(routeEntry.description)}"/>`);
-  out = out.replace(/<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escHtml(ogImg)}"/>`);
-
-  const toolLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'SoftwareApplication',
-        name: routeEntry.name,
-        url: canonicalUrl,
-        applicationCategory: 'UtilitiesApplication',
-        operatingSystem: 'Any (Web Browser)',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        description: routeEntry.description
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'PDFZen', item: `${origin.replace(/\/+$/, '')}/` },
-          { '@type': 'ListItem', position: 2, name: routeEntry.name, item: canonicalUrl }
-        ]
-      }
-    ]
-  };
-  const jsonSafe = JSON.stringify(toolLd).replace(/</g, '\\u003c');
-  out = out.replace(
-    /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
-    `<script type="application/ld+json">\n${jsonSafe}\n  </script>`
-  );
-
-  const relLinks = (routeEntry.related || [])
-    .map(r => `<a href="/${escHtml(r.id)}">${escHtml(r.name)}</a>`)
-    .join(' ');
-  const seoBlock = `<section class="sr-only" aria-label="Tool Overview"><h1>${escHtml(routeEntry.name)} — Free Online In-Browser Tool</h1><p>${escHtml(routeEntry.description)}</p><nav aria-label="Related Tools"><a href="/">All 572 Tools</a> <a href="/universal">OmniConvert</a> ${relLinks}</nav></section>`;
-  out = out.replace('<main id="main-content"', `${seoBlock}\n    <main id="main-content"`);
-  return out;
+  return injectSeoIntoHtml(htmlStr, routeEntry, origin);
 }
 
 function sendPayload(req, res, contentType, payload, cacheControl) {

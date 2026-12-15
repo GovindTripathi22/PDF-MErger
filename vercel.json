@@ -21,15 +21,23 @@
       ]
     },
     {
+      "source": "/(sitemap\\.xml|robots\\.txt|llms\\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\\.txt)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
       ]
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|css/|js/|vendor/|docx-preview\\.min\\.js|favicon\\.ico|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!assets/|css/|js/|vendor/|docx-preview\\.min\\.js|favicon\\.ico|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\\.txt).*)",
       "destination": "/index.html"
     }
   ]

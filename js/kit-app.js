@@ -689,6 +689,7 @@
         }
         origNavigate(target, updateHash);
         const coreObj = Array.isArray(coreTools) ? coreTools.find(t => t.id === target) : null;
+        if (updateHash) document.getElementById('seo-route-guide')?.remove();
         updateSeoHead(target, coreObj);
         if (target === 'home') syncSidebarActive(activeCat);
         else if (target === 'universal') syncSidebarActive('universal');
@@ -712,6 +713,14 @@
     } else if (window.currentRoute === 'home') {
       syncSidebarActive('all');
       updateSeoHead('home', null);
+      const urlQuery = new URLSearchParams(window.location.search || '').get('q');
+      if (urlQuery && urlQuery.trim()) {
+        const gs = document.getElementById('grid-search-input');
+        if (gs) {
+          gs.value = urlQuery.trim();
+          setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' }), 120);
+        }
+      }
     }
 
     applyGridFilters();

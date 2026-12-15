@@ -10,7 +10,8 @@
     "build:css": "tailwindcss -i src/tailwind.css -o css/tailwind.min.css --minify",
     "build:seo": "node scripts/build-seo.js",
     "build:static": "npm run build:css && node scripts/build-seo.js --dist",
-    "build": "npm run build:css && node scripts/build-seo.js --dist"
+    "build": "npm run build:css && node scripts/build-seo.js --dist",
+    "seo:indexnow": "node scripts/submit-indexnow.js"
   },
   "keywords": [
     "pdf",
