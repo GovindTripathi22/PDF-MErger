@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.chrome_profile/
+.chrome_univ_profile*
+*.log
+deploy/
+test_suite.js
+test_universal_page.js
+test_every_single_tool_e2e.js
+test_all_572_tools_e2e.js
+browser_full_audit.js
+scripts/generate-assets.js
+README.md
+LICENSE

@@ -10,7 +10,11 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SITE_URL = (process.env.SITE_URL || 'https://pdfzen.org').replace(/\/+$/, '');
+const rawSite = process.env.SITE_URL
+  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+  || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '')
+  || 'https://pdfzen.org';
+const SITE_URL = rawSite.replace(/\/+$/, '');
 const WRITE_DIST = process.argv.includes('--dist');
 
 function escHtml(s) {
@@ -32,7 +36,7 @@ function escXml(s) {
 
 // 1. Read real tool registries cleanly (single source of truth)
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const toolsDbMatch = indexHtml.match(/const TOOLS_DATABASE = (\[[\s\S]*?\n\s*\]);/);
+const toolsDbMatch = indexHtml.match(/const TOOLS_DATABASE = (\[[\s\S]*?\r?\n\s*\]);/);
 if (!toolsDbMatch) throw new Error('TOOLS_DATABASE not found in index.html');
 
 const sandbox = { window: {} };
@@ -221,16 +225,17 @@ if (WRITE_DIST) {
   for (const dir of ['assets', 'css', 'js', 'vendor']) {
     copyDir(path.join(ROOT, dir), path.join(DIST, dir));
   }
-  for (const file of ['index.html', 'docx-preview.min.js', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'favicon.ico']) {
+  for (const file of ['docx-preview.min.js', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'favicon.ico']) {
     const p = path.join(ROOT, file);
     if (fs.existsSync(p)) fs.copyFileSync(p, path.join(DIST, file));
   }
 
+  const homeHtml = indexHtml.replace(/https:\/\/pdfzen\.org/g, SITE_URL);
+  fs.writeFileSync(path.join(DIST, 'index.html'), homeHtml, 'utf8');
+
   let preRendered = 0;
   for (const [slug, entry] of Object.entries(routes)) {
-    const outDir = path.join(DIST, slug);
-    fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'index.html'), injectSeoIntoHtml(indexHtml, entry, SITE_URL), 'utf8');
+    fs.writeFileSync(path.join(DIST, `${slug}.html`), injectSeoIntoHtml(indexHtml, entry, SITE_URL), 'utf8');
     preRendered++;
   }
   console.log(`Pre-rendered ${preRendered} static SEO pages inside ./dist/`);

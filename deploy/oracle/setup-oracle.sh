@@ -48,7 +48,7 @@ ${DOMAIN}, www.${DOMAIN} {
 	@static path /assets/* /css/* /js/* /vendor/* /docx-preview.min.js /favicon.ico
 	header @static Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 	file_server
-	try_files {path} {path}/index.html /index.html
+	try_files {path} {path}.html {path}/index.html /index.html
 }
 EOF
 

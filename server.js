@@ -279,4 +279,12 @@ if (require.main === module) {
   setInterval(() => {}, 1000 * 60 * 60);
 }
 
-module.exports = { startServer, handleRequest, INITIAL_PORT, MIME_TYPES };
+function vercelHandler(req, res) {
+  return handleRequest(req, res);
+}
+vercelHandler.startServer = startServer;
+vercelHandler.handleRequest = handleRequest;
+vercelHandler.INITIAL_PORT = INITIAL_PORT;
+vercelHandler.MIME_TYPES = MIME_TYPES;
+
+module.exports = vercelHandler;
