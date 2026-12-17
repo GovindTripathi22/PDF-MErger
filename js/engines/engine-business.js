@@ -1,5 +1,5 @@
 /**
- * Business & Accounting Suite (All 23 Jellykit Business Tools)
+ * Business & Accounting Suite (23 PDFZen Business Tools)
  * 10 Live PDF Generators with Crisp Live HTML Document Previews + Multi-Page Pagination
  * (Invoice, Receipt, Quote, Bill, Expense Report, Packing Slip, Timesheet Invoice, Purchase Order,
  * Proforma Invoice, Credit Note) + 13 Division-Safe Finance/Marketing Calculators.

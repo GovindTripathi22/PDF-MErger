@@ -1,5 +1,5 @@
 /**
- * Design & CSS System Engine (All 37 Jellykit Design Tools + CSS Grid, Flexbox, Waves, PNG Textures & Contrast Matrix)
+ * Design & CSS System Engine (37 PDFZen Design Tools + CSS Grid, Flexbox, Waves, PNG Textures & Contrast Matrix)
  */
 (function () {
   const { esc, mountTextTransformTool, setLastResult, canvasToBlob, readFileAsBytes, mountFileTool, loadImageFromFile } = window.KitUI;

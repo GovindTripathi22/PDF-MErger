@@ -1,5 +1,5 @@
 /**
- * File Tools Engine (All 12 Jellykit File Tools)
+ * File Tools Engine (12 PDFZen File Tools)
  * Magic-Byte Type Detector, Hex+ASCII Inspector, Interactive ZIP Browser/Extractor/Creator,
  * SHA-256 Duplicate File Finder, Byte-for-Byte Compare, Folder Overview & Batch Rename/Images.
  */

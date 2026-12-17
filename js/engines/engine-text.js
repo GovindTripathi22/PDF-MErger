@@ -1,5 +1,5 @@
 /**
- * Text & Writing Suite Engine (All 62 Jellykit Text Tools + LaTeX-to-PDF + Speech Studio)
+ * Text & Writing Suite Engine (62 PDFZen Text Tools + LaTeX-to-PDF + Speech Studio)
  */
 (function () {
   const { esc, mountTextTransformTool } = window.KitUI;
@@ -92,10 +92,10 @@
       'strip-html-tags': ['<div><h1>Hello</h1><p>World &amp; Friends</p></div>', ''],
       'duplicate-word-finder': ['This is is a quick quick test of the the duplicate word finder.', ''],
       'repeated-phrase-finder': ['pdfzen studio works offline. pdfzen studio runs fast in client memory.', ''],
-      'extract-urls': ['Visit https://jellykit.site and http://localhost:3000 today!', ''],
-      'extract-emails': ['Contact abhinav@jellykit.site or team@pdfzen.dev anytime.', ''],
+      'extract-urls': ['Visit https://pdfzen.org and http://localhost:3000 today!', ''],
+      'extract-emails': ['Contact support@pdfzen.org or team@pdfzen.dev anytime.', ''],
       'extract-hashtags': ['Shipping #NothingOS #GenZ #WebAssembly tools!', ''],
-      'extract-mentions': ['Shoutout to @AbhinavXJ and @GovindTripathi22!', ''],
+      'extract-mentions': ['Shoutout to @PDFZenApp and @GovindTripathi22!', ''],
       'extract-numbers': ['Order #42 costs $129.50 with 3 items and -15% discount.', ''],
       'extract-phone-numbers': ['Call +1 (415) 555-0192 or +91 98765 43210.', ''],
       'fancy-to-plain-text': ['𝐏𝐃𝐅𝐙𝐞𝐧 𝓝𝓸𝓽𝓱𝓲𝓷𝓰 𝔼𝕕𝕚𝕥𝕚𝕠𝕟 ⓐⓑⓒ', ''],

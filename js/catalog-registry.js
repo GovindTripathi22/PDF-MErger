@@ -1,6 +1,6 @@
 /**
  * Master Extended Tool Registry
- * Combines all 551 Jellykit tools + 27 Core PDFZen tools + 17 Bonus Pro tools.
+ * Combines all 545 Extended Suite tools + 27 Core PDF tools.
  */
 (function () {
   const TOOL_ALIASES = {

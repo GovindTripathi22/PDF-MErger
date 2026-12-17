@@ -1,6 +1,6 @@
 /**
  * Utilities, Math, Science, Finance, Date/Time, QR/Barcode & Converter Engine
- * Covers all 82 Jellykit Utilities + Matrix Linear Algebra, Batch QR ZIP & vCard Studio.
+ * Covers 82 PDFZen Utilities + Matrix Linear Algebra, Batch QR ZIP & vCard Studio.
  */
 (function () {
   const { esc, mountTextTransformTool, setLastResult, canvasToBlob, mountFileTool, loadImageFromFile } = window.KitUI;
@@ -119,7 +119,7 @@
       mountTextTransformTool(container, {
         inputLabel: 'Items List (one URL or text per line)',
         outputLabel: 'Batch QR Archive & Previews',
-        defaultInput: 'https://pdfzen.local\nhttps://jellykit.site\nWIFI:T:WPA;S:StudioNet;P:pass123;;',
+        defaultInput: 'https://pdfzen.local\nhttps://pdfzen.org\nWIFI:T:WPA;S:StudioNet;P:pass123;;',
         actionLabel: 'Generate QR ZIP',
         outputFilename: 'batch_qrcodes.zip',
         transformFn: async (txt) => {

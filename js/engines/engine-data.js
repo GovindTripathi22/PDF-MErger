@@ -1,5 +1,5 @@
 /**
- * Data & Statistics Engine (All 25 Jellykit Data Tools)
+ * Data & Statistics Engine (25 PDFZen Data Tools)
  * CSV Studio with sortable preview & SVG charts, JSON Studio tree, JSON Diff, cleaners, splitters, Stats.
  */
 (function () {

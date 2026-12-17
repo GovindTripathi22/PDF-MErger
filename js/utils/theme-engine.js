@@ -1,5 +1,5 @@
 /**
- * PDFZen / JellyKit Theme & Workspace State Engine
+ * PDFZen Theme & Workspace State Engine
  * Supports Nothing × Colorful Fusion, Nothing Dark, Nothing Light, Original Colorful Dark & Light.
  * Features silky GPU-composited theme transitions, synced light/dark memory, and staggered card reveals.
  */

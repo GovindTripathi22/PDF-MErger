@@ -224,7 +224,7 @@ const path = require('path');
     }
   }
 
-  // 5. Verify all 23 Jellykit PDF Aliases resolve cleanly to core #view-tool workspaces
+  // 5. Verify all 23 PDF Route Aliases resolve cleanly to core #view-tool workspaces
   let aliasOk = 0;
   for (const aKey of aliasKeys) {
     const ok = await page.evaluate((k) => {
@@ -234,7 +234,7 @@ const path = require('path');
     if (ok) aliasOk++;
     else failed.push({ id: aKey, category: 'alias', err: 'Alias failed to open #view-tool' });
   }
-  console.log(`\nJellykit PDF Alias Resolution: ${aliasOk}/${aliasKeys.length} OK`);
+  console.log(`\nPDF Route Alias Resolution: ${aliasOk}/${aliasKeys.length} OK`);
 
   console.log('\n==================================================================');
   console.log(`SUMMARY:`);

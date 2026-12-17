@@ -1,5 +1,5 @@
 /**
- * Complete Client-Side Image Suite Engine (All 87 Jellykit Image Tools)
+ * Complete Client-Side Image Suite Engine (87 PDFZen Image Tools)
  * Layered Live Photo Editor, Screenshot Studio & Mockups, Pixel Inpainting Watermark Remover,
  * Chroma-Key Green Screen, Signature Extractor, Background Removal, 21 Filters/Effects,
  * Batch Transforms (Resize/Convert/Compress/Rotate/Crop), GIF Maker, Multi-Size ICO & App Icons,

@@ -1,5 +1,5 @@
 /**
- * Privacy & Security Engine (All 21 Jellykit Security Tools + Password Entropy Auditor)
+ * Privacy & Security Engine (21 PDFZen Security Tools + Password Entropy Auditor)
  * AES-256-GCM File/Text Encryption, Ed25519/RSA/ECDSA/SSH Keys, RFC 6238 TOTP 2FA + QR,
  * Multi-Hash File Checksums, Lossless EXIF Inspector/Remover, PII Text Redactor.
  */

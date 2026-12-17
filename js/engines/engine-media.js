@@ -1,5 +1,5 @@
 /**
- * Media Tools Engine (All 41 Jellykit Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
+ * Media Tools Engine (41 PDFZen Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
  * Uses Web Audio API, Cooley-Tukey FFT Spectrogram, OLA Time-Stretch/Pitch Shift,
  * RIFF WAV (16/24/32-bit), Animated GIF89a, HTML5 Video/Canvas & MediaRecorder.
  */

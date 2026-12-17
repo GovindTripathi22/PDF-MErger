@@ -1,5 +1,5 @@
 /**
- * Developer Tools Engine (All 97 Jellykit Developer Tools + Live Code-to-Image Studio)
+ * Developer Tools Engine (97 PDFZen Developer Tools + Live Code-to-Image Studio)
  */
 (function () {
   const { esc, mountTextTransformTool, setLastResult, canvasToBlob } = window.KitUI;
@@ -292,7 +292,7 @@
 
     // 5. All Remaining Text/Transform-Based Developer Tools
     const DEFAULTS = {
-      'regex-tester': ['Hello user@pdfzen.dev and admin@jellykit.site!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
+      'regex-tester': ['Hello user@pdfzen.dev and support@pdfzen.org!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
       'regex-library': ['Email', ''],
       'base64-decode': ['SGVsbG8gUERGWmVuISAxMDAlIExvY2FsICYgUHJpdmF0ZS4=', ''],
       'url-decoder': ['https%3A%2F%2Fpdfzen.local%2F%3Ftool%3Dmerge%26fast%3Dtrue', ''],
