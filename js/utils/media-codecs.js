@@ -346,8 +346,10 @@
             const dv = new DataView(bytes.buffer, bytes.byteOffset + tiffStart, Math.min(segLen - 8, bytes.length - tiffStart));
             try {
               const firstIfd = dv.getUint32(4, little);
+              const visitedIfds = new Set();
               const readTags = (ifdOff) => {
-                if (ifdOff + 2 >= dv.byteLength) return;
+                if (visitedIfds.has(ifdOff) || ifdOff + 2 >= dv.byteLength) return;
+                visitedIfds.add(ifdOff);
                 const count = dv.getUint16(ifdOff, little);
                 const TAG_NAMES = {
                   0x010F: 'Make', 0x0110: 'Model', 0x0112: 'Orientation', 0x0131: 'Software',
@@ -378,7 +380,7 @@
             } catch (e) {}
           }
         } else if (marker === 0xFE) {
-          info.tags['Comment'] = new TextDecoder().decode(bytes.subarray(pos + 4, pos + 2 + segLen));
+          info.tags['Comment'] = new TextDecoder().decode(bytes.subarray(pos + 4, Math.min(bytes.length, pos + 2 + segLen)));
         }
         pos += 2 + segLen;
       }
@@ -388,13 +390,14 @@
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
       while (pos + 12 <= bytes.length) {
         const len = dv.getUint32(pos, false);
+        if (pos + 12 + len > bytes.length) break;
         const type = String.fromCharCode(...bytes.subarray(pos + 4, pos + 8));
         info.chunks.push(type);
         if (type === 'IHDR' && len >= 8) {
           info.width = dv.getUint32(pos + 8, false);
           info.height = dv.getUint32(pos + 12, false);
         } else if (type === 'tEXt' || type === 'iTXt') {
-          info.tags[`PNG:${type}`] = new TextDecoder().decode(bytes.subarray(pos + 8, Math.min(bytes.length, pos + 8 + len))).replace(/\0/g, ': ');
+          info.tags[`PNG:${type}`] = new TextDecoder().decode(bytes.subarray(pos + 8, pos + 8 + len)).replace(/\0/g, ': ');
         } else if (type === 'eXIf') {
           info.hasExif = true;
           info.tags['eXIf'] = `${len} bytes`;
@@ -402,7 +405,7 @@
         pos += 12 + len;
         if (type === 'IEND') break;
       }
-    } else if (String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF') {
+    } else if (bytes.length >= 12 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP') {
       info.format = 'WebP';
     }
     return info;
@@ -460,9 +463,11 @@
     return { bytes, mime: 'image/webp', stripped: false };
   }
 
-  window.KitMediaCodecs = {
+  const api = {
     encodeAnimatedGif, canvasesToIcoBlob, audioBufferToWavBlob,
     fftMagnitude, olaTimeStretch, resampleLinear,
     parseImageMetadata, stripImageMetadataLossless
   };
+  if (typeof window !== 'undefined') window.KitMediaCodecs = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

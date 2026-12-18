@@ -300,7 +300,8 @@
     } else if (alg === 'RS256' || alg === 'PS256') {
       const name = alg === 'PS256' ? 'RSA-PSS' : 'RSASSA-PKCS1-v1_5';
       const kp = await crypto.subtle.generateKey({ name, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-      const sig = new Uint8Array(await crypto.subtle.sign({ name, saltLength: 32 }, kp.privateKey, ENC.encode(signingInput)));
+      const signAlg = alg === 'PS256' ? { name, saltLength: 32 } : { name };
+      const sig = new Uint8Array(await crypto.subtle.sign(signAlg, kp.privateKey, ENC.encode(signingInput)));
       const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
       return { token: `${signingInput}.${bytesToBase64Url(sig)}`, publicJwk: jwk };
     } else if (alg === 'EdDSA') {

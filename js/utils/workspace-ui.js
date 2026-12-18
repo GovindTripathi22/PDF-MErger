@@ -161,7 +161,12 @@
   }
 
   function canvasToBlob(canvas, mime = 'image/png', quality = 0.92) {
-    return new Promise((resolve) => canvas.toBlob(b => resolve(b), mime, quality));
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(b => {
+        if (b) resolve(b);
+        else reject(new Error('Failed to encode canvas image'));
+      }, mime, quality);
+    });
   }
 
   function buildPreviewMarkup(blob, filename, objUrl, opts = {}) {

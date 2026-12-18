@@ -230,7 +230,7 @@
           case 'path-case': return toTokens(a).map(w => w.toLowerCase()).join('/');
           case 'lowercase': return a.toLowerCase();
           case 'uppercase': return a.toUpperCase();
-          case 'title-case': return a.replace(/\b\w/g, c => c.toUpperCase());
+          case 'title-case': return a.replace(/(^|[\s\-_/])([a-zA-Z])/g, (_, sep, ch) => sep + ch.toUpperCase());
           case 'sentence-case': return a.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, c => c.toUpperCase());
           case 'lorem-ipsum': {
             const cnt = Math.min(50, Math.max(1, parseInt(a, 10) || 3));

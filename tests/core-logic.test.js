@@ -11,6 +11,7 @@ const DevEngine = require('../js/engines/engine-dev.js');
 const UtilHelpers = require('../js/engines/engine-utilities.js');
 const BarcodeQR = require('../js/utils/barcode-qr.js');
 const CryptoCodec = require('../js/utils/crypto-codec.js');
+const MediaCodecs = require('../js/utils/media-codecs.js');
 
 // ---------------------------------------------------------------------------
 // 1. PDF Security (ISO 32000-1 RC4-128 /V 2 /R 3 /Length 128)
@@ -237,3 +238,86 @@ test('CryptoCodec signs and verifies JWTs across HS256, RS256, PS256, ES256, and
     assert.equal(badRes.verified, false, `${alg} tampered JWT must verify false`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 7. Audited Edge Cases: Fancy Digits, Currency Rollover, YAML, Image Metadata & SVG Colors
+// ---------------------------------------------------------------------------
+test('Parsers.toFancyText maps digits accurately for bubble, dark-bubble, and parens styles', () => {
+  assert.equal(Parsers.toFancyText('0123456789', 'bubble'), '⓪①②③④⑤⑥⑦⑧⑨');
+  assert.equal(Parsers.toFancyText('0123456789', 'dark-bubble'), '⓿❶❷❸❹❺❻❼❽❾');
+  assert.equal(Parsers.toFancyText('0123456789', 'parens'), '0⑴⑵⑶⑷⑸⑹⑺⑻⑼');
+});
+
+test('Parsers.amountToWords rolls over cents cleanly on 1.999 instead of emitting 100 cents', () => {
+  assert.equal(Parsers.amountToWords(1.999, 'USD'), 'Two Dollars Only');
+  assert.equal(Parsers.amountToWords(0, 'USD'), 'Zero Dollars Only');
+  assert.equal(Parsers.amountToWords(12.34, 'EUR'), 'Twelve Euros and Thirty-four Cents Only');
+});
+
+test('Parsers.yamlToJson handles single-quoted escaped apostrophes and nested list-item block scalars', () => {
+  const yaml = [
+    "quote: 'It''s a literal \\n test'",
+    'items:',
+    '  - name: first',
+    '    body: |',
+    '      line one # keep hash',
+    '      line two',
+    '  - name: second',
+    '    summary: >',
+    '      wrapped',
+    '      text'
+  ].join('\n');
+  const parsed = Parsers.yamlToJson(yaml);
+  assert.equal(parsed.quote, "It's a literal \\n test");
+  assert.equal(parsed.items.length, 2);
+  assert.equal(parsed.items[0].body, 'line one # keep hash\nline two');
+  assert.equal(parsed.items[1].summary, 'wrapped text');
+});
+
+test('MediaCodecs.parseImageMetadata handles cyclic EXIF pointers, truncated PNG chunks, and non-WebP RIFF files', () => {
+  // Cyclic EXIF IFD: firstIfd=8 points to ExifIFDPointer (0x8769) -> 8
+  const tiff = Buffer.alloc(24);
+  tiff.write('II', 0, 'ascii');
+  tiff.writeUInt16LE(42, 2);
+  tiff.writeUInt32LE(8, 4);      // firstIfd = 8
+  tiff.writeUInt16LE(1, 8);      // 1 entry
+  tiff.writeUInt16LE(0x8769, 10);// ExifIFDPointer
+  tiff.writeUInt16LE(4, 12);     // LONG
+  tiff.writeUInt32LE(1, 14);     // count 1
+  tiff.writeUInt32LE(8, 18);     // self-loop back to offset 8
+  const exifPayload = Buffer.concat([Buffer.from('Exif\0\0', 'ascii'), tiff]);
+  const segLen = exifPayload.length + 2;
+  const jpeg = Buffer.concat([
+    Buffer.from([0xFF, 0xD8, 0xFF, 0xE1, (segLen >> 8) & 0xFF, segLen & 0xFF]),
+    exifPayload,
+    Buffer.from([0xFF, 0xD9])
+  ]);
+  const exifRes = MediaCodecs.parseImageMetadata(new Uint8Array(jpeg));
+  assert.equal(exifRes.hasExif, true);
+
+  // Truncated PNG chunk length should stop cleanly without throwing
+  const badPng = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x09, 0x00, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01]);
+  const pngRes = MediaCodecs.parseImageMetadata(new Uint8Array(badPng));
+  assert.equal(pngRes.format, 'PNG');
+  assert.deepEqual(pngRes.chunks, []);
+
+  // RIFF WAVE must not be mislabeled as WebP
+  const wav = Buffer.from('RIFF\x24\x00\x00\x00WAVEfmt ', 'binary');
+  const wavRes = MediaCodecs.parseImageMetadata(new Uint8Array(wav));
+  assert.notEqual(wavRes.format, 'WebP');
+});
+
+test('BarcodeQR SVG generators neutralize unsafe color attributes', () => {
+  const qrSvg = BarcodeQR.qrToSvg('https://pdfzen.org', { fg: 'red" onload="alert(1)', bg: 'javascript:alert(1)' });
+  assert.ok(!qrSvg.includes('onload='));
+  assert.ok(!qrSvg.includes('javascript:'));
+  assert.ok(qrSvg.includes('fill="#000000"'));
+  assert.ok(qrSvg.includes('fill="#ffffff"'));
+
+  const bcSvg = BarcodeQR.barcodeToSvg('PDFZEN', 'code128', { fg: '" onclick="evil()', bg: 'url(javascript:x)' });
+  assert.ok(!bcSvg.includes('onclick='));
+  assert.ok(!bcSvg.includes('javascript:'));
+  assert.ok(bcSvg.includes('fill="#000000"'));
+  assert.ok(bcSvg.includes('fill="#ffffff"'));
+});
+

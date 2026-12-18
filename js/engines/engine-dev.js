@@ -608,8 +608,11 @@
           }
           case 'user-agent':
           case 'browser-info':
-          case 'browser-storage-inspector':
-            return `UserAgent: ${navigator.userAgent}\nPlatform: ${navigator.platform}\nScreen: ${window.screen.width}x${window.screen.height} @ ${window.devicePixelRatio}x\nCores: ${navigator.hardwareConcurrency || 'n/a'}\nLocalStorage Keys: ${Object.keys(localStorage).length}`;
+          case 'browser-storage-inspector': {
+            let lsCount = 'restricted';
+            try { lsCount = String(Object.keys(localStorage).length); } catch (_) {}
+            return `UserAgent: ${navigator.userAgent}\nPlatform: ${navigator.platform}\nScreen: ${window.screen.width}x${window.screen.height} @ ${window.devicePixelRatio}x\nCores: ${navigator.hardwareConcurrency || 'n/a'}\nLocalStorage Keys: ${lsCount}`;
+          }
           case 'hex-encoder': return C.bytesToHex(new TextEncoder().encode(a)).replace(/(.{2})/g, '$1 ').trim();
           case 'hex-decoder': return new TextDecoder().decode(C.hexToBytes(a));
           case 'binary-converter': return Array.from(new TextEncoder().encode(a), b => b.toString(2).padStart(8, '0')).join(' ');
@@ -656,14 +659,63 @@
             return `${zod}\n\n# Python Pydantic v2\n${pyd}`;
           }
           case 'toml-to-json': {
+            const stripTomlComment = (line) => {
+              let inSingle = false, inDouble = false;
+              for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === "'" && !inDouble) inSingle = !inSingle;
+                else if (ch === '"' && !inSingle && line[i - 1] !== '\\') inDouble = !inDouble;
+                else if (ch === '#' && !inSingle && !inDouble) return line.slice(0, i);
+              }
+              return line;
+            };
+            const parseTomlVal = (raw) => {
+              const v = raw.trim();
+              if (v === 'true') return true;
+              if (v === 'false') return false;
+              if (/^[+-]?\d+$/.test(v.replace(/_/g, ''))) return Number(v.replace(/_/g, ''));
+              if (/^[+-]?\d+\.\d+([eE][+-]?\d+)?$/.test(v.replace(/_/g, ''))) return Number(v.replace(/_/g, ''));
+              if (v.startsWith('"') && v.endsWith('"') && v.length >= 2) {
+                try { return JSON.parse(v); } catch (_) { return v.slice(1, -1); }
+              }
+              if (v.startsWith("'") && v.endsWith("'") && v.length >= 2) return v.slice(1, -1);
+              if (v.startsWith('[') && v.endsWith(']')) {
+                const inner = v.slice(1, -1).trim();
+                if (!inner) return [];
+                const items = [];
+                let buf = '', inS = false, inD = false, depth = 0;
+                for (let i = 0; i < inner.length; i++) {
+                  const ch = inner[i];
+                  if (ch === "'" && !inD) inS = !inS;
+                  else if (ch === '"' && !inS && inner[i - 1] !== '\\') inD = !inD;
+                  else if (!inS && !inD) {
+                    if (ch === '[') depth++;
+                    else if (ch === ']') depth--;
+                    else if (ch === ',' && depth === 0) { items.push(parseTomlVal(buf)); buf = ''; continue; }
+                  }
+                  buf += ch;
+                }
+                if (buf.trim()) items.push(parseTomlVal(buf));
+                return items;
+              }
+              return v;
+            };
             const out = {}; let section = out;
             a.split('\n').forEach(l => {
-              const s = l.replace(/#.*$/, '').trim();
+              const s = stripTomlComment(l).trim();
               if (!s) return;
               const sm = s.match(/^\[(.+)\]$/);
-              if (sm) { out[sm[1]] = out[sm[1]] || {}; section = out[sm[1]]; return; }
-              const kv = s.match(/^([^=]+)=(.+)$/);
-              if (kv) section[kv[1].trim()] = P.yamlToJson(kv[2].trim()) ?? kv[2].trim().replace(/^["']|["']$/g, '');
+              if (sm) {
+                const key = sm[1].trim();
+                out[key] = out[key] || {};
+                section = out[key];
+                return;
+              }
+              const eqIdx = s.indexOf('=');
+              if (eqIdx > 0) {
+                const key = s.slice(0, eqIdx).trim().replace(/^["']|["']$/g, '');
+                section[key] = parseTomlVal(s.slice(eqIdx + 1));
+              }
             });
             return JSON.stringify(out, null, 2);
           }
@@ -708,10 +760,10 @@
             const p = P.parseCurl(a);
             return `// fetch()\nfetch("${p.url}", {\n  method: "${p.method}",\n  headers: ${JSON.stringify(p.headers, null, 2)}${p.body ? `,\n  body: ${JSON.stringify(p.body)}` : ''}\n});\n\n# Python requests\nimport requests\nrequests.${p.method.toLowerCase()}("${p.url}", headers=${JSON.stringify(p.headers)})`;
           }
-          case 'curl-generator': return `curl -X ${b || 'GET'} "${a.trim()}" -H "Accept: application/json"`;
-          case 'fetch-generator': return `const res = await fetch("${a.trim()}", { method: "${b || 'GET'}" });\nconst data = await res.json();`;
-          case 'axios-generator': return `const { data } = await axios({ method: "${(b || 'GET').toLowerCase()}", url: "${a.trim()}" });`;
-          case 'httpie-generator': return `http ${b || 'GET'} "${a.trim()}" Accept:application/json`;
+          case 'curl-generator': return `curl -X ${JSON.stringify(b || 'GET')} ${JSON.stringify(a.trim())} -H "Accept: application/json"`;
+          case 'fetch-generator': return `const res = await fetch(${JSON.stringify(a.trim())}, { method: ${JSON.stringify(b || 'GET')} });\nconst data = await res.json();`;
+          case 'axios-generator': return `const { data } = await axios({ method: ${JSON.stringify((b || 'GET').toLowerCase())}, url: ${JSON.stringify(a.trim())} });`;
+          case 'httpie-generator': return `http ${JSON.stringify(b || 'GET')} ${JSON.stringify(a.trim())} Accept:application/json`;
           case 'http-headers-reference': return 'Content-Type: Media type of payload\nAuthorization: Bearer/Basic credentials\nCache-Control: Caching policy (no-store, max-age=3600)\nAccess-Control-Allow-Origin: CORS origin permission';
           case 'git-commands': return 'git status\ngit add -A && git commit -m "feat: update"\ngit reset --soft HEAD~1  # Undo last commit keep changes\ngit reflog               # Recover lost commits';
           case 'ascii-table': return Array.from({ length: 95 }, (_, i) => { const c = i + 32; return `${c} (0x${c.toString(16).toUpperCase()}) : ${String.fromCharCode(c)}`; }).join('   |   ');
@@ -736,9 +788,9 @@
           }
           case 'json-to-sql': {
             const arr = JSON.parse(a || '[]'); const tbl = b || 'table_name';
-            const list = Array.isArray(arr) ? arr : [arr];
-            if (!list.length) return '';
-            return list.map(o => `INSERT INTO ${tbl} (${Object.keys(o).join(', ')}) VALUES (${Object.values(o).map(v => typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`).join(', ')});`).join('\n');
+            const list = (Array.isArray(arr) ? arr : [arr]).filter(o => o && typeof o === 'object' && !Array.isArray(o));
+            if (!list.length) return 'Provide a JSON object or array of objects.';
+            return list.map(o => `INSERT INTO ${tbl} (${Object.keys(o).join(', ')}) VALUES (${Object.values(o).map(v => typeof v === 'number' ? v : (v === null ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`)).join(', ')});`).join('\n');
           }
           case 'sql-insert-generator': {
             const rows = P.parseCsv(a);

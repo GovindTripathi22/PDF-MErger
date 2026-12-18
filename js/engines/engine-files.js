@@ -66,7 +66,8 @@
         if (id === 'zip-create' || id === 'batch-rename') {
           const zip = new JSZip();
           const pre = document.getElementById('k-br-pre')?.value || 'renamed_';
-          let idx = parseInt(document.getElementById('k-br-idx')?.value || '1', 10) || 1;
+          const rawIdx = parseInt(document.getElementById('k-br-idx')?.value ?? '1', 10);
+          let idx = Number.isFinite(rawIdx) ? rawIdx : 1;
           const names = [];
           for (const f of files) {
             const ext = f.name.includes('.') ? '.' + f.name.split('.').pop() : '';

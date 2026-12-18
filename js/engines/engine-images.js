@@ -108,7 +108,8 @@
     const tol = Math.max(1, parseFloat(opts.tolerance ?? 55) || 55);
     const gamma = Math.max(0.1, Math.min(5, parseFloat(opts.gamma ?? 1.4) || 1.4));
     const levels = Math.max(2, Math.min(32, parseInt(opts.levels ?? 4, 10) || 4));
-    const thresh = Math.max(0, Math.min(255, parseInt(opts.threshold ?? 128, 10)));
+    const rawThresh = parseInt(opts.threshold ?? 128, 10);
+    const thresh = Math.max(0, Math.min(255, Number.isFinite(rawThresh) ? rawThresh : 128));
     const tint = hexToRgb(opts.color || '#f43f5e');
     const c2 = hexToRgb(opts.color2 || '#facc15');
     const cbMat = CB_MATRICES[opts.cbType || 'deuteranopia'] || CB_MATRICES.deuteranopia;
@@ -220,7 +221,8 @@
 
   function renderFrameOrMockup(img, toolId, opts = {}) {
     const iw = Math.max(1, img.width || 1), ih = Math.max(1, img.height || 1);
-    const pad = Math.max(0, Math.min(160, parseInt(opts.padding ?? 48, 10) || 48));
+    const rawPad = parseInt(opts.padding ?? 48, 10);
+    const pad = Math.max(0, Math.min(160, Number.isFinite(rawPad) ? rawPad : 48));
     const barH = (toolId === 'browser-mockup' || toolId === 'macos-window-frame' || toolId === 'windows-window-frame' || toolId === 'screenshot-studio') ? 38 :
                  (toolId === 'add-caption' || toolId === 'meme-generator') ? 54 : 0;
     const phoneExtra = toolId === 'phone-mockup' ? 40 : (toolId === 'laptop-mockup' ? 48 : 0);
@@ -777,7 +779,9 @@
             outBlob = await canvasToBlob(c, 'image/png');
             outName = `${base}_clean.png`;
           }
+          if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
           const url = URL.createObjectURL(outBlob);
+          outEl._kitPreviewUrl = url;
           outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${url}" alt="Clean image preview" class="max-h-56 rounded-lg border-2 border-black"/><div class="text-xs font-mono text-brand-lime">EXIF / XMP / Comment metadata stripped cleanly</div></div>`;
           setLastResult(outBlob, outName, outEl.appendChild(document.createElement('div')));
           return;
@@ -808,6 +812,7 @@
           const pix = c.getContext('2d').getImageData(0, 0, 48, 48).data;
           const buckets = new Map();
           for (let i = 0; i < pix.length; i += 4) {
+            if (pix[i + 3] < 64) continue;
             const rq = (pix[i] >> 4) << 4, gq = (pix[i + 1] >> 4) << 4, bq = (pix[i + 2] >> 4) << 4;
             const hex = '#' + [rq, gq, bq].map(v => v.toString(16).padStart(2, '0')).join('');
             buckets.set(hex, (buckets.get(hex) || 0) + 1);
@@ -852,7 +857,9 @@
             c.getContext('2d').drawImage(im, 0, 0, w, h); return c;
           });
           const gifBlob = encodeAnimatedGif(frames, 350);
+          if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
           const gifUrl = URL.createObjectURL(gifBlob);
+          outEl._kitPreviewUrl = gifUrl;
           outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gifUrl}" alt="Animated GIF preview" class="max-h-64 rounded-lg border-2 border-black"/><div class="text-xs font-mono opacity-75">${frames.length} frame(s) • ${w}×${h}px</div></div>`;
           setLastResult(gifBlob, `${base}_animated.gif`, outEl.appendChild(document.createElement('div')));
           return;

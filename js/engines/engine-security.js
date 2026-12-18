@@ -33,16 +33,19 @@
         onFilesReady: async (files, outEl) => {
           const f = files[0], bytes = await readFileAsBytes(f);
           const base = f.name.replace(/\.[^.]+$/, '');
+          if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} outEl._kitPreviewUrl = null; }
           if (id === 'exif-viewer') {
             const meta = MC.parseImageMetadata(bytes);
             const txt = JSON.stringify(meta, null, 2);
             const imgUrl = URL.createObjectURL(f);
+            outEl._kitPreviewUrl = imgUrl;
             outEl.innerHTML = `<div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)"><img src="${imgUrl}" alt="Inspected image" class="max-h-36 rounded border border-black"/><pre class="text-xs font-mono overflow-auto max-h-60">${esc(txt)}</pre></div>`;
             setLastResult(new Blob([txt], { type: 'application/json' }), `${base}_exif.json`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'exif-remover') {
             const res = MC.stripImageMetadataLossless(bytes);
             const cleanBlob = new Blob([res.bytes], { type: res.mime });
             const url = URL.createObjectURL(cleanBlob);
+            outEl._kitPreviewUrl = url;
             outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${url}" alt="EXIF stripped image" class="max-h-48 rounded border border-black"/><div class="text-xs font-mono text-brand-lime">Metadata scrubbed (${res.bytes.length.toLocaleString()} bytes)</div></div>`;
             setLastResult(cleanBlob, `${base}_no_exif.${res.mime.split('/')[1] || 'bin'}`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'file-hash') {

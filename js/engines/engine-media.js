@@ -123,6 +123,7 @@
     if (Math.abs(lowDb) < 0.1 && Math.abs(midDb) < 0.1 && Math.abs(highDb) < 0.1) return new Float32Array(samples);
     const out = new Float32Array(samples);
     const runFilter = (buf, b0, b1, b2, a0, a1, a2) => {
+      if (!a0) return;
       let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
       for (let i = 0; i < buf.length; i++) {
         const x0 = buf[i];
@@ -295,6 +296,12 @@
           showError('No active recording to stop.');
           stopTracks();
         }
+      };
+      window.kitCleanupCurrent = () => {
+        try { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } } catch (_) {}
+        stopTracks();
+        revokeLater(mediaUrl);
+        mediaUrl = null;
       };
       window.kitExecuteCurrent = () => {
         if (isPhoto) return capturePhoto();
@@ -497,6 +504,12 @@
         triggerClickSound(null, false);
       };
       container.querySelector('#k-met-export').onclick = buildMetronomeWav;
+      window.kitCleanupCurrent = () => {
+        stopMetronome();
+        revokeLater(wavUrl);
+        wavUrl = null;
+        try { if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {}); } catch (_) {}
+      };
       window.kitExecuteCurrent = buildMetronomeWav;
       renderLeds(-1);
       buildMetronomeWav();
@@ -642,6 +655,11 @@
       };
       container.querySelector('#k-syn-play').onclick = playSynthNow;
       container.querySelector('#k-syn-stop').onclick = stopLiveSynth;
+      window.kitCleanupCurrent = () => {
+        stopLiveSynth();
+        revokeLater(activeWavUrl);
+        activeWavUrl = null;
+      };
 
       if (id === 'dtmf-generator') {
         container.querySelectorAll('[data-dtmf]').forEach(btn => {
@@ -685,7 +703,9 @@
           const w = Math.max(1, Math.min(480, imgs[0].width)), h = Math.max(1, Math.round(imgs[0].height * (w / Math.max(1, imgs[0].width))));
           const frames = imgs.map(im => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); return c; });
           const gifBlob = MC.encodeAnimatedGif(frames, delay);
+          if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
           const url = URL.createObjectURL(gifBlob);
+          outEl._kitPreviewUrl = url;
           outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img alt="Animated GIF preview" src="${url}" class="max-h-64 rounded-lg border-2 border-black"/><div class="text-xs font-mono opacity-75">${frames.length} frame(s) • ${w}×${h}px • ${delay}ms/frame</div></div>`;
           setLastResult(gifBlob, 'animated_clip.gif', outEl.appendChild(document.createElement('div')));
         }
@@ -870,7 +890,9 @@
             }
             const delayMs = Math.max(60, Math.round((span * 1000) / Math.max(1, gifFrames.length)));
             const gifBlob = MC.encodeAnimatedGif(gifFrames, delayMs);
+            if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
             const gUrl = URL.createObjectURL(gifBlob);
+            outEl._kitPreviewUrl = gUrl;
             outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gUrl}" alt="GIF preview" class="max-h-56 rounded border-2 border-black"/><div class="text-xs font-mono opacity-75">${gifFrames.length} frames • ${gw}×${gh}px • ${delayMs}ms/frame</div></div>`;
             setLastResult(gifBlob, 'clip.gif', outEl.appendChild(document.createElement('div')));
           } else if (typeof document.createElement('canvas').captureStream === 'function' && typeof MediaRecorder !== 'undefined') {
@@ -895,9 +917,11 @@
             }
             if (rec.state !== 'inactive') rec.stop();
             await done;
-            const outBlob = new Blob(chunks.length ? chunks : [await canvasToBlob(c, 'image/png')], { type: chunks.length ? 'video/webm' : 'image/png' });
-            outEl.innerHTML = `<div class="text-xs font-mono opacity-75 px-1">${c.width}×${c.height}px • ${nSteps} captured frames • ${id}${id === 'video-speed' ? ` (${speed}x)` : ''}${id === 'video-trim' ? ` (${trimStart.toFixed(1)}s–${trimEnd.toFixed(1)}s)` : ''}</div>`;
-            setLastResult(outBlob, `${f.name.replace(/\.[^.]+$/, '')}_${id}.webm`, outEl.appendChild(document.createElement('div')));
+            const hasVideo = chunks.length > 0;
+            const outBlob = new Blob(hasVideo ? chunks : [await canvasToBlob(c, 'image/png')], { type: hasVideo ? 'video/webm' : 'image/png' });
+            const outExt = hasVideo ? 'webm' : 'png';
+            outEl.innerHTML = `<div class="text-xs font-mono opacity-75 px-1">${c.width}×${c.height}px • ${nSteps} captured frames • ${id}${id === 'video-speed' ? ` (${speed}x)` : ''}${id === 'video-trim' ? ` (${trimStart.toFixed(1)}s–${trimEnd.toFixed(1)}s)` : ''}${hasVideo ? '' : ' (PNG snapshot fallback)'}</div>`;
+            setLastResult(outBlob, `${f.name.replace(/\.[^.]+$/, '')}_${id}.${outExt}`, outEl.appendChild(document.createElement('div')));
           } else {
             const c = document.createElement('canvas'); c.width = cw; c.height = ch;
             await seekVideoTo(trimStart);
@@ -1013,7 +1037,9 @@
           ctx.fillText(`${dec.duration.toFixed(2)}s`, padL + plotW - 36, c.height - 8);
 
           c.className = 'w-full rounded-xl border-2 border-black boxy-shadow';
+          if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
           const origWavUrl = URL.createObjectURL(MC.audioBufferToWavBlob(ch, sr, 16));
+          outEl._kitPreviewUrl = origWavUrl;
           outEl.innerHTML = `<div class="boxy-card p-3 space-y-3" style="background:var(--card-bg)"><div id="k-media-canv"></div><audio controls class="w-full" src="${origWavUrl}"></audio></div>`;
           outEl.querySelector('#k-media-canv').appendChild(c);
           setLastResult(await canvasToBlob(c, 'image/png'), `${base}_${id}.png`, outEl.appendChild(document.createElement('div')));

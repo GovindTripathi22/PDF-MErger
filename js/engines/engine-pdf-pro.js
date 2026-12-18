@@ -699,7 +699,8 @@
               p.drawText(dt, { x, y, size: 10, font });
             } else {
               const pre = document.getElementById('k-bt-pre')?.value || 'ACME-';
-              const start = Math.max(0, parseInt(document.getElementById('k-bt-st')?.value || '1', 10) || 1);
+              const rawStart = parseInt(document.getElementById('k-bt-st')?.value ?? '1', 10);
+              const start = Math.max(0, Number.isFinite(rawStart) ? rawStart : 1);
               const dig = Math.min(12, Math.max(1, parseInt(document.getElementById('k-bt-dig')?.value || '6', 10) || 6));
               const bates = SAFE_WIN(pre + String(start + idx).padStart(dig, '0'), false);
               p.drawText(bates, { x: Math.max(20, width - bates.length * 7 - 24), y: 18, size: 10, font, color: PDFLib.rgb(0.1, 0.1, 0.4) });
@@ -741,6 +742,9 @@
           if (!pw) throw new Error('Please enter a non-empty password to encrypt the PDF.');
           if (!window.PdfSecurity) throw new Error('PDF security engine not loaded.');
           const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: true, updateMetadata: false });
+          if (doc.isEncrypted || /\/Encrypt\b/.test(new TextDecoder('latin1').decode(rawBytes.subarray(0, Math.min(rawBytes.length, 65536))))) {
+            throw new Error('This PDF is already encrypted. Unlock it first using the Unlock PDF tool before setting a new password or restrictions.');
+          }
           const flatBytes = await doc.save({ useObjectStreams: false });
           const encBytes = await window.PdfSecurity.encryptPdfWithPdfLib(flatBytes, {
             userPassword: pw,

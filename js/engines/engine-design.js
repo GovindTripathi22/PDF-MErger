@@ -68,8 +68,20 @@
           const safeSrc = String(svgSrc || '').trim() || defSvg;
           const doc = new DOMParser().parseFromString(safeSrc, 'image/svg+xml');
           const svg = doc.documentElement;
-          const scripts = doc.querySelectorAll('script').length + (/\bon\w+=/i.test(safeSrc) ? 1 : 0);
-          const sanitizedPreview = safeSrc.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\bon\w+="[^"]*"/gi, '').replace(/\bon\w+='[^']*'/gi, '');
+          const scripts = doc.querySelectorAll('script').length + (/\bon\w+\s*=/i.test(safeSrc) ? 1 : 0);
+          const cleanDoc = new DOMParser().parseFromString(safeSrc, 'image/svg+xml');
+          cleanDoc.querySelectorAll('script, foreignObject, iframe, object, embed, link, meta').forEach(el => el.remove());
+          cleanDoc.querySelectorAll('*').forEach(el => {
+            Array.from(el.attributes).forEach(attr => {
+              const name = attr.name.toLowerCase();
+              const val = String(attr.value || '').trim().replace(/[\s\x00-\x1f]+/g, '').toLowerCase();
+              if (name.startsWith('on')) el.removeAttribute(attr.name);
+              else if ((name === 'href' || name === 'xlink:href' || name === 'src') && (/^(javascript|vbscript):/.test(val) || val.startsWith('data:text/html'))) {
+                el.removeAttribute(attr.name);
+              }
+            });
+          });
+          const sanitizedPreview = new XMLSerializer().serializeToString(cleanDoc.documentElement);
           if (id === 'svg-to-png') {
             const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
             const rawW = parseFloat(svg.getAttribute('width') || '');
@@ -312,7 +324,9 @@
           };
         }
         if (id === 'font-pairing') {
-          const [headF = 'DotGothic16', bodyF = 'Space Grotesk'] = String(a || '').split('+').map(s => s.trim());
+          const [rawHead = 'DotGothic16', rawBody = 'Space Grotesk'] = String(a || '').split('+').map(s => s.trim());
+          const safeCssFont = (f) => String(f || '').replace(/['"\\;{}<>]/g, '').trim() || 'sans-serif';
+          const headF = safeCssFont(rawHead), bodyF = safeCssFont(rawBody);
           return {
             text: `Heading Font: '${headF}'\nBody Font   : '${bodyF}'\n\nh1, h2 { font-family: '${headF}', monospace; }\nbody   { font-family: '${bodyF}', sans-serif; }`,
             html: `<div class="p-4 rounded-xl border-2 border-black bg-white text-black space-y-1"><div style="font-family:'${esc(headF)}',monospace;font-size:22px;font-weight:900;">${esc(headF)} Heading Specimen</div><div style="font-family:'${esc(bodyF)}',sans-serif;font-size:13px;">Paired with ${esc(bodyF)} body copy for crisp technical readability.</div></div>`

@@ -2883,6 +2883,13 @@
       init();
     }
     window.addEventListener('hashchange', checkHash);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target?.closest?.('.tool-item-card[role="button"]');
+      if (!card || e.target !== card) return;
+      e.preventDefault();
+      card.click();
+    });
     window.addEventListener('popstate', checkHash);
 
     // ==========================================
@@ -4270,9 +4277,22 @@
     }
 
     function sanitizeHtmlForPreview(rawHtml) {
-      return String(rawHtml || '')
-        .replace(/<script\b[\s\S]*?<\/script>/gi, '')
-        .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+      const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+      doc.querySelectorAll('script, iframe, object, embed, applet, meta, link, base, form').forEach(el => el.remove());
+      doc.querySelectorAll('*').forEach(el => {
+        Array.from(el.attributes).forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = String(attr.value || '').trim().replace(/[\s\x00-\x1f]+/g, '').toLowerCase();
+          if (name.startsWith('on')) {
+            el.removeAttribute(attr.name);
+          } else if (['href', 'src', 'xlink:href', 'action', 'formaction'].includes(name)) {
+            if (/^(javascript|vbscript):/.test(val) || val.startsWith('data:text/html')) {
+              el.removeAttribute(attr.name);
+            }
+          }
+        });
+      });
+      return doc.head.innerHTML + doc.body.innerHTML;
     }
 
     function updateHtmlSandboxPreview(rawHtml) {
@@ -5553,10 +5573,28 @@
           updateMetadata: false
         });
       } catch (primaryErr) {
-        // Attempt byte-level header/EOF repair
-        const bin = Array.from(raw, b => String.fromCharCode(b)).join('');
-        const hdrIdx = bin.indexOf('%PDF-');
-        const eofIdx = bin.lastIndexOf('%%EOF');
+        // Attempt byte-level header/EOF repair without full-file JS string allocation
+        const findAscii = (bytes, needle, fromLast = false) => {
+          const n = needle.length;
+          if (bytes.length < n) return -1;
+          const codes = Array.from(needle, c => c.charCodeAt(0));
+          if (fromLast) {
+            for (let i = bytes.length - n; i >= 0; i--) {
+              let ok = true;
+              for (let j = 0; j < n; j++) if (bytes[i + j] !== codes[j]) { ok = false; break; }
+              if (ok) return i;
+            }
+            return -1;
+          }
+          for (let i = 0; i <= bytes.length - n; i++) {
+            let ok = true;
+            for (let j = 0; j < n; j++) if (bytes[i + j] !== codes[j]) { ok = false; break; }
+            if (ok) return i;
+          }
+          return -1;
+        };
+        const hdrIdx = findAscii(raw, '%PDF-', false);
+        const eofIdx = findAscii(raw, '%%EOF', true);
         if (hdrIdx !== -1) {
           const endSlice = eofIdx > hdrIdx ? eofIdx + 5 : raw.length;
           const trimmed = raw.slice(hdrIdx, endSlice);
@@ -5622,7 +5660,12 @@
 
         let img;
         if (isPng) {
-          img = await pdfDoc.embedPng(item.bytes);
+          try {
+            img = await pdfDoc.embedPng(item.bytes);
+          } catch (e) {
+            const pngBytes = await imageBytesToPngBytes(item.bytes, mime || 'image/png');
+            img = await pdfDoc.embedPng(pngBytes);
+          }
         } else if (isJpg) {
           try {
             img = await pdfDoc.embedJpg(item.bytes);
@@ -6261,15 +6304,17 @@ ${rowsXml}  </sheetData>
 
       const format = document.getElementById('pgnum-format').value;
       const pos = document.getElementById('pgnum-pos').value;
-      const startNum = parseInt(document.getElementById('pgnum-start').value) || 1;
-      const size = parseInt(document.getElementById('pgnum-size').value) || 11;
+      const rawStartNum = parseInt(document.getElementById('pgnum-start').value, 10);
+      const startNum = Number.isFinite(rawStartNum) && rawStartNum >= 0 ? rawStartNum : 1;
+      const displayTotal = startNum > 1 ? startNum + total - 1 : total;
+      const size = parseInt(document.getElementById('pgnum-size').value, 10) || 11;
 
       for (let i = 0; i < total; i++) {
         const page = pages[i];
         const num = startNum + i;
         let text = "";
-        if (format === 'n-of-total') text = `Page ${num} of ${total}`;
-        else if (format === 'slash') text = `${num} / ${total}`;
+        if (format === 'n-of-total') text = `Page ${num} of ${displayTotal}`;
+        else if (format === 'slash') text = `${num} / ${displayTotal}`;
         else text = `${num}`;
         text = sanitizeWinAnsi(text, false);
 
@@ -7035,10 +7080,12 @@ ${rowsXml}  </sheetData>
       updateProgress(30, "Re-computing page viewport coordinates in pdf-lib...");
       const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true });
 
-      const topPct = parseFloat(document.getElementById('crop-top')?.value || '0') / 100;
-      const bottomPct = parseFloat(document.getElementById('crop-bottom')?.value || '0') / 100;
-      const leftPct = parseFloat(document.getElementById('crop-left')?.value || '0') / 100;
-      const rightPct = parseFloat(document.getElementById('crop-right')?.value || '0') / 100;
+      let topPct = Math.max(0, (parseFloat(document.getElementById('crop-top')?.value || '0') || 0) / 100);
+      let bottomPct = Math.max(0, (parseFloat(document.getElementById('crop-bottom')?.value || '0') || 0) / 100);
+      let leftPct = Math.max(0, (parseFloat(document.getElementById('crop-left')?.value || '0') || 0) / 100);
+      let rightPct = Math.max(0, (parseFloat(document.getElementById('crop-right')?.value || '0') || 0) / 100);
+      if (leftPct + rightPct > 0.95) { const s = 0.95 / (leftPct + rightPct); leftPct *= s; rightPct *= s; }
+      if (topPct + bottomPct > 0.95) { const s = 0.95 / (topPct + bottomPct); topPct *= s; bottomPct *= s; }
       const scope = document.getElementById('crop-scope')?.value || 'all';
 
       const pagesToCrop = scope === 'first' ? [doc.getPage(0)] : doc.getPages();
@@ -7133,7 +7180,8 @@ ${rowsXml}  </sheetData>
       processedBlob = new Blob([pdfBytes], { type: 'application/pdf' });
       const baseName = loadedFiles[0].name.replace(/\.pdf$/i, '');
       processedFilename = `${baseName}_grayscale.pdf`;
-      document.getElementById('download-info').innerText = `Created monochrome document (${pdf.numPages} pages) with BT.601 luminance weighting.`;
+      const modeLabel = formula === 'threshold' ? 'High-Contrast Threshold B&W' : (formula === 'eco' ? 'Eco Toner-Saver Grayscale' : 'BT.601 luminance weighting');
+      document.getElementById('download-info').innerText = `Created monochrome document (${pdf.numPages} pages) with ${modeLabel}${isInvert ? ' (inverted)' : ''}.`;
     }
 
     // 26. METADATA EDITOR
@@ -8894,7 +8942,7 @@ ${rowsXml}  </sheetData>
           </w:pPr>
           <w:r>
             <w:rPr>
-              <w:rFonts w:ascii="${font}" w:hAnsi="${font}"/>
+              <w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/>
               <w:b/>
               <w:sz w:val="32"/>
               <w:color w:val="0F172A"/>
@@ -8908,7 +8956,7 @@ ${rowsXml}  </sheetData>
         <w:p>
           <w:r>
             <w:rPr>
-              <w:rFonts w:ascii="${font}" w:hAnsi="${font}"/>
+              <w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/>
               <w:sz w:val="24"/>
             </w:rPr>
             <w:t xml:space="preserve">${escapeXml(p)}</w:t>
@@ -9565,10 +9613,7 @@ ${rowsXml}  </sheetData>
         try {
           updateUnivProgress(30, "Rendering styled HTML layout in isolated sandbox...");
           const rawHtml = new TextDecoder().decode(univState.bytes);
-          const sanitizedHtml = rawHtml
-            .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-            .replace(/<link\b[^>]*rel\s*=\s*["']?stylesheet["']?[^>]*>/gi, '')
-            .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+          const sanitizedHtml = sanitizeHtmlForPreview(rawHtml);
 
           htmlFrame = document.createElement('iframe');
           htmlFrame.setAttribute('sandbox', 'allow-same-origin');

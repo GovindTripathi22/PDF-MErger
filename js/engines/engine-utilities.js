@@ -273,7 +273,9 @@
             }
           }
           const txt = decoded || `Scanned ${files[0].name} (${iw}×${ih}px): No QR code or supported barcode matrix detected.`;
+          if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
           const url = URL.createObjectURL(files[0]);
+          outEl._kitPreviewUrl = url;
           outEl.innerHTML = `<div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)"><img src="${url}" alt="Scanned image" class="max-h-36 rounded border border-black"/><pre class="text-xs font-mono whitespace-pre-wrap">${esc(txt)}</pre></div>`;
           setLastResult(new Blob([decoded || txt], { type: 'text/plain' }), 'qr_scan.txt', outEl.appendChild(document.createElement('div')));
         }
@@ -347,6 +349,7 @@
       };
       container.querySelector('#k-clk-pause').onclick = () => { clearInterval(timerId); timerId = null; };
       container.querySelector('#k-clk-reset').onclick = () => { clearInterval(timerId); timerId = null; sec = id === 'stopwatch' ? 0 : id === 'pomodoro-timer' ? 1500 : 300; renderClock(); };
+      window.kitCleanupCurrent = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
       window.kitExecuteCurrent = () => { renderClock(); container.querySelector('#k-clk-laps').innerText = `Snapshot recorded at ${disp.innerText}`; };
       renderClock();
       return;
@@ -674,8 +677,8 @@
           case 'week-number': {
             const d = a.trim() ? new Date(a.trim()) : new Date();
             const safeD = Number.isNaN(d.getTime()) ? new Date() : d;
-            const doy = Math.floor((safeD - new Date(safeD.getFullYear(), 0, 0)) / 86400000);
-            return `Date: ${safeD.toISOString().slice(0, 10)}\nISO Week: W${String(isoWeekNumber(safeD)).padStart(2, '0')}\nQuarter: Q${Math.floor(safeD.getMonth() / 3) + 1}\nDay of Year: ${doy}`;
+            const doy = Math.floor((Date.UTC(safeD.getUTCFullYear(), safeD.getUTCMonth(), safeD.getUTCDate()) - Date.UTC(safeD.getUTCFullYear(), 0, 0)) / 86400000);
+            return `Date: ${safeD.toISOString().slice(0, 10)}\nISO Week: W${String(isoWeekNumber(safeD)).padStart(2, '0')}\nQuarter: Q${Math.floor(safeD.getUTCMonth() / 3) + 1}\nDay of Year: ${doy}`;
           }
           case 'iso-8601-formatter': {
             const d = a.trim() ? new Date(a.trim()) : new Date();

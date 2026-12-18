@@ -345,7 +345,11 @@
         if (m[r][c]) rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1"/>`;
       }
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="${bg}"/><g fill="${fg}">${rects}</g></svg>`;
+    const safeColor = (c, fallback) => {
+      const s = String(c || '').trim();
+      return /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|rgba?\(\s*[\d.\s,%]+\)|hsla?\(\s*[\d.\s,%]+\))$/.test(s) ? s : fallback;
+    };
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="${safeColor(bg, '#ffffff')}"/><g fill="${safeColor(fg, '#000000')}">${rects}</g></svg>`;
   }
 
   // ---------------- 2. LINEAR BARCODES ----------------
@@ -455,7 +459,11 @@
     const barW = drawW / bits.length;
     ctx.fillStyle = fg;
     for (let i = 0; i < bits.length; i++) {
-      if (bits[i] === '1') ctx.fillRect(padX + i * barW, 14, Math.max(1, barW + 0.2), height - 42);
+      if (bits[i] === '1') {
+        const x0 = Math.round(padX + i * barW);
+        const x1 = Math.round(padX + (i + 1) * barW);
+        ctx.fillRect(x0, 14, Math.max(1, x1 - x0), height - 42);
+      }
     }
     ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
@@ -473,8 +481,14 @@
         bars += `<rect x="${(padX + i * barW).toFixed(2)}" y="14" width="${Math.max(1, barW).toFixed(2)}" height="${height - 42}"/>`;
       }
     }
+    const safeColor = (c, fallback) => {
+      const s = String(c || '').trim();
+      return /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|rgba?\(\s*[\d.\s,%]+\)|hsla?\(\s*[\d.\s,%]+\))$/.test(s) ? s : fallback;
+    };
+    const safeFg = safeColor(fg, '#000000');
+    const safeBg = safeColor(bg, '#ffffff');
     const safeLabel = String(label || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${bg}"/><g fill="${fg}">${bars}</g><text x="${width / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${fg}">${safeLabel}</text></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${safeBg}"/><g fill="${safeFg}">${bars}</g><text x="${width / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${safeFg}">${safeLabel}</text></svg>`;
   }
 
   const api = {

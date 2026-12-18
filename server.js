@@ -125,8 +125,13 @@ function handleRequest(req, res) {
     }
 
     const cleanSlug = pathname.replace(/^\/+|\/+$/g, '').replace(/^tools?\//, '').toLowerCase();
-    const safeSuffix = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
-    let filePath = path.join(ROOT_DIR, safeSuffix);
+    const relPath = pathname.replace(/^[/\\]+/, '');
+    let filePath = path.resolve(ROOT_DIR, relPath);
+    if (filePath !== ROOT_DIR && !filePath.startsWith(ROOT_DIR + path.sep)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      res.end('403 Forbidden');
+      return;
+    }
     let isSpaFallback = false;
 
     try {
@@ -167,7 +172,7 @@ function handleRequest(req, res) {
 
       if ((isSpaFallback || filePath.endsWith('index.html')) && cleanSlug && cleanSlug !== 'index.html') {
         const manifest = loadSeoManifest();
-        const routeEntry = manifest.routes?.[cleanSlug];
+        const routeEntry = Object.hasOwn(manifest.routes || {}, cleanSlug) ? manifest.routes[cleanSlug] : null;
         if (routeEntry) {
           const injected = injectRouteSeo(content.toString('utf8'), routeEntry, req);
           sendPayload(req, res, contentType, injected, cacheControl, 200);

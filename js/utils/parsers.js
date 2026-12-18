@@ -44,8 +44,11 @@
     if (t === 'true') return true;
     if (t === 'false') return false;
     if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(t)) return Number(t);
-    if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
-      return t.slice(1, -1).replace(/\\n/g, '\n').replace(/\\"/g, '"');
+    if (t.startsWith('"') && t.endsWith('"') && t.length >= 2) {
+      return t.slice(1, -1).replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+    }
+    if (t.startsWith("'") && t.endsWith("'") && t.length >= 2) {
+      return t.slice(1, -1).replace(/''/g, "'");
     }
     if (t.startsWith('[') && t.endsWith(']')) {
       try { return JSON.parse(t); } catch (e) { return t.slice(1, -1).split(',').map(x => parseYamlScalar(x)); }
@@ -144,10 +147,28 @@
               obj[m[1].trim()] = rest === '' ? parseBlock(indent + 3) : parseYamlScalar(rest);
             }
             while (pos < lines.length && getIndent(lines[pos]) > indent && !lines[pos].trim().startsWith('-')) {
+              const keyIndent = getIndent(lines[pos]);
               const km = lines[pos].trim().match(/^([^:]+):\s*(.*)$/);
               if (km) {
+                const kRest = km[2].trim();
                 pos++;
-                obj[km[1].trim()] = km[2] === '' ? parseBlock(getIndent(lines[pos - 1]) + 1) : parseYamlScalar(km[2]);
+                if (/^[|>][+-]?\d*$/.test(kRest)) {
+                  const block = [];
+                  let baseIndent = null;
+                  while (pos < lines.length && (lines[pos].trim() === '' || getIndent(lines[pos]) > keyIndent)) {
+                    const bl = lines[pos];
+                    if (bl.trim() !== '') {
+                      if (baseIndent === null) baseIndent = getIndent(bl);
+                      block.push(kRest.startsWith('|') ? bl.slice(baseIndent) : bl.trim());
+                    } else if (baseIndent !== null) {
+                      block.push('');
+                    }
+                    pos++;
+                  }
+                  obj[km[1].trim()] = block.join(kRest.startsWith('|') ? '\n' : ' ').trimEnd();
+                } else {
+                  obj[km[1].trim()] = kRest === '' ? parseBlock(keyIndent + 1) : parseYamlScalar(kRest);
+                }
               } else break;
             }
             arr.push(obj);
@@ -565,11 +586,11 @@
     { id: 'double', name: 'Double-Struck', map: Object.assign(buildOffsetStyle(0x1D538, 0x1D552, 0x1D7D8), { C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ' }) },
     { id: 'mono', name: 'Monospace', map: buildOffsetStyle(0x1D670, 0x1D68A, 0x1D7F6) },
     { id: 'fullwidth', name: 'Vaporwave / Fullwidth', map: buildOffsetStyle(0xFF21, 0xFF41, 0xFF10) },
-    { id: 'bubble', name: 'Bubble (Circled)', map: Object.assign(buildOffsetStyle(0x24B6, 0x24D0, 0x2460), { '0': '⓪' }) },
-    { id: 'dark-bubble', name: 'Filled Bubble', map: buildOffsetStyle(0x1F150, 0x1F150, 0x2776) },
+    { id: 'bubble', name: 'Bubble (Circled)', map: Object.assign(buildOffsetStyle(0x24B6, 0x24D0, null), { '0': '⓪', '1': '①', '2': '②', '3': '③', '4': '④', '5': '⑤', '6': '⑥', '7': '⑦', '8': '⑧', '9': '⑨' }) },
+    { id: 'dark-bubble', name: 'Filled Bubble', map: Object.assign(buildOffsetStyle(0x1F150, 0x1F150, null), { '0': '⓿', '1': '❶', '2': '❷', '3': '❸', '4': '❹', '5': '❺', '6': '❻', '7': '❼', '8': '❽', '9': '❾' }) },
     { id: 'square', name: 'Squared', map: buildOffsetStyle(0x1F130, 0x1F130, null) },
     { id: 'dark-square', name: 'Negative Square', map: buildOffsetStyle(0x1F170, 0x1F170, null) },
-    { id: 'parens', name: 'Parenthesized', map: buildOffsetStyle(0x249C, 0x249C, 0x2474) },
+    { id: 'parens', name: 'Parenthesized', map: Object.assign(buildOffsetStyle(0x249C, 0x249C, null), { '1': '⑴', '2': '⑵', '3': '⑶', '4': '⑷', '5': '⑸', '6': '⑹', '7': '⑺', '8': '⑻', '9': '⑼' }) },
     { id: 'smallcaps', name: 'Small Caps', map: (() => {
       const sc = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ';
       const m = {};
@@ -640,8 +661,9 @@
   }
   function amountToWords(amount, currency = 'USD') {
     const val = Math.abs(Number(amount) || 0);
-    const whole = Math.floor(val);
-    const cents = Math.round((val - whole) * 100);
+    const totalCents = Math.round(val * 100);
+    const whole = Math.floor(totalCents / 100);
+    const cents = totalCents % 100;
     const MAP = { USD: ['Dollars', 'Cents'], INR: ['Rupees', 'Paise'], EUR: ['Euros', 'Cents'], GBP: ['Pounds', 'Pence'] };
     const [maj, min] = MAP[currency] || ['Dollars', 'Cents'];
     const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);

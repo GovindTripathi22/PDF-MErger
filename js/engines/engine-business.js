@@ -156,7 +156,7 @@
                       ${id !== 'packing-slip' ? '<th style="padding:7px 10px;text-align:right;color:#3f3f46;">Rate</th><th style="padding:7px 10px;text-align:right;color:#3f3f46;">Amount</th>' : ''}
                     </tr>
                   </thead>
-                  <tbody>${rowsHtml || '<tr><td colspan="4" style="padding:12px;text-align:center;color:#71717a;">No line items</td></tr>'}</tbody>
+                  <tbody>${rowsHtml || `<tr><td colspan="${id !== 'packing-slip' ? 4 : 2}" style="padding:12px;text-align:center;color:#71717a;">No line items</td></tr>`}</tbody>
                 </table>
                 </div>
                 ${id !== 'packing-slip' ? `

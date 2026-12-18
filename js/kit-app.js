@@ -578,7 +578,7 @@
     window.router.navigate = function (rawTarget, updateHash = true) {
       if (window.closeMobileDrawer) window.closeMobileDrawer();
       const cleaned = String(rawTarget || '').replace(/^#\/?/, '').replace(/^tool-/, '').trim();
-      const target = aliases[cleaned] || cleaned;
+      const target = aliases[cleaned] || cleaned || 'home';
       const kitView = document.getElementById('view-kit-tool');
       const extTool = extTools.find(t => t.id === target);
 
@@ -622,14 +622,21 @@
         const favBtn = document.getElementById('kit-tool-fav-btn');
         const syncFavBtn = () => {
           const isFav = (window.getFavorites ? window.getFavorites() : []).includes(extTool.id);
-          if (favBtn) favBtn.innerHTML = `${svgIcon('star', `w-4 h-4 ${isFav ? 'text-brand-yellow' : ''}`, { filled: isFav })}<span>${isFav ? 'Favorited' : 'Favorite'}</span>`;
+          if (favBtn) {
+            favBtn.setAttribute('aria-pressed', String(isFav));
+            favBtn.innerHTML = `${svgIcon('star', `w-4 h-4 ${isFav ? 'text-brand-yellow' : ''}`, { filled: isFav })}<span>${isFav ? 'Favorited' : 'Favorite'}</span>`;
+          }
         };
         if (favBtn) {
           syncFavBtn();
           favBtn.onclick = () => { if (window.toggleFavoriteTool) window.toggleFavoriteTool(extTool.id); syncFavBtn(); };
         }
 
-        // Clean up any previous stage preview URLs & mount tool engine dynamically
+        // Clean up any previous tool timers/streams/preview URLs & mount tool engine dynamically
+        if (typeof window.kitCleanupCurrent === 'function') {
+          try { window.kitCleanupCurrent(); } catch (_) {}
+          window.kitCleanupCurrent = null;
+        }
         const stage = document.getElementById('kit-tool-stage');
         stage.querySelectorAll('[id]').forEach(el => {
           if (el._kitPreviewUrl) {
@@ -669,6 +676,10 @@
         if (window.recordRecentTool) window.recordRecentTool(extTool.id);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
+        if (typeof window.kitCleanupCurrent === 'function') {
+          try { window.kitCleanupCurrent(); } catch (_) {}
+          window.kitCleanupCurrent = null;
+        }
         const stage = document.getElementById('kit-tool-stage');
         if (stage) {
           stage.querySelectorAll('[id]').forEach(el => {
