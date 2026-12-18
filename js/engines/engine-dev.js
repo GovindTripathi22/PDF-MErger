@@ -1,10 +1,11 @@
 /**
- * Developer Tools Engine (97 PDFZen Developer Tools + Live Code-to-Image Studio)
+ * Developer Tools Engine (All 97 Jellykit Developer Tools + Live Code-to-Image Studio)
  */
 (function () {
-  const { esc, mountTextTransformTool, setLastResult, canvasToBlob } = window.KitUI;
-  const C = window.KitCrypto;
-  const P = window.KitParsers;
+  const UI = typeof window !== 'undefined' ? (window.KitUI || {}) : {};
+  const { esc, mountTextTransformTool, setLastResult, canvasToBlob } = UI;
+  const C = typeof window !== 'undefined' ? (window.KitCrypto || {}) : {};
+  const P = typeof window !== 'undefined' ? (window.KitParsers || {}) : {};
 
   const MORSE = {
     A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',
@@ -50,30 +51,166 @@
     return groups.map(g => g.padStart(4, '0')).join(':');
   }
 
-  function nextCronRuns(expr, count = 5) {
+  const CRON_MONTHS = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };
+  const CRON_DOW = { sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6 };
+  function parseCronNum(tok, map, minVal, maxVal) {
+    const low = String(tok).toLowerCase();
+    let n = map && (low in map) ? map[low] : parseInt(low, 10);
+    if (maxVal === 7 && n === 7) n = 0;
+    return Number.isFinite(n) ? n : NaN;
+  }
+  function matchCronField(spec, val, minVal, maxVal, map) {
+    const s = String(spec || '*').trim().toLowerCase();
+    if (s === '*') return true;
+    const normVal = (maxVal === 7 && val === 7) ? 0 : val;
+    return s.split(',').some(rawTok => {
+      const tok = rawTok.trim();
+      if (!tok) return false;
+      const [base, stepStr] = tok.split('/');
+      const step = stepStr !== undefined ? Math.max(1, parseInt(stepStr, 10) || 1) : 1;
+      if (base === '*') return (normVal - minVal) % step === 0;
+      if (base.includes('-')) {
+        const [aRaw, bRaw] = base.split('-');
+        let a = parseCronNum(aRaw, map, minVal, maxVal);
+        let b = parseCronNum(bRaw, map, minVal, maxVal);
+        if (maxVal === 7 && parseInt(bRaw, 10) === 7) b = 7; // allow 1-7 or 5-7
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+        const vCheck = (maxVal === 7 && normVal === 0 && b === 7) ? 7 : normVal;
+        if (a <= b) return vCheck >= a && vCheck <= b && (vCheck - a) % step === 0;
+        // Wrap-around range like 5-1 (Fri..Mon)
+        return (vCheck >= a && (vCheck - a) % step === 0) || (vCheck <= b && ((maxVal - a + 1 + vCheck) % step === 0));
+      }
+      const single = parseCronNum(base, map, minVal, maxVal);
+      if (!Number.isFinite(single)) return false;
+      return stepStr !== undefined
+        ? (normVal >= single && (normVal - single) % step === 0)
+        : single === normVal;
+    });
+  }
+
+  function nextCronRuns(expr, count = 5, startDate = new Date()) {
     const parts = String(expr || '').trim().split(/\s+/);
     if (parts.length !== 5) throw new Error('Cron must have 5 fields: min hour dom month dow');
-    const [mSpec, hSpec] = parts;
-    const matchField = (spec, val) => {
-      if (spec === '*') return true;
-      return spec.split(',').some(tok => {
-        if (tok.startsWith('*/')) return val % Math.max(1, parseInt(tok.slice(2), 10) || 1) === 0;
-        if (tok.includes('-')) {
-          const [a, b] = tok.split('-').map(Number);
-          return Number.isFinite(a) && Number.isFinite(b) && val >= Math.min(a, b) && val <= Math.max(a, b);
-        }
-        return parseInt(tok, 10) === val;
-      });
-    };
+    const [mSpec, hSpec, domSpec, monSpec, dowSpec] = parts;
+    const domWild = domSpec.trim() === '*';
+    const dowWild = dowSpec.trim() === '*';
     const runs = [];
-    const cur = new Date(); cur.setSeconds(0, 0); cur.setMinutes(cur.getMinutes() + 1);
-    for (let step = 0; step < 60 * 24 * 14 && runs.length < count; step++) {
-      if (matchField(mSpec, cur.getMinutes()) && matchField(hSpec, cur.getHours())) {
+    const cur = new Date(startDate.getTime());
+    cur.setUTCSeconds(0, 0);
+    cur.setUTCMinutes(cur.getUTCMinutes() + 1);
+    const maxDate = new Date(cur.getTime());
+    maxDate.setUTCFullYear(maxDate.getUTCFullYear() + 4);
+
+    while (cur < maxDate && runs.length < count) {
+      const month = cur.getUTCMonth() + 1;
+      const dom = cur.getUTCDate();
+      const dow = cur.getUTCDay();
+      const domMatch = matchCronField(domSpec, dom, 1, 31, null);
+      const dowMatch = matchCronField(dowSpec, dow, 0, 7, CRON_DOW);
+      const dayOk = (domWild && dowWild) ? true
+        : (!domWild && !dowWild) ? (domMatch || dowMatch)
+        : (domWild ? dowMatch : domMatch);
+      if (!matchCronField(monSpec, month, 1, 12, CRON_MONTHS) || !dayOk) {
+        cur.setUTCHours(24, 0, 0, 0);
+        continue;
+      }
+      if (!matchCronField(hSpec, cur.getUTCHours(), 0, 23, null)) {
+        cur.setUTCMinutes(60, 0, 0);
+        continue;
+      }
+      if (matchCronField(mSpec, cur.getUTCMinutes(), 0, 59, null)) {
         runs.push(cur.toISOString());
       }
-      cur.setMinutes(cur.getMinutes() + 1);
+      cur.setUTCMinutes(cur.getUTCMinutes() + 1);
     }
     return runs;
+  }
+
+  function ipRangeToCidrs(startStr, endStr) {
+    let s = ipToInt(startStr), e = ipToInt(endStr === undefined || endStr === '' ? startStr : endStr);
+    if (s > e) [s, e] = [e, s];
+    let cur = BigInt(s), endB = BigInt(e);
+    const cidrs = [];
+    while (cur <= endB) {
+      let maxBit = 32n;
+      while (maxBit > 0n && (cur & ((1n << maxBit) - 1n)) !== 0n) maxBit--;
+      const remain = endB - cur + 1n;
+      while (maxBit > 0n && (1n << maxBit) > remain) maxBit--;
+      const pfx = Number(32n - maxBit);
+      cidrs.push(`${intToIp(Number(cur))}/${pfx}`);
+      cur += (1n << maxBit);
+    }
+    return { cidrs, total: (e - s) + 1 };
+  }
+
+  function formatXmlTokens(markup) {
+    const tokens = String(markup || '').replace(/>\s*</g, '><').match(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) || [];
+    const VOID = /^<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i;
+    let depth = 0;
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (!tok.trim()) continue;
+      if (tok.startsWith('</')) {
+        depth = Math.max(0, depth - 1);
+        out.push('  '.repeat(depth) + tok.trim());
+      } else if (tok.startsWith('<?') || tok.startsWith('<!') || tok.endsWith('/>') || VOID.test(tok)) {
+        out.push('  '.repeat(depth) + tok.trim());
+      } else if (tok.startsWith('<')) {
+        // Inline single short text child + closing tag on same line
+        if (i + 2 < tokens.length && !tokens[i + 1].startsWith('<') && tokens[i + 2].startsWith('</')) {
+          out.push('  '.repeat(depth) + tok.trim() + tokens[i + 1].trim() + tokens[i + 2].trim());
+          i += 2;
+        } else {
+          out.push('  '.repeat(depth) + tok.trim());
+          depth++;
+        }
+      } else {
+        out.push('  '.repeat(depth) + tok.trim());
+      }
+    }
+    return out.join('\n');
+  }
+
+  function formatCssPretty(css) {
+    const src = String(css || '');
+    let out = '', depth = 0, i = 0, inQuote = null;
+    while (i < src.length) {
+      const ch = src[i];
+      if (inQuote) {
+        out += ch;
+        if (ch === '\\' && i + 1 < src.length) { out += src[++i]; }
+        else if (ch === inQuote) inQuote = null;
+        i++;
+        continue;
+      }
+      if (ch === '"' || ch === "'") { inQuote = ch; out += ch; i++; continue; }
+      if (ch === '/' && src[i + 1] === '*') {
+        const end = src.indexOf('*/', i + 2);
+        const comment = end === -1 ? src.slice(i) : src.slice(i, end + 2);
+        out += (out.endsWith('\n') ? '  '.repeat(depth) : '') + comment + '\n';
+        i = end === -1 ? src.length : end + 2;
+        continue;
+      }
+      if (ch === '{') {
+        out = out.replace(/[ \t]+$/, '') + ' {\n';
+        depth++;
+      } else if (ch === '}') {
+        depth = Math.max(0, depth - 1);
+        out = out.replace(/\s+$/, '') + '\n' + '  '.repeat(depth) + '}\n';
+      } else if (ch === ';') {
+        out = out.replace(/\s+$/, '') + ';\n';
+      } else if (ch === ':' && depth > 0 && src[i + 1] !== ':' && src[i + 1] !== '/' && !/(?:https?|data)$/i.test(out)) {
+        out += ': ';
+      } else if (/\s/.test(ch)) {
+        if (!out.endsWith('\n') && !out.endsWith(' ')) out += ' ';
+      } else {
+        if (out === '' || out.endsWith('\n')) out += '  '.repeat(depth);
+        out += ch;
+      }
+      i++;
+    }
+    return out.trim();
   }
 
   const MOCK_FIRST = ['Aarav', 'Maya', 'Zara', 'Liam', 'Kai', 'Nia', 'Rohan', 'Elena', 'Dev', 'Chloe'];
@@ -193,23 +330,34 @@
           </div>
           <textarea id="k-hc-body" rows="3" placeholder='{"hello":"world"}' class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs"></textarea>
           <pre id="k-hc-out" class="p-4 rounded-xl bg-black/30 font-mono text-xs max-h-72 overflow-auto">Click Send Request to test...</pre>
+          <div id="k-hc-dl"></div>
         </div>`;
       const send = async () => {
         const method = container.querySelector('#k-hc-m').value;
         const url = container.querySelector('#k-hc-u').value;
         const body = container.querySelector('#k-hc-body').value;
         const out = container.querySelector('#k-hc-out');
+        const dlWrap = container.querySelector('#k-hc-dl');
         const t0 = performance.now();
         try {
           const resp = await fetch(url, { method, body: method !== 'GET' && body ? body : undefined });
           const txt = await resp.text();
           const dt = Math.round(performance.now() - t0);
-          const report = `HTTP ${resp.status} ${resp.statusText} (${dt} ms)\n\n${txt.slice(0, 1500)}`;
-          out.innerText = report;
-          window.processedBlob = new Blob([report], { type: 'text/plain' });
+          const hdrLines = [];
+          resp.headers.forEach((v, k) => hdrLines.push(`${k}: ${v}`));
+          const hdrBlock = hdrLines.length ? `${hdrLines.join('\n')}\n` : '(No exposed headers)\n';
+          const fullReport = `HTTP ${resp.status} ${resp.statusText} (${dt} ms)\n${hdrBlock}\n${txt}`;
+          const previewReport = fullReport.length > 12000
+            ? `${fullReport.slice(0, 12000)}\n\n... [Truncated preview at 12,000 chars of ${fullReport.length.toLocaleString()} total chars — use Download for full body]`
+            : fullReport;
+          out.innerText = previewReport;
+          const outBlob = new Blob([fullReport], { type: 'text/plain;charset=utf-8' });
+          window.processedBlob = outBlob;
           window.processedFilename = 'http_response.txt';
+          if (dlWrap && typeof setLastResult === 'function') setLastResult(outBlob, 'http_response.txt', dlWrap);
         } catch (err) {
           out.innerText = `Fetch blocked or CORS error: ${err.message}`;
+          if (dlWrap) dlWrap.innerHTML = '';
         }
       };
       container.querySelector('#k-hc-send').onclick = send;
@@ -292,7 +440,7 @@
 
     // 5. All Remaining Text/Transform-Based Developer Tools
     const DEFAULTS = {
-      'regex-tester': ['Hello user@pdfzen.dev and support@pdfzen.org!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
+      'regex-tester': ['Hello user@pdfzen.dev and admin@jellykit.site!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
       'regex-library': ['Email', ''],
       'base64-decode': ['SGVsbG8gUERGWmVuISAxMDAlIExvY2FsICYgUHJpdmF0ZS4=', ''],
       'url-decoder': ['https%3A%2F%2Fpdfzen.local%2F%3Ftool%3Dmerge%26fast%3Dtrue', ''],
@@ -353,7 +501,7 @@
 
     mountTextTransformTool(container, {
       inputLabel: needsB ? 'Primary Input / Source' : 'Input Data',
-      secondaryLabel: needsB ? (id.startsWith('regex') ? 'Pattern / Delimiter' : id.includes('jwt') ? 'Secret Key (HMAC)' : 'Secondary Input / Parameter') : null,
+      secondaryLabel: needsB ? (id.startsWith('regex') ? 'Pattern / Delimiter' : id.includes('jwt') ? 'HMAC Secret or Public JWK/PEM' : 'Secondary Input / Parameter') : null,
       defaultInput: defA,
       defaultSecondary: defB,
       outputLabel: 'Output Result',
@@ -439,7 +587,7 @@
             if (!a.trim()) return '';
             const doc = new DOMParser().parseFromString(a, 'application/xml');
             if (doc.querySelector('parsererror')) throw new Error(doc.querySelector('parsererror').textContent);
-            return a.replace(/>\s*</g, '><').replace(/(<[^/][^>]*>)(<[^/])/g, '$1\n  $2');
+            return formatXmlTokens(a);
           }
           case 'xml-validator': {
             if (!a.trim()) return 'Enter XML to validate.';
@@ -603,9 +751,9 @@
             const rows = makeMockRows(6); const cols = Object.keys(rows[0]);
             return P.serializeCsv([cols, ...rows.map(r => cols.map(c => r[c]))]);
           }
-          case 'html-formatter': return a.replace(/>\s*</g, '>\n<');
+          case 'html-formatter': return formatXmlTokens(a);
           case 'html-minifier': return a.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
-          case 'css-formatter': return a.replace(/\{\s*/g, ' {\n  ').replace(/;\s*/g, ';\n  ').replace(/\s*\}/g, '\n}');
+          case 'css-formatter': return formatCssPretty(a);
           case 'css-minifier': return a.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*([{}:;,])\s*/g, '$1').replace(/;}/g, '}').trim();
           case 'subnet-calculator':
           case 'cidr-ip-lookup': {
@@ -627,12 +775,9 @@
             return Array.from({ length: count }, (_, i) => `${intToIp((base + i * step) >>> 0)}/${newPfx}`).join('\n');
           }
           case 'ip-range-to-cidr': {
-            const parts = a.split('-').map(x => ipToInt(x.trim()));
-            const sIp = Math.min(parts[0], parts[1] ?? parts[0]);
-            const eIp = Math.max(parts[0], parts[1] ?? parts[0]);
-            const diff = (eIp - sIp + 1);
-            const pfx = Math.max(0, 32 - Math.floor(Math.log2(Math.max(1, diff))));
-            return `${intToIp(sIp)}/${pfx} (${diff} addresses)`;
+            const parts = a.split('-').map(x => x.trim()).filter(Boolean);
+            const res = ipRangeToCidrs(parts[0], parts[1] ?? parts[0]);
+            return `${res.cidrs.join('\n')}\n(${res.total.toLocaleString()} address${res.total === 1 ? '' : 'es'} across ${res.cidrs.length} aligned CIDR block${res.cidrs.length === 1 ? '' : 's'})`;
           }
           case 'ipv6-calculator': return `Expanded: ${expandIpv6(a)}\nCompressed: ${a.trim().toLowerCase()}`;
           case 'ip-converter': {
@@ -650,5 +795,10 @@
     });
   }
 
-  window.KitDevEngine = { mount: mountDevTool };
+  const exported = {
+    mount: mountDevTool,
+    nextCronRuns, ipRangeToCidrs, ipToInt, intToIp, expandIpv6, formatXmlTokens, formatCssPretty
+  };
+  if (typeof window !== 'undefined') window.KitDevEngine = exported;
+  if (typeof module !== 'undefined' && module.exports) module.exports = exported;
 })();

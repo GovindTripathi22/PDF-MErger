@@ -1,5 +1,5 @@
 /**
- * PDFZen Unified Application Controller (572+ Unique Tools + Nothing/Colorful Themes)
+ * PDFZen × JellyKit Unified Application Controller (572+ Unique Tools + Nothing/Colorful Themes)
  * Hydrates extended grid cards, collapsible desktop sidebar, responsive mobile/tablet drawer,
  * grid clear/sort/empty-state controls, favorites, recent history, dual router dispatch,
  * and keyboard-navigable Ctrl+K search across all 572+ client-side tools.
@@ -573,7 +573,7 @@
     };
     window.refreshFavoritesUI();
 
-    // 9. Upgrade Router to handle Core PDF Tools, Route Aliases & Extended 545 Tools!
+    // 9. Upgrade Router to handle Core PDF Tools, Jellykit Aliases & Extended 545 Tools!
     const origNavigate = window.router.navigate.bind(window.router);
     window.router.navigate = function (rawTarget, updateHash = true) {
       if (window.closeMobileDrawer) window.closeMobileDrawer();
@@ -682,11 +682,37 @@
         }
         if (kitView) kitView.classList.add('hidden');
         const isKnownCore = target === 'home' || target === 'universal' || target === 'word-to-pdf' || target === 'doc-to-pdf' || (Array.isArray(coreTools) && coreTools.some(t => t.id === target));
+        const renderNotFoundBanner = (badSlug) => {
+          const homeEl = document.getElementById('view-home');
+          if (!homeEl) return;
+          let banner = document.getElementById('kit-not-found-banner');
+          if (!badSlug) {
+            if (banner) banner.remove();
+            return;
+          }
+          if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'kit-not-found-banner';
+            banner.className = 'max-w-5xl mx-auto px-4 sm:px-6 pt-4';
+            homeEl.insertBefore(banner, homeEl.firstChild);
+          }
+          banner.innerHTML = `
+            <div role="alert" class="boxy-card p-4 border-2 border-brand-pink bg-card-bg flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="px-2 py-0.5 rounded bg-brand-pink text-white font-mono text-xs font-black">404</span>
+                <p class="text-xs sm:text-sm font-bold truncate">Page or tool <code class="font-mono text-brand-yellow">/${esc(badSlug)}</code> was not found.</p>
+              </div>
+              <button type="button" onclick="window.router.navigate('home', true)" class="btn-boxy px-3 py-1.5 bg-brand-yellow text-black text-xs font-black shrink-0">Return Home</button>
+            </div>`;
+        };
+
         if (!isKnownCore) {
-          origNavigate('home', true);
+          origNavigate('home', false);
+          renderNotFoundBanner(target || cleaned);
           syncSidebarActive(activeCat);
           return;
         }
+        renderNotFoundBanner(null);
         origNavigate(target, updateHash);
         const coreObj = Array.isArray(coreTools) ? coreTools.find(t => t.id === target) : null;
         if (updateHash) document.getElementById('seo-route-guide')?.remove();
@@ -703,12 +729,16 @@
     // Re-check hash or clean path after extended tools are registered (handles /slug & #tool-slug!)
     const h = (window.location.hash || '').replace(/^#\/?/, '').replace(/^tool-/, '').toLowerCase();
     const pSlug = (window.location.pathname || '/').replace(/^\/+|\/+$/g, '').replace(/^tools?\//, '').replace(/\/index\.html$/, '').toLowerCase();
-    const initSlug = aliases[h || pSlug] || (h || pSlug);
+    const rawSlug = h || pSlug;
+    const initSlug = aliases[rawSlug] || rawSlug;
+    const homeAnchors = new Set(['', 'index.html', 'tools', 'features', 'faq']);
     if (initSlug && extTools.some(t => t.id === initSlug)) {
       window.router.navigate(initSlug, false);
     } else if (initSlug === 'universal' || initSlug === 'omniconvert' || initSlug === 'word-to-pdf' || initSlug === 'doc-to-pdf') {
       window.router.navigate('universal', false);
     } else if (initSlug && coreTools.some(t => t.id === initSlug)) {
+      window.router.navigate(initSlug, false);
+    } else if (initSlug && !homeAnchors.has(rawSlug)) {
       window.router.navigate(initSlug, false);
     } else if (window.currentRoute === 'home') {
       syncSidebarActive('all');

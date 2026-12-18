@@ -3,6 +3,7 @@
  * 100% Client-Side via Web Crypto API + RFC-compliant pure JS implementations.
  */
 (function () {
+  const webCrypto = typeof crypto !== 'undefined' ? crypto : (typeof globalThis !== 'undefined' ? globalThis.crypto : null);
   const ENC = new TextEncoder();
   const DEC = new TextDecoder();
 
@@ -311,16 +312,64 @@
     throw new Error('Unsupported JWT algorithm: ' + alg);
   }
 
-  async function decodeAndVerifyJwt(token, hmacSecret = '') {
-    const parts = token.trim().split('.');
+  function pemToDerBytes(pem) {
+    const clean = String(pem || '')
+      .replace(/-----BEGIN [A-Z0-9 ]+-----/g, '')
+      .replace(/-----END [A-Z0-9 ]+-----/g, '')
+      .replace(/\s+/g, '');
+    return base64ToBytes(clean);
+  }
+
+  async function decodeAndVerifyJwt(token, keyOrSecret = '') {
+    const parts = String(token || '').trim().split('.');
     if (parts.length < 2) throw new Error('Invalid JWT format (expected header.payload.signature)');
     const header = JSON.parse(DEC.decode(base64ToBytes(parts[0])));
     const payload = JSON.parse(DEC.decode(base64ToBytes(parts[1])));
     let verified = null;
-    if (hmacSecret && parts.length === 3 && header.alg && header.alg.startsWith('HS')) {
-      const hashName = 'SHA-' + header.alg.slice(2);
-      const expected = bytesToBase64Url(await hmacData(hashName, hmacSecret, `${parts[0]}.${parts[1]}`));
-      verified = expected === parts[2];
+    const alg = String(header.alg || '');
+    const hasSig = parts.length === 3 && parts[2].length > 0;
+    const keyInput = typeof keyOrSecret === 'string' ? keyOrSecret.trim() : keyOrSecret;
+
+    if (keyInput && hasSig) {
+      const signingInput = `${parts[0]}.${parts[1]}`;
+      if (alg.startsWith('HS')) {
+        const hashName = 'SHA-' + alg.slice(2);
+        const expected = bytesToBase64Url(await hmacData(hashName, String(keyInput), signingInput));
+        verified = expected === parts[2];
+      } else if (['RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'ES512', 'EdDSA'].includes(alg)) {
+        const hashBits = alg.slice(2);
+        const hashName = `SHA-${hashBits}`;
+        let importAlgo, verifyAlgo;
+        if (alg.startsWith('RS')) {
+          importAlgo = { name: 'RSASSA-PKCS1-v1_5', hash: hashName };
+          verifyAlgo = { name: 'RSASSA-PKCS1-v1_5' };
+        } else if (alg.startsWith('PS')) {
+          importAlgo = { name: 'RSA-PSS', hash: hashName };
+          verifyAlgo = { name: 'RSA-PSS', saltLength: Number(hashBits) / 8 };
+        } else if (alg.startsWith('ES')) {
+          const crv = hashBits === '256' ? 'P-256' : (hashBits === '384' ? 'P-384' : 'P-521');
+          importAlgo = { name: 'ECDSA', namedCurve: crv };
+          verifyAlgo = { name: 'ECDSA', hash: hashName };
+        } else {
+          importAlgo = { name: 'Ed25519' };
+          verifyAlgo = { name: 'Ed25519' };
+        }
+        try {
+          let cryptoKey;
+          if (typeof keyInput === 'string' && keyInput.includes('BEGIN PUBLIC KEY')) {
+            cryptoKey = await webCrypto.subtle.importKey('spki', pemToDerBytes(keyInput), importAlgo, false, ['verify']);
+          } else {
+            const jwkObj = typeof keyInput === 'string' ? JSON.parse(keyInput) : Object.assign({}, keyInput);
+            const pubJwk = Object.assign({}, jwkObj);
+            delete pubJwk.d; delete pubJwk.p; delete pubJwk.q; delete pubJwk.dp; delete pubJwk.dq; delete pubJwk.qi; delete pubJwk.oth;
+            pubJwk.key_ops = ['verify'];
+            cryptoKey = await webCrypto.subtle.importKey('jwk', pubJwk, importAlgo, false, ['verify']);
+          }
+          verified = await webCrypto.subtle.verify(verifyAlgo, cryptoKey, base64ToBytes(parts[2]), ENC.encode(signingInput));
+        } catch (e) {
+          verified = false;
+        }
+      }
     }
     return { header, payload, signature: parts[2] || '', verified };
   }
@@ -340,10 +389,12 @@
     }
   }
 
-  window.KitCrypto = {
+  const exported = {
     bytesToHex, hexToBytes, bytesToBase64, base64ToBytes, bytesToBase64Url,
     base32Encode, base32Decode, md5Bytes, hashData, hmacData, generateTotp,
     aesEncryptBytes, aesDecryptBytes, aesEncryptText, aesDecryptText,
     generateAsymmetricKeyPair, signJwt, decodeAndVerifyJwt, secureRandomInt
   };
+  if (typeof window !== 'undefined') window.KitCrypto = exported;
+  if (typeof module !== 'undefined' && module.exports) module.exports = exported;
 })();

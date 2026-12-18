@@ -1,5 +1,5 @@
 /**
- * Complete Client-Side Image Suite Engine (87 PDFZen Image Tools)
+ * Complete Client-Side Image Suite Engine (All 87 Jellykit Image Tools)
  * Layered Live Photo Editor, Screenshot Studio & Mockups, Pixel Inpainting Watermark Remover,
  * Chroma-Key Green Screen, Signature Extractor, Background Removal, 21 Filters/Effects,
  * Batch Transforms (Resize/Convert/Compress/Rotate/Crop), GIF Maker, Multi-Size ICO & App Icons,
@@ -174,7 +174,18 @@
         d[i + 1] = r * cbMat[3] + g * cbMat[4] + b * cbMat[5];
         d[i + 2] = r * cbMat[6] + g * cbMat[7] + b * cbMat[8];
       } else if (toolId === 'remove-white-background' || toolId === 'remove-background') {
-        const ref = toolId === 'remove-white-background' ? [255, 255, 255] : [d[0], d[1], d[2]];
+        let ref = [255, 255, 255];
+        if (toolId === 'remove-background') {
+          const pts = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([cx, cy]) => {
+            const ci = (cy * w + cx) * 4;
+            return [d[ci], d[ci + 1], d[ci + 2]];
+          });
+          const med = (idx) => {
+            const arr = pts.map(p => p[idx]).sort((a, b) => a - b);
+            return Math.round((arr[1] + arr[2]) / 2);
+          };
+          ref = [med(0), med(1), med(2)];
+        }
         const dist = Math.hypot(r - ref[0], g - ref[1], b - ref[2]);
         if (dist < tol) d[i + 3] = 0;
         else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
@@ -385,7 +396,7 @@
     } else if (id === 'image-resize' || id === 'batch-resize') {
       controlsHtml += `<label>Width (px): <input id="k-im-w" type="number" min="16" max="8000" value="800" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Height (px): <input id="k-im-h" type="number" min="16" max="8000" value="600" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-keep" checked/> Keep Aspect Ratio</label>`;
     } else if (id === 'image-crop' || id === 'batch-crop') {
-      controlsHtml += `<label>Crop Width (px): <input id="k-im-w" type="number" min="16" max="8000" value="400" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Height (px): <input id="k-im-h" type="number" min="16" max="8000" value="300" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-center" checked/> Center Crop</label>`;
+      controlsHtml += `<label>Crop X (px): <input id="k-im-x" type="number" min="0" max="8000" value="0" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Y (px): <input id="k-im-y" type="number" min="0" max="8000" value="0" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Width (px): <input id="k-im-w" type="number" min="16" max="8000" value="400" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Height (px): <input id="k-im-h" type="number" min="16" max="8000" value="300" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-center" checked/> Center Crop</label>`;
     } else if (id === 'image-rotate' || id === 'batch-rotate' || id === 'image-flip' || id === 'image-transform') {
       controlsHtml += `<label>Angle: <select id="k-im-ang" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90° CW</option><option value="180">180°</option><option value="270">270° CCW</option><option value="0">0° (Flip Only)</option></select></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-fliph" ${id === 'image-flip' ? 'checked' : ''}/> Flip Horizontal</label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-flipv"/> Flip Vertical</label>`;
     } else if (id === 'image-watermark' || id === 'add-text-to-image' || id === 'add-caption') {
@@ -398,7 +409,9 @@
         <label>Contrast (<span id="k-pe-ct-v">100</span>%): <input id="k-pe-ct" type="range" min="30" max="200" value="100" class="w-full mt-1"/></label>
         <label>Saturation (<span id="k-pe-sat-v">100</span>%): <input id="k-pe-sat" type="range" min="0" max="250" value="100" class="w-full mt-1"/></label>`;
     } else if (hasBrush) {
-      controlsHtml += `<div class="col-span-full flex flex-wrap items-center gap-3"><span>Paint over watermark on preview canvas below, then click Apply:</span><label>Brush Radius: <input id="k-wm-rad" type="number" value="12" min="3" max="36" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
+      controlsHtml += `<div class="col-span-full flex flex-wrap items-center gap-3"><span>Paint over the watermark on the preview canvas below, then click Apply:</span><label>Brush Radius: <input id="k-wm-rad" type="number" value="12" min="3" max="36" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><button type="button" id="k-wm-clr" class="btn-boxy px-3 py-1 bg-card-bg text-[11px]">Clear Mask</button><span id="k-wm-cnt" class="font-mono opacity-80">0 stroke(s)</span></div>`;
+    } else if (id === 'image-redact') {
+      controlsHtml += `<div class="col-span-full flex flex-wrap items-center gap-3"><span>Drag rectangle(s) on the preview canvas below to redact areas, then click Apply:</span><button type="button" id="k-rd-clr" class="btn-boxy px-3 py-1 bg-card-bg text-[11px]">Clear Boxes</button><span id="k-rd-cnt" class="font-mono opacity-80">0 box(es)</span></div>`;
     } else if (id === 'image-split') {
       controlsHtml += `<label>Columns: <input id="k-sp-c" type="number" value="2" min="1" max="8" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Rows: <input id="k-sp-r" type="number" value="2" min="1" max="8" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     } else if (id === 'image-color-blindness') {
@@ -427,12 +440,16 @@
       controlsHtml += `<label>Backdrop Start: <input id="k-mk-bg1" type="color" value="#18181b"/></label><label>Backdrop End: <input id="k-mk-bg2" type="color" value="#27272a"/></label>${id === 'rounded-corners' ? `<label>Radius (px): <input id="k-mk-rad" type="number" value="32" min="0" max="200" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>` : `<label>Padding (px): <input id="k-mk-pad" type="number" value="48" min="0" max="120" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`}`;
     } else if (id === 'image-viewer') {
       controlsHtml = '';
+    } else if (id === 'remove-background' || id === 'remove-white-background') {
+      controlsHtml += `<label>Output Format: <select id="k-im-fmt" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label><label>Color Tolerance (1–180): <input id="k-im-tol" type="number" value="55" min="1" max="180" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     } else {
-      controlsHtml += `<label>Output Format: <select id="k-im-fmt" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label>Tolerance / Strength: <input id="k-im-tol" type="number" value="55" min="5" max="180" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
+      controlsHtml += `<label>Output Format: <select id="k-im-fmt" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label>Quality (0.1–1.0): <input id="k-im-q" type="number" step="0.05" min="0.1" max="1" value="0.90" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     }
     if (controlsHtml) controlsHtml += `</div>`;
 
     let maskStrokes = [];
+    let redactBoxes = [];
+    let previewW = 0, previewH = 0;
     let liveSourceImg = null;
     let liveFileName = 'photo.png';
     let liveBlobTimer = null;
@@ -536,12 +553,26 @@
           const img = await loadImageFromFile(files[0]);
           const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
           const w = Math.min(540, iw), sc = w / iw, h = Math.max(1, Math.round(ih * sc));
-          outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><canvas id="k-wm-c" width="${w}" height="${h}" class="border-2 border-black cursor-crosshair touch-none"></canvas></div>`;
+          previewW = w; previewH = h;
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><div class="text-[11px] font-mono opacity-80">Brush over watermark pixels (${iw}×${ih}px)</div><canvas id="k-wm-c" width="${w}" height="${h}" class="border-2 border-black cursor-crosshair touch-none max-w-full"></canvas></div>`;
           const c = outEl.querySelector('#k-wm-c'), ctx = c.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
           const getRad = () => Math.max(3, Math.min(36, parseInt(document.getElementById('k-wm-rad')?.value || '12', 10) || 12));
-          maskStrokes = [{ x: Math.round(w / 2), y: Math.round(h / 2), r: getRad() }];
+          maskStrokes = [];
+          const cntEl = document.getElementById('k-wm-cnt');
+          if (cntEl) cntEl.innerText = '0 stroke(s)';
           let down = false;
+          const redrawMask = () => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            ctx.fillStyle = 'rgba(215, 25, 33, 0.55)';
+            for (const pt of maskStrokes) {
+              ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+            }
+            if (cntEl) cntEl.innerText = `${maskStrokes.length} stroke(s)`;
+          };
+          const clrBtn = document.getElementById('k-wm-clr');
+          if (clrBtn) clrBtn.onclick = () => { maskStrokes = []; redrawMask(); };
           const addPt = (cx, cy) => {
             const rect = c.getBoundingClientRect();
             const px = (cx - rect.left) * (c.width / Math.max(1, rect.width));
@@ -549,14 +580,158 @@
             const r = getRad();
             maskStrokes.push({ x: Math.round(px), y: Math.round(py), r });
             ctx.fillStyle = 'rgba(215, 25, 33, 0.55)'; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+            if (cntEl) cntEl.innerText = `${maskStrokes.length} stroke(s)`;
           };
           c.onmousedown = (e) => { down = true; addPt(e.clientX, e.clientY); };
           c.onmousemove = (e) => { if (down) addPt(e.clientX, e.clientY); };
           c.ontouchstart = (e) => { e.preventDefault(); down = true; addPt(e.touches[0].clientX, e.touches[0].clientY); };
           c.ontouchmove = (e) => { e.preventDefault(); if (down) addPt(e.touches[0].clientX, e.touches[0].clientY); };
-          const stopDraw = () => { down = false; if (!document.body.contains(c)) window.removeEventListener('mouseup', stopDraw); };
+          const stopDraw = () => { down = false; if (!document.body.contains(c)) { window.removeEventListener('mouseup', stopDraw); window.removeEventListener('touchend', stopDraw); } };
           window.addEventListener('mouseup', stopDraw);
           window.addEventListener('touchend', stopDraw);
+          return;
+        }
+        if (id === 'image-redact') {
+          const img = await loadImageFromFile(files[0]);
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
+          const w = Math.min(540, iw), sc = w / iw, h = Math.max(1, Math.round(ih * sc));
+          previewW = w; previewH = h;
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><div class="text-[11px] font-mono opacity-80">Drag boxes to redact sensitive regions (${iw}×${ih}px)</div><canvas id="k-rd-c" width="${w}" height="${h}" class="border-2 border-black cursor-crosshair touch-none max-w-full"></canvas></div>`;
+          const c = outEl.querySelector('#k-rd-c'), ctx = c.getContext('2d');
+          redactBoxes = [];
+          const cntEl = document.getElementById('k-rd-cnt');
+          const redraw = (draft) => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            ctx.fillStyle = 'rgba(0,0,0,0.88)';
+            for (const b of redactBoxes) ctx.fillRect(b.x, b.y, b.w, b.h);
+            if (draft) {
+              ctx.save();
+              ctx.fillStyle = 'rgba(215, 25, 33, 0.35)';
+              ctx.strokeStyle = '#D71921';
+              ctx.lineWidth = 2;
+              ctx.setLineDash([4, 3]);
+              ctx.fillRect(draft.x, draft.y, draft.w, draft.h);
+              ctx.strokeRect(draft.x, draft.y, draft.w, draft.h);
+              ctx.restore();
+            }
+            if (cntEl) cntEl.innerText = `${redactBoxes.length} box(es)`;
+          };
+          redraw(null);
+          const clrBtn = document.getElementById('k-rd-clr');
+          if (clrBtn) clrBtn.onclick = () => { redactBoxes = []; redraw(null); };
+          let startPt = null, curDraft = null;
+          const ptOf = (cx, cy) => {
+            const rect = c.getBoundingClientRect();
+            return {
+              x: Math.max(0, Math.min(w, (cx - rect.left) * (w / Math.max(1, rect.width)))),
+              y: Math.max(0, Math.min(h, (cy - rect.top) * (h / Math.max(1, rect.height))))
+            };
+          };
+          const finishBox = () => {
+            if (curDraft && curDraft.w >= 3 && curDraft.h >= 3) redactBoxes.push(curDraft);
+            startPt = null; curDraft = null; redraw(null);
+          };
+          c.onmousedown = (e) => { startPt = ptOf(e.clientX, e.clientY); curDraft = null; };
+          c.onmousemove = (e) => {
+            if (!startPt) return;
+            const p = ptOf(e.clientX, e.clientY);
+            curDraft = { x: Math.min(startPt.x, p.x), y: Math.min(startPt.y, p.y), w: Math.abs(p.x - startPt.x), h: Math.abs(p.y - startPt.y) };
+            redraw(curDraft);
+          };
+          c.ontouchstart = (e) => { e.preventDefault(); startPt = ptOf(e.touches[0].clientX, e.touches[0].clientY); curDraft = null; };
+          c.ontouchmove = (e) => {
+            e.preventDefault();
+            if (!startPt) return;
+            const p = ptOf(e.touches[0].clientX, e.touches[0].clientY);
+            curDraft = { x: Math.min(startPt.x, p.x), y: Math.min(startPt.y, p.y), w: Math.abs(p.x - startPt.x), h: Math.abs(p.y - startPt.y) };
+            redraw(curDraft);
+          };
+          const onEnd = () => {
+            if (startPt) finishBox();
+            if (!document.body.contains(c)) { window.removeEventListener('mouseup', onEnd); window.removeEventListener('touchend', onEnd); }
+          };
+          window.addEventListener('mouseup', onEnd);
+          window.addEventListener('touchend', onEnd);
+          return;
+        }
+        if (id === 'image-crop') {
+          const img = await loadImageFromFile(files[0]);
+          const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
+          const w = Math.min(540, iw), sc = w / iw, h = Math.max(1, Math.round(ih * sc));
+          previewW = w; previewH = h;
+          const xEl = document.getElementById('k-im-x');
+          const yEl = document.getElementById('k-im-y');
+          const wEl = document.getElementById('k-im-w');
+          const hEl = document.getElementById('k-im-h');
+          const ctrEl = document.getElementById('k-im-center');
+          if (wEl) wEl.value = String(Math.min(iw, Math.max(16, parseInt(wEl.value, 10) || Math.round(iw * 0.7))));
+          if (hEl) hEl.value = String(Math.min(ih, Math.max(16, parseInt(hEl.value, 10) || Math.round(ih * 0.7))));
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><div class="text-[11px] font-mono opacity-80">Drag on preview to set custom crop box (${iw}×${ih}px)</div><canvas id="k-cr-c" width="${w}" height="${h}" class="border-2 border-black cursor-crosshair touch-none max-w-full"></canvas></div>`;
+          const c = outEl.querySelector('#k-cr-c'), ctx = c.getContext('2d');
+          const drawCropOverlay = (box) => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const tw = Math.min(iw, Math.max(1, parseInt(wEl?.value || iw, 10) || iw));
+            const th = Math.min(ih, Math.max(1, parseInt(hEl?.value || ih, 10) || ih));
+            const isCtr = ctrEl?.checked ?? true;
+            const rx = box ? box.x : ((isCtr ? Math.floor((iw - tw) / 2) : (parseInt(xEl?.value || '0', 10) || 0)) * sc);
+            const ry = box ? box.y : ((isCtr ? Math.floor((ih - th) / 2) : (parseInt(yEl?.value || '0', 10) || 0)) * sc);
+            const rw = box ? box.w : tw * sc;
+            const rh = box ? box.h : th * sc;
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+            ctx.fillRect(0, 0, w, h);
+            ctx.clearRect(rx, ry, rw, rh);
+            ctx.drawImage(img, rx / sc, ry / sc, rw / sc, rh / sc, rx, ry, rw, rh);
+            ctx.strokeStyle = '#a3e635';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 3]);
+            ctx.strokeRect(rx + 1, ry + 1, Math.max(1, rw - 2), Math.max(1, rh - 2));
+            ctx.restore();
+          };
+          drawCropOverlay(null);
+          let startPt = null, dragBox = null;
+          const ptOf = (cx, cy) => {
+            const rect = c.getBoundingClientRect();
+            return {
+              x: Math.max(0, Math.min(w, (cx - rect.left) * (w / Math.max(1, rect.width)))),
+              y: Math.max(0, Math.min(h, (cy - rect.top) * (h / Math.max(1, rect.height))))
+            };
+          };
+          const syncInputs = (b) => {
+            if (!b || b.w < 4 || b.h < 4) return;
+            if (ctrEl) ctrEl.checked = false;
+            if (xEl) xEl.value = String(Math.max(0, Math.round(b.x / sc)));
+            if (yEl) yEl.value = String(Math.max(0, Math.round(b.y / sc)));
+            if (wEl) wEl.value = String(Math.max(1, Math.round(b.w / sc)));
+            if (hEl) hEl.value = String(Math.max(1, Math.round(b.h / sc)));
+          };
+          c.onmousedown = (e) => { startPt = ptOf(e.clientX, e.clientY); dragBox = null; };
+          c.onmousemove = (e) => {
+            if (!startPt) return;
+            const p = ptOf(e.clientX, e.clientY);
+            dragBox = { x: Math.min(startPt.x, p.x), y: Math.min(startPt.y, p.y), w: Math.abs(p.x - startPt.x), h: Math.abs(p.y - startPt.y) };
+            syncInputs(dragBox);
+            drawCropOverlay(dragBox);
+          };
+          c.ontouchstart = (e) => { e.preventDefault(); startPt = ptOf(e.touches[0].clientX, e.touches[0].clientY); dragBox = null; };
+          c.ontouchmove = (e) => {
+            e.preventDefault();
+            if (!startPt) return;
+            const p = ptOf(e.touches[0].clientX, e.touches[0].clientY);
+            dragBox = { x: Math.min(startPt.x, p.x), y: Math.min(startPt.y, p.y), w: Math.abs(p.x - startPt.x), h: Math.abs(p.y - startPt.y) };
+            syncInputs(dragBox);
+            drawCropOverlay(dragBox);
+          };
+          const endCrop = () => {
+            if (dragBox) { syncInputs(dragBox); drawCropOverlay(null); }
+            startPt = null; dragBox = null;
+            if (!document.body.contains(c)) { window.removeEventListener('mouseup', endCrop); window.removeEventListener('touchend', endCrop); }
+          };
+          window.addEventListener('mouseup', endCrop);
+          window.addEventListener('touchend', endCrop);
+          [xEl, yEl, wEl, hEl, ctrEl].forEach(el => { if (el) el.oninput = () => drawCropOverlay(null); });
         }
       },
       onFilesReady: async (files, outEl) => {
@@ -839,8 +1014,10 @@
             if (id === 'image-flip' || document.getElementById('k-im-fliph')?.checked || fv === -1) ctx.scale(fh, fv);
             if (isCrop) {
               const center = document.getElementById('k-im-center')?.checked ?? true;
-              const sx = center ? Math.floor((iw - targetW) / 2) : 0;
-              const sy = center ? Math.floor((ih - targetH) / 2) : 0;
+              const rawX = Math.max(0, parseInt(document.getElementById('k-im-x')?.value || '0', 10) || 0);
+              const rawY = Math.max(0, parseInt(document.getElementById('k-im-y')?.value || '0', 10) || 0);
+              const sx = center ? Math.floor((iw - targetW) / 2) : Math.min(iw - targetW, rawX);
+              const sy = center ? Math.floor((ih - targetH) / 2) : Math.min(ih - targetH, rawY);
               ctx.drawImage(img, sx, sy, targetW, targetH, -targetW / 2, -targetH / 2, targetW, targetH);
             } else {
               ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
@@ -848,36 +1025,94 @@
             ctx.restore();
 
             if (hasBrush) {
-              const imgD = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              if (!maskStrokes.length) {
+                throw new Error('Paint over the watermark area on the preview canvas before applying.');
+              }
+              const cw = canvas.width, ch = canvas.height;
+              const imgD = ctx.getImageData(0, 0, cw, ch);
               const px = imgD.data;
-              const pts = maskStrokes.length ? maskStrokes : [{ x: Math.round(canvas.width / 2), y: Math.round(canvas.height / 2), r: 16 }];
-              const scaleF = canvas.width / Math.max(1, Math.min(540, canvas.width));
-              for (const pt of pts) {
-                const cx = Math.round(pt.x * scaleF), cy = Math.round(pt.y * scaleF), r = Math.max(2, Math.round(pt.r * scaleF));
-                let sr = 0, sg = 0, sb = 0, scnt = 0;
-                for (let a = 0; a < 16; a++) {
-                  const sx = Math.min(canvas.width - 1, Math.max(0, Math.round(cx + Math.cos(a * 0.4) * (r + 4))));
-                  const sy = Math.min(canvas.height - 1, Math.max(0, Math.round(cy + Math.sin(a * 0.4) * (r + 4))));
-                  const si = (sy * canvas.width + sx) * 4;
-                  sr += px[si]; sg += px[si + 1]; sb += px[si + 2]; scnt++;
+              const scaleX = cw / Math.max(1, previewW || Math.min(540, cw));
+              const scaleY = ch / Math.max(1, previewH || ch);
+              const mask = new Uint8Array(cw * ch);
+              let minX = cw - 1, minY = ch - 1, maxX = 0, maxY = 0;
+              for (const pt of maskStrokes) {
+                const cx = Math.round(pt.x * scaleX), cy = Math.round(pt.y * scaleY);
+                const r = Math.max(2, Math.round(pt.r * Math.max(scaleX, scaleY)));
+                const x0 = Math.max(0, cx - r), x1 = Math.min(cw - 1, cx + r);
+                const y0 = Math.max(0, cy - r), y1 = Math.min(ch - 1, cy + r);
+                for (let py = y0; py <= y1; py++) {
+                  for (let pxX = x0; pxX <= x1; pxX++) {
+                    if ((pxX - cx) * (pxX - cx) + (py - cy) * (py - cy) <= r * r) {
+                      mask[py * cw + pxX] = 1;
+                      if (pxX < minX) minX = pxX; if (pxX > maxX) maxX = pxX;
+                      if (py < minY) minY = py; if (py > maxY) maxY = py;
+                    }
+                  }
                 }
-                const ar = sr / Math.max(1, scnt), ag = sg / Math.max(1, scnt), ab = sb / Math.max(1, scnt);
-                for (let dy = -r; dy <= r; dy++) {
-                  for (let dx = -r; dx <= r; dx++) {
-                    if (dx * dx + dy * dy <= r * r) {
-                      const tx = cx + dx, ty = cy + dy;
-                      if (tx >= 0 && tx < canvas.width && ty >= 0 && ty < canvas.height) {
-                        const ti = (ty * canvas.width + tx) * 4;
-                        px[ti] = ar; px[ti + 1] = ag; px[ti + 2] = ab;
+              }
+              // Seed masked pixels from boundary ring, then run iterative 8-neighbor diffusion inpainting
+              const filled = new Uint8Array(mask.length);
+              for (let i = 0; i < mask.length; i++) filled[i] = mask[i] ? 0 : 1;
+              let frontier = true, passes = 0;
+              while (frontier && passes < 48) {
+                frontier = false; passes++;
+                const newlyFilled = [];
+                for (let py = minY; py <= maxY; py++) {
+                  for (let pxX = minX; pxX <= maxX; pxX++) {
+                    const idx = py * cw + pxX;
+                    if (!mask[idx] || filled[idx]) continue;
+                    let sr = 0, sg = 0, sb = 0, cnt = 0;
+                    for (let dy = -1; dy <= 1; dy++) {
+                      for (let dx = -1; dx <= 1; dx++) {
+                        if (!dx && !dy) continue;
+                        const nx = pxX + dx, ny = py + dy;
+                        if (nx >= 0 && nx < cw && ny >= 0 && ny < ch && filled[ny * cw + nx]) {
+                          const ni = (ny * cw + nx) * 4;
+                          sr += px[ni]; sg += px[ni + 1]; sb += px[ni + 2]; cnt++;
+                        }
                       }
                     }
+                    if (cnt > 0) newlyFilled.push([idx, sr / cnt, sg / cnt, sb / cnt]);
+                    else frontier = true;
+                  }
+                }
+                for (const [idx, ar, ag, ab] of newlyFilled) {
+                  const ti = idx * 4;
+                  px[ti] = ar; px[ti + 1] = ag; px[ti + 2] = ab;
+                  filled[idx] = 1;
+                }
+              }
+              // Smooth interior seams via 6 diffusion relaxation passes
+              for (let relax = 0; relax < 6; relax++) {
+                for (let py = Math.max(1, minY); py <= Math.min(ch - 2, maxY); py++) {
+                  for (let pxX = Math.max(1, minX); pxX <= Math.min(cw - 2, maxX); pxX++) {
+                    const idx = py * cw + pxX;
+                    if (!mask[idx]) continue;
+                    let sr = 0, sg = 0, sb = 0;
+                    for (let dy = -1; dy <= 1; dy++) {
+                      for (let dx = -1; dx <= 1; dx++) {
+                        if (!dx && !dy) continue;
+                        const ni = ((py + dy) * cw + (pxX + dx)) * 4;
+                        sr += px[ni]; sg += px[ni + 1]; sb += px[ni + 2];
+                      }
+                    }
+                    const ti = idx * 4;
+                    px[ti] = Math.round(sr / 8); px[ti + 1] = Math.round(sg / 8); px[ti + 2] = Math.round(sb / 8);
                   }
                 }
               }
               ctx.putImageData(imgD, 0, 0);
             } else if (id === 'image-redact' || id === 'image-watermark' || id === 'add-text-to-image') {
               if (id === 'image-redact') {
-                ctx.fillStyle = '#000000'; ctx.fillRect(canvas.width * 0.15, canvas.height * 0.35, canvas.width * 0.7, canvas.height * 0.25);
+                if (!redactBoxes.length) {
+                  throw new Error('Drag at least one redaction box on the preview canvas before applying.');
+                }
+                const sxScale = canvas.width / Math.max(1, previewW || canvas.width);
+                const syScale = canvas.height / Math.max(1, previewH || canvas.height);
+                ctx.fillStyle = '#000000';
+                for (const b of redactBoxes) {
+                  ctx.fillRect(b.x * sxScale, b.y * syScale, b.w * sxScale, b.h * syScale);
+                }
               } else {
                 const label = document.getElementById('k-im-txt')?.value || 'PDFZen';
                 ctx.save(); ctx.globalAlpha = 0.65; ctx.fillStyle = '#f43f5e';

@@ -1,5 +1,5 @@
 /**
- * Design & CSS System Engine (37 PDFZen Design Tools + CSS Grid, Flexbox, Waves, PNG Textures & Contrast Matrix)
+ * Design & CSS System Engine (All 37 Jellykit Design Tools + CSS Grid, Flexbox, Waves, PNG Textures & Contrast Matrix)
  */
 (function () {
   const { esc, mountTextTransformTool, setLastResult, canvasToBlob, readFileAsBytes, mountFileTool, loadImageFromFile } = window.KitUI;
@@ -53,10 +53,15 @@
     // 1. SVG Tools (File or Markup)
     if (id === 'svg-tools' || id === 'svg-optimizer' || id === 'svg-to-png' || id === 'svg-inspector') {
       const defSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">\n  <!-- Editor comment -->\n  <rect width="120" height="120" rx="24" fill="#D71921"/>\n  <circle cx="60" cy="60" r="32" fill="#facc15" stroke="#000" stroke-width="5"/>\n</svg>';
-      mountTextTransformTool(container, {
+      const svgControls = `<div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+        <label class="btn-boxy px-3 py-1.5 bg-brand-cyan text-black cursor-pointer inline-flex items-center gap-1.5"><span>📁 Upload .SVG</span><input id="k-svg-up" type="file" accept=".svg,image/svg+xml" class="hidden"/></label>
+        ${id === 'svg-to-png' ? `<label>Scale: <select id="k-svg-sc" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select></label>` : ''}
+      </div>`;
+      const studio = mountTextTransformTool(container, {
         inputLabel: 'SVG XML Source',
         outputLabel: id === 'svg-to-png' ? 'PNG Conversion Result & Preview' : 'Optimized / Inspected SVG',
         defaultInput: defSvg,
+        controlsHtml: svgControls,
         actionLabel: `Run ${tool.name}`,
         outputFilename: id === 'svg-to-png' ? 'vector.png' : 'output.svg',
         transformFn: async (svgSrc) => {
@@ -66,10 +71,23 @@
           const scripts = doc.querySelectorAll('script').length + (/\bon\w+=/i.test(safeSrc) ? 1 : 0);
           const sanitizedPreview = safeSrc.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\bon\w+="[^"]*"/gi, '').replace(/\bon\w+='[^']*'/gi, '');
           if (id === 'svg-to-png') {
-            const img = await loadImageFromFile(new Blob([safeSrc], { type: 'image/svg+xml' }));
+            const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+            const rawW = parseFloat(svg.getAttribute('width') || '');
+            const rawH = parseFloat(svg.getAttribute('height') || '');
+            const baseW = Number.isFinite(rawW) && rawW > 0 ? rawW : (vb.length === 4 && vb[2] > 0 ? vb[2] : 800);
+            const baseH = Number.isFinite(rawH) && rawH > 0 ? rawH : (vb.length === 4 && vb[3] > 0 ? vb[3] : 600);
+            const scale = Math.max(1, Math.min(4, parseInt(document.getElementById('k-svg-sc')?.value || '2', 10) || 2));
+            const outW = Math.round(baseW * scale), outH = Math.round(baseH * scale);
+            const sizedDoc = new DOMParser().parseFromString(sanitizedPreview, 'image/svg+xml');
+            if (sizedDoc.documentElement && sizedDoc.documentElement.nodeName.toLowerCase() === 'svg') {
+              sizedDoc.documentElement.setAttribute('width', String(outW));
+              sizedDoc.documentElement.setAttribute('height', String(outH));
+            }
+            const serialized = new XMLSerializer().serializeToString(sizedDoc);
+            const img = await loadImageFromFile(new Blob([serialized], { type: 'image/svg+xml' }));
             const c = document.createElement('canvas');
-            c.width = Math.max(1, img.width || 512); c.height = Math.max(1, img.height || 512);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            c.width = outW; c.height = outH;
+            c.getContext('2d').drawImage(img, 0, 0, outW, outH);
             const blob = await canvasToBlob(c, 'image/png');
             return {
               text: `Rasterized SVG -> PNG (${c.width}×${c.height}, ${blob.size.toLocaleString()} bytes)`,
@@ -90,6 +108,15 @@
           };
         }
       });
+      const upInp = container.querySelector('#k-svg-up');
+      if (upInp && studio?.inA) {
+        upInp.onchange = async () => {
+          const f = upInp.files?.[0];
+          if (!f) return;
+          studio.inA.value = await f.text();
+          studio.run();
+        };
+      }
       return;
     }
 

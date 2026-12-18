@@ -43,7 +43,7 @@
     return res.subarray(data.length);
   }
 
-  // Version specs for ECC level M (15% recovery) & L (7%) supporting up to ~350+ chars cleanly
+  // Version specs for ECC level M (15% recovery) V1..V22 (up to ~779 UTF-8 bytes)
   // Format: [ver, size, dataCodewords_M, ecPerBlock_M, blocks_M, alignCoords]
   const QR_VERSIONS_M = [
     null,
@@ -58,7 +58,17 @@
     [9, 53, 182, 22, 5, [6, 26, 46]],
     [10, 57, 216, 26, 5, [6, 28, 50]],
     [11, 61, 254, 30, 5, [6, 30, 54]],
-    [12, 65, 290, 22, 8, [6, 32, 58]]
+    [12, 65, 290, 22, 8, [6, 32, 58]],
+    [13, 69, 334, 22, 9, [6, 34, 62]],
+    [14, 73, 365, 24, 9, [6, 26, 46, 66]],
+    [15, 77, 415, 24, 10, [6, 26, 48, 70]],
+    [16, 81, 453, 28, 10, [6, 26, 50, 74]],
+    [17, 85, 507, 28, 11, [6, 30, 54, 78]],
+    [18, 89, 563, 26, 13, [6, 30, 56, 82]],
+    [19, 93, 627, 26, 14, [6, 30, 58, 86]],
+    [20, 97, 669, 26, 16, [6, 34, 62, 90]],
+    [21, 101, 714, 26, 17, [6, 28, 50, 72, 94]],
+    [22, 105, 782, 28, 17, [6, 26, 50, 74, 98]]
   ];
 
   // BCH format string (ECC M = 00, mask 0..7)
@@ -75,8 +85,10 @@
       const capBytes = Math.floor((s[2] * 8 - hdrBits) / 8);
       if (utf8.length <= capBytes) { spec = s; break; }
     }
-    const payload = spec ? utf8 : utf8.subarray(0, 285);
-    if (!spec) spec = QR_VERSIONS_M[12];
+    if (!spec) {
+      throw new Error(`QR payload (${utf8.length} bytes) exceeds max V22 capacity (779 UTF-8 bytes).`);
+    }
+    const payload = utf8;
 
     const [ver, size, totalDataCw, ecPerBlock, numBlocks, align] = spec;
 
@@ -177,7 +189,6 @@
 
     // Version info for >= 7
     if (ver >= 7) {
-      // Reserve 6x3 blocks and compute 18-bit BCH(18,6)
       let rem = ver;
       for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
       const verBits = (ver << 12) | rem;
@@ -209,7 +220,7 @@
       upward = !upward;
     }
 
-    // Test masks 0..7 and pick lowest penalty
+    // Test masks 0..7 and pick lowest ISO 18004 4-rule penalty
     const maskPred = [
       (r, c) => (r + c) % 2 === 0,
       (r, c) => r % 2 === 0,
@@ -224,24 +235,27 @@
     const applyMaskAndFormat = (mIdx) => {
       const grid = mod.map((row, r) => row.map((v, c) => fixed[r][c] ? v : (v ^ (maskPred[mIdx](r, c) ? 1 : 0))));
       const fmt = FORMAT_INFOS_M[mIdx];
-      for (let i = 0; i < 15; i++) {
-        const b = (fmt >>> i) & 1;
-        if (i < 6) grid[8][i] = b;
-        else if (i < 8) grid[8][i + 1] = b;
-        else grid[8][size - 15 + i] = b;
+      // ISO 18004 format information: bits 14 (MSB) down to 0 (LSB)
+      for (let i = 0; i < 6; i++) grid[8][i] = (fmt >>> (14 - i)) & 1;
+      grid[8][7] = (fmt >>> 8) & 1;
+      grid[8][8] = (fmt >>> 7) & 1;
+      grid[7][8] = (fmt >>> 6) & 1;
+      for (let i = 0; i < 6; i++) grid[5 - i][8] = (fmt >>> (5 - i)) & 1;
 
-        if (i < 8) grid[size - 1 - i][8] = b;
-        else if (i < 9) grid[7][8] = b;
-        else grid[14 - i][8] = b;
-      }
+      for (let i = 0; i < 7; i++) grid[size - 1 - i][8] = (fmt >>> (14 - i)) & 1;
+      for (let i = 0; i < 8; i++) grid[8][size - 8 + i] = (fmt >>> (7 - i)) & 1;
       return grid;
     };
 
     const scoreGrid = (g) => {
       let p = 0;
+      let darkCount = 0;
+      // Rule 1: Runs of >=5 same color + dark module count
       for (let r = 0; r < size; r++) {
         let run = 1;
+        if (g[r][0] === 1) darkCount++;
         for (let c = 1; c < size; c++) {
+          if (g[r][c] === 1) darkCount++;
           if (g[r][c] === g[r][c - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; }
           else run = 1;
         }
@@ -253,6 +267,39 @@
           else run = 1;
         }
       }
+      // Rule 2: 2x2 same color blocks
+      for (let r = 0; r < size - 1; r++) {
+        for (let c = 0; c < size - 1; c++) {
+          const v = g[r][c];
+          if (g[r][c + 1] === v && g[r + 1][c] === v && g[r + 1][c + 1] === v) p += 3;
+        }
+      }
+      // Rule 3: Finder-like 1:1:3:1:1 patterns flanked by 4 light modules
+      const patA = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+      const patB = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c <= size - 11; c++) {
+          let mA = true, mB = true;
+          for (let k = 0; k < 11; k++) {
+            if (g[r][c + k] !== patA[k]) mA = false;
+            if (g[r][c + k] !== patB[k]) mB = false;
+          }
+          if (mA || mB) p += 40;
+        }
+      }
+      for (let c = 0; c < size; c++) {
+        for (let r = 0; r <= size - 11; r++) {
+          let mA = true, mB = true;
+          for (let k = 0; k < 11; k++) {
+            if (g[r + k][c] !== patA[k]) mA = false;
+            if (g[r + k][c] !== patB[k]) mB = false;
+          }
+          if (mA || mB) p += 40;
+        }
+      }
+      // Rule 4: Dark/light ratio balance
+      const darkPct = (darkCount * 100) / (size * size);
+      p += Math.floor(Math.abs(darkPct - 50) / 5) * 10;
       return p;
     };
 
@@ -275,9 +322,13 @@
     const cell = sizePx / total;
     ctx.fillStyle = fg;
     for (let r = 0; r < n; r++) {
+      const y0 = Math.round((r + quiet) * cell);
+      const h = Math.round((r + 1 + quiet) * cell) - y0;
       for (let c = 0; c < n; c++) {
         if (matrix[r][c]) {
-          ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+          const x0 = Math.round((c + quiet) * cell);
+          const w = Math.round((c + 1 + quiet) * cell) - x0;
+          ctx.fillRect(x0, y0, w, h);
         }
       }
     }
@@ -426,8 +477,10 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${bg}"/><g fill="${fg}">${bars}</g><text x="${width / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${fg}">${safeLabel}</text></svg>`;
   }
 
-  window.KitBarcodeQR = {
+  const api = {
     generateQrMatrix, drawQrToCanvas, qrToSvg,
     encodeBarcodeBits, renderBarcodeToCanvas, barcodeToSvg
   };
+  if (typeof window !== 'undefined') window.KitBarcodeQR = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

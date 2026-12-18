@@ -61,7 +61,7 @@ function injectRouteSeo(htmlStr, routeEntry, req) {
   return injectSeoIntoHtml(htmlStr, routeEntry, origin);
 }
 
-function sendPayload(req, res, contentType, payload, cacheControl) {
+function sendPayload(req, res, contentType, payload, cacheControl, statusCode = 200) {
   const headers = {
     'Content-Type': contentType,
     'Access-Control-Allow-Origin': '*',
@@ -76,16 +76,16 @@ function sendPayload(req, res, contentType, payload, cacheControl) {
       if (!zErr && gzBuf) {
         headers['Content-Encoding'] = 'gzip';
         headers['Vary'] = 'Accept-Encoding';
-        res.writeHead(200, headers);
+        res.writeHead(statusCode, headers);
         res.end(gzBuf);
       } else {
-        res.writeHead(200, headers);
+        res.writeHead(statusCode, headers);
         res.end(payload);
       }
     });
     return;
   }
-  res.writeHead(200, headers);
+  res.writeHead(statusCode, headers);
   res.end(payload);
 }
 
@@ -166,15 +166,21 @@ function handleRequest(req, res) {
       }
 
       if ((isSpaFallback || filePath.endsWith('index.html')) && cleanSlug && cleanSlug !== 'index.html') {
-        const routeEntry = loadSeoManifest().routes?.[cleanSlug];
+        const manifest = loadSeoManifest();
+        const routeEntry = manifest.routes?.[cleanSlug];
         if (routeEntry) {
           const injected = injectRouteSeo(content.toString('utf8'), routeEntry, req);
-          sendPayload(req, res, contentType, injected, cacheControl);
+          sendPayload(req, res, contentType, injected, cacheControl, 200);
+          return;
+        }
+        const knownAliases = new Set(['universal', 'omniconvert', 'word-to-pdf', 'doc-to-pdf', 'tools', 'features', 'faq']);
+        if (isSpaFallback && !knownAliases.has(cleanSlug)) {
+          sendPayload(req, res, contentType, content, cacheControl, 404);
           return;
         }
       }
 
-      sendPayload(req, res, contentType, content, cacheControl);
+      sendPayload(req, res, contentType, content, cacheControl, 200);
     });
   } catch (outerErr) {
     console.error('⚠️ Unexpected error handling request:', outerErr);
@@ -205,7 +211,7 @@ function startServer(port, attemptsLeft = MAX_PORT_ATTEMPTS, callback) {
     }
   });
 
-  server.listen(port, () => {
+  server.listen(port, '0.0.0.0', () => {
     console.log(`\n=================================================`);
     console.log(`🚀 PDFZen Server Running!`);
     console.log(`👉 Local:   http://localhost:${port}`);

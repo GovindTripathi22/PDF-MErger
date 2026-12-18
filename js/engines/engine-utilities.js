@@ -1,12 +1,13 @@
 /**
  * Utilities, Math, Science, Finance, Date/Time, QR/Barcode & Converter Engine
- * Covers 82 PDFZen Utilities + Matrix Linear Algebra, Batch QR ZIP & vCard Studio.
+ * Covers all 82 Jellykit Utilities + Matrix Linear Algebra, Batch QR ZIP & vCard Studio.
  */
 (function () {
-  const { esc, mountTextTransformTool, setLastResult, canvasToBlob, mountFileTool, loadImageFromFile } = window.KitUI;
-  const P = window.KitParsers;
-  const QR = window.KitBarcodeQR;
-  const C = window.KitCrypto;
+  const UI = (typeof window !== 'undefined' && window.KitUI) ? window.KitUI : {};
+  const { esc, mountTextTransformTool, setLastResult, canvasToBlob, mountFileTool, loadImageFromFile } = UI;
+  const P = (typeof window !== 'undefined' && window.KitParsers) ? window.KitParsers : {};
+  const QR = (typeof window !== 'undefined' && window.KitBarcodeQR) ? window.KitBarcodeQR : {};
+  const C = (typeof window !== 'undefined' && window.KitCrypto) ? window.KitCrypto : {};
 
   const UNITS = {
     length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254 },
@@ -16,6 +17,42 @@
     volume: { L: 1, mL: 0.001, gal: 3.785411784, cup: 0.236588, cum: 1000 },
     bytes: { B: 1, KB: 1024, MB: 1048576, GB: 1073741824, TB: 1099511627776, PB: 1125899906842624 }
   };
+
+  const UNIT_ALIASES = {
+    m: 'm', meter: 'm', meters: 'm', km: 'km', kilometer: 'km', kilometers: 'km',
+    cm: 'cm', mm: 'mm', mi: 'mi', mile: 'mi', miles: 'mi', yd: 'yd', yard: 'yd', yards: 'yd',
+    ft: 'ft', foot: 'ft', feet: 'ft', in: 'in', inch: 'in', inches: 'in',
+    kg: 'kg', g: 'g', gram: 'g', grams: 'g', mg: 'mg', lb: 'lb', lbs: 'lb', pound: 'lb', pounds: 'lb',
+    oz: 'oz', ounce: 'oz', ounces: 'oz', t: 't', ton: 't', tonne: 't',
+    'm/s': 'm/s', mps: 'm/s', 'km/h': 'km/h', kmh: 'km/h', kph: 'km/h', mph: 'mph', knot: 'knot', knots: 'knot',
+    sqm: 'sqm', 'sq m': 'sqm', m2: 'sqm', sqkm: 'sqkm', 'sq km': 'sqkm', km2: 'sqkm',
+    sqft: 'sqft', 'sq ft': 'sqft', ft2: 'sqft', acre: 'acre', acres: 'acre', hectare: 'hectare', hectares: 'hectare', ha: 'hectare',
+    l: 'L', liter: 'L', liters: 'L', litre: 'L', litres: 'L', ml: 'mL', gal: 'gal', gallon: 'gal', gallons: 'gal',
+    cup: 'cup', cups: 'cup', cum: 'cum', m3: 'cum',
+    b: 'B', byte: 'B', bytes: 'B', kb: 'KB', mb: 'MB', gb: 'GB', tb: 'TB', pb: 'PB'
+  };
+
+  function resolveUnitKey(group, raw) {
+    const clean = String(raw || '').trim();
+    if (!clean) return null;
+    if (clean in group) return clean;
+    const lower = clean.toLowerCase();
+    const alias = UNIT_ALIASES[lower];
+    if (alias && alias in group) return alias;
+    return Object.keys(group).find(k => k.toLowerCase() === lower) || null;
+  }
+
+  function convertUnitValue(val, fromRaw, toRaw, groupName) {
+    const v = parseFloat(val);
+    if (!Number.isFinite(v)) throw new Error('Invalid numeric input.');
+    const grp = (!groupName || groupName === 'unit')
+      ? Object.values(UNITS).find(g => resolveUnitKey(g, fromRaw) && resolveUnitKey(g, toRaw)) || UNITS.length
+      : (UNITS[groupName] || UNITS.length);
+    const fKey = resolveUnitKey(grp, fromRaw) || Object.keys(grp)[0];
+    const tKey = resolveUnitKey(grp, toRaw) || Object.keys(grp)[1];
+    const res = (v * grp[fKey]) / grp[tKey];
+    return { value: res, fromKey: fKey, toKey: tKey, group: grp };
+  }
 
   function gcd(a, b) {
     a = Math.abs(Math.round(Number(a) || 0));
@@ -48,23 +85,127 @@
     return out;
   }
   function evalSciExpr(expr) {
-    const scope = {
+    const FNS = {
       sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
       sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, log: Math.log10, ln: Math.log, log2: Math.log2,
       pow: Math.pow, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round,
-      pi: Math.PI, PI: Math.PI, e: Math.E, E: Math.E,
+      min: Math.min, max: Math.max,
       fact: (n) => { let r = 1; for (let i = 2; i <= Math.min(170, Math.floor(n)); i++) r *= i; return r; },
       nCr: (n, r) => {
         if (r < 0 || r > n) return 0;
         let res = 1;
-        for (let i = 1; i <= r; i++) res = res * (n - r + i) / i;
+        for (let i = 1; i <= r; i++) res = (res * (n - r + i)) / i;
         return Math.round(res);
       }
     };
-    const cleaned = String(expr || '0').replace(/\^/g, '**').replace(/π/g, 'PI').replace(/(\d+)!/g, 'fact($1)');
-    if (/[^0-9a-zA-Z_+\-*/%.,()\s*]/.test(cleaned)) throw new Error('Disallowed character in expression');
-    const keys = Object.keys(scope), vals = Object.values(scope);
-    return new Function(...keys, `"use strict"; return (${cleaned});`)(...vals);
+    const CONSTS = { pi: Math.PI, PI: Math.PI, e: Math.E, E: Math.E };
+    const src = String(expr || '0').replace(/π/g, 'PI').replace(/\*\*/g, '^');
+    const tokens = [];
+    let i = 0;
+    while (i < src.length) {
+      const ch = src[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9.]/.test(ch)) {
+        const m = src.slice(i).match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+\-]?\d+)?/);
+        if (!m) throw new Error(`Invalid number near "${src.slice(i, i + 8)}"`);
+        tokens.push({ t: 'num', v: parseFloat(m[0]) });
+        i += m[0].length;
+      } else if (/[a-zA-Z_]/.test(ch)) {
+        const m = src.slice(i).match(/^[a-zA-Z_][a-zA-Z0-9_]*/);
+        tokens.push({ t: 'id', v: m[0] });
+        i += m[0].length;
+      } else if ('+-*/%^!(),'.includes(ch)) {
+        tokens.push({ t: 'op', v: ch });
+        i++;
+      } else {
+        throw new Error(`Disallowed character "${ch}" in expression`);
+      }
+    }
+    if (!tokens.length) return 0;
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const consume = () => tokens[pos++];
+
+    function parseAdd() {
+      let left = parseMul();
+      while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+        const op = consume().v;
+        const right = parseMul();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+    function parseMul() {
+      let left = parseUnary();
+      while (peek() && peek().t === 'op' && (peek().v === '*' || peek().v === '/' || peek().v === '%')) {
+        const op = consume().v;
+        const right = parseUnary();
+        left = op === '*' ? left * right : op === '/' ? left / right : left % right;
+      }
+      return left;
+    }
+    function parseUnary() {
+      if (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+        const op = consume().v;
+        const val = parseUnary();
+        return op === '-' ? -val : val;
+      }
+      return parsePow();
+    }
+    function parsePow() {
+      const base = parsePostfix();
+      if (peek() && peek().t === 'op' && peek().v === '^') {
+        consume();
+        return Math.pow(base, parseUnary());
+      }
+      return base;
+    }
+    function parsePostfix() {
+      let val = parsePrimary();
+      while (peek() && peek().t === 'op' && peek().v === '!') {
+        consume();
+        val = FNS.fact(val);
+      }
+      return val;
+    }
+    function parsePrimary() {
+      const tok = peek();
+      if (!tok) throw new Error('Unexpected end of expression');
+      if (tok.t === 'num') { consume(); return tok.v; }
+      if (tok.t === 'op' && tok.v === '(') {
+        consume();
+        const v = parseAdd();
+        if (!peek() || peek().v !== ')') throw new Error('Missing closing parenthesis');
+        consume();
+        return v;
+      }
+      if (tok.t === 'id') {
+        consume();
+        if (peek() && peek().t === 'op' && peek().v === '(') {
+          consume();
+          const args = [];
+          if (!peek() || peek().v !== ')') {
+            args.push(parseAdd());
+            while (peek() && peek().t === 'op' && peek().v === ',') {
+              consume();
+              args.push(parseAdd());
+            }
+          }
+          if (!peek() || peek().v !== ')') throw new Error(`Missing closing parenthesis in ${tok.v}()`);
+          consume();
+          const fn = FNS[tok.v];
+          if (!fn) throw new Error(`Unknown function: ${tok.v}`);
+          return fn(...args);
+        }
+        if (tok.v in CONSTS) return CONSTS[tok.v];
+        throw new Error(`Unknown symbol: ${tok.v}`);
+      }
+      throw new Error(`Unexpected token "${tok.v}"`);
+    }
+
+    const res = parseAdd();
+    if (pos < tokens.length) throw new Error(`Unexpected token "${tokens[pos].v}"`);
+    return res;
   }
   function parseHmsSeconds(s) {
     const parts = String(s || '0').trim().split(':').map(n => parseFloat(n) || 0);
@@ -89,14 +230,16 @@
   function mountUtilityTool(tool, container) {
     const id = tool.id;
 
-    // 1. QR Code Scanner
+    // 1. QR Code Scanner (BarcodeDetector + Pure-JS jsQR Canvas Decoder)
     if (id === 'qr-scanner') {
       mountFileTool(container, {
         accept: 'image/*',
         buttonLabel: 'Scan QR / Barcode',
-        defaultHint: 'Drop a QR Code image to decode payload in-browser',
+        defaultHint: 'Drop a QR Code or barcode image to decode locally',
         onFilesReady: async (files, outEl) => {
           const img = await loadImageFromFile(files[0]);
+          const iw = Math.max(1, img.naturalWidth || img.width || 1);
+          const ih = Math.max(1, img.naturalHeight || img.height || 1);
           let decoded = '';
           if ('BarcodeDetector' in window) {
             try {
@@ -105,10 +248,34 @@
               decoded = res.map(r => `[${r.format}] ${r.rawValue}`).join('\n');
             } catch (e) {}
           }
-          const txt = decoded || `Loaded ${files[0].name} (${img.width}×${img.height}). No QR finder matrix detected or BarcodeDetector decoded cleanly.`;
+          if (!decoded && typeof window.jsQR === 'function') {
+            const tryDecodeAt = (w, h) => {
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const imgData = ctx.getImageData(0, 0, w, h);
+              return window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+            };
+            let qr = tryDecodeAt(iw, ih);
+            if (!qr && Math.max(iw, ih) > 900) {
+              const scale = 800 / Math.max(iw, ih);
+              qr = tryDecodeAt(Math.max(32, Math.round(iw * scale)), Math.max(32, Math.round(ih * scale)));
+            }
+            if (!qr && Math.max(iw, ih) < 160) {
+              const scale = 320 / Math.max(iw, ih);
+              qr = tryDecodeAt(Math.round(iw * scale), Math.round(ih * scale));
+            }
+            if (qr && qr.data) {
+              decoded = `[qr_code] ${qr.data}`;
+            }
+          }
+          const txt = decoded || `Scanned ${files[0].name} (${iw}×${ih}px): No QR code or supported barcode matrix detected.`;
           const url = URL.createObjectURL(files[0]);
-          outEl.innerHTML = `<div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)"><img src="${url}" alt="Scanned image" class="max-h-36 rounded border border-black"/><pre class="text-xs font-mono">${esc(txt)}</pre></div>`;
-          setLastResult(new Blob([txt], { type: 'text/plain' }), 'qr_scan.txt', outEl.appendChild(document.createElement('div')));
+          outEl.innerHTML = `<div class="boxy-card p-4 space-y-2" style="background:var(--card-bg)"><img src="${url}" alt="Scanned image" class="max-h-36 rounded border border-black"/><pre class="text-xs font-mono whitespace-pre-wrap">${esc(txt)}</pre></div>`;
+          setLastResult(new Blob([decoded || txt], { type: 'text/plain' }), 'qr_scan.txt', outEl.appendChild(document.createElement('div')));
         }
       });
       return;
@@ -119,7 +286,7 @@
       mountTextTransformTool(container, {
         inputLabel: 'Items List (one URL or text per line)',
         outputLabel: 'Batch QR Archive & Previews',
-        defaultInput: 'https://pdfzen.local\nhttps://pdfzen.org\nWIFI:T:WPA;S:StudioNet;P:pass123;;',
+        defaultInput: 'https://pdfzen.local\nhttps://jellykit.site\nWIFI:T:WPA;S:StudioNet;P:pass123;;',
         actionLabel: 'Generate QR ZIP',
         outputFilename: 'batch_qrcodes.zip',
         transformFn: async (txt) => {
@@ -330,12 +497,8 @@
           case 'bytes-converter': {
             const [valStr='1', fromU='m', toU='ft'] = a.split(',').map(s => s.trim());
             const v = parseFloat(valStr) || 0;
-            const grp = id === 'unit-converter'
-              ? Object.values(UNITS).find(g => fromU in g && toU in g) || UNITS.length
-              : UNITS[id.split('-')[0]] || UNITS.length;
-            const fKey = fromU in grp ? fromU : Object.keys(grp)[0];
-            const tKey = toU in grp ? toU : Object.keys(grp)[1];
-            const res = (v * grp[fKey]) / grp[tKey];
+            const grpName = id === 'unit-converter' ? 'unit' : id.split('-')[0];
+            const { value: res, fromKey: fKey, toKey: tKey, group: grp } = convertUnitValue(v, fromU, toU, grpName);
             return `${v} ${fKey} = ${res.toFixed(6).replace(/\.?0+$/, '')} ${tKey}\n\nAll Conversions:\n` + Object.entries(grp).map(([u, mul]) => `${((v * grp[fKey]) / mul).toPrecision(6)} ${u}`).join('\n');
           }
           case 'temperature-converter': {
@@ -594,5 +757,12 @@
     });
   }
 
-  window.KitUtilityEngine = { mount: mountUtilityTool };
+  const helpers = { evalSciExpr, convertUnitValue, resolveUnitKey, UNITS, gcd, bigFactorial, factorize, toRoman };
+  if (typeof window !== 'undefined') {
+    window.KitUtilityEngine = { mount: mountUtilityTool };
+    window.KitUtilityHelpers = helpers;
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = helpers;
+  }
 })();

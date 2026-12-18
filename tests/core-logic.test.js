@@ -1,0 +1,239 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const PDFLib = require(path.join(__dirname, '..', 'vendor', 'pdf-lib.min.js'));
+const jsQR = require('jsqr');
+
+const PdfSecurity = require('../js/utils/pdf-security.js');
+const Parsers = require('../js/utils/parsers.js');
+const DevEngine = require('../js/engines/engine-dev.js');
+const UtilHelpers = require('../js/engines/engine-utilities.js');
+const BarcodeQR = require('../js/utils/barcode-qr.js');
+const CryptoCodec = require('../js/utils/crypto-codec.js');
+
+// ---------------------------------------------------------------------------
+// 1. PDF Security (ISO 32000-1 RC4-128 /V 2 /R 3 /Length 128)
+// ---------------------------------------------------------------------------
+test('PdfSecurity.encryptPdfWithPdfLib produces valid /Encrypt dictionary and RC4-128 encrypted streams', async () => {
+  const doc = await PDFLib.PDFDocument.create();
+  const page = doc.addPage([400, 300]);
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  page.drawText('SECRET_CONFIDENTIAL_PAYLOAD', { x: 40, y: 150, size: 16, font });
+  doc.setTitle('Confidential Report');
+  const rawBytes = await doc.save({ useObjectStreams: false });
+
+  const encryptedBytes = await PdfSecurity.encryptPdfWithPdfLib(rawBytes, {
+    userPassword: 'user-pass-123',
+    ownerPassword: 'owner-pass-456',
+    allowPrint: true,
+    allowCopy: false,
+    allowModify: false
+  }, PDFLib);
+
+  const latin1 = Buffer.from(encryptedBytes).toString('latin1');
+  assert.ok(latin1.startsWith('%PDF-'), 'Encrypted output must retain %PDF- header');
+  assert.ok(latin1.includes('/Filter /Standard'), 'Must include /Filter /Standard');
+  assert.ok(latin1.includes('/V 2'), 'Must specify V=2');
+  assert.ok(latin1.includes('/R 3'), 'Must specify R=3');
+  assert.ok(latin1.includes('/Length 128'), 'Must specify 128-bit key length');
+  assert.ok(/\/Encrypt\s+\d+\s+0\s+R/.test(latin1), 'Trailer must reference /Encrypt object');
+  assert.ok(!latin1.includes('Confidential Report'), 'Plaintext Info metadata strings must be RC4-encrypted');
+  assert.ok(!latin1.includes('SECRET_CONFIDENTIAL_PAYLOAD'), 'Plaintext content stream must be RC4-encrypted');
+
+  const expectedP = PdfSecurity.computePermissionFlags({
+    allowPrint: true,
+    allowCopy: false,
+    allowModify: false
+  });
+  assert.ok(latin1.includes(`/P ${expectedP}`), 'Permission flags /P must match ISO 32000-1 bitmask');
+});
+
+// ---------------------------------------------------------------------------
+// 2. Parsers: YAML 1.2 & LaTeX-to-HTML
+// ---------------------------------------------------------------------------
+test('Parsers.yamlToJson preserves # inside quoted strings and literal/folded blocks while stripping real comments', () => {
+  const yaml = [
+    '# Leading full-line comment',
+    'title: "Hex #FF00AA & tag #1" # trailing comment',
+    "single: 'Keep #hash in single quotes' # strip this",
+    'unquoted: value # strip comment here',
+    'notes: |',
+    '  Line 1 # keep hash in literal block',
+    '  Line 2 # also keep hash',
+    'summary: >',
+    '  Folded line # keep hash',
+    '  continued # still kept'
+  ].join('\n');
+
+  const parsed = Parsers.yamlToJson(yaml);
+  assert.equal(parsed.title, 'Hex #FF00AA & tag #1');
+  assert.equal(parsed.single, 'Keep #hash in single quotes');
+  assert.equal(parsed.unquoted, 'value');
+  assert.equal(parsed.notes, 'Line 1 # keep hash in literal block\nLine 2 # also keep hash');
+  assert.equal(parsed.summary, 'Folded line # keep hash continued # still kept');
+});
+
+test('Parsers.renderLatexToHtml does not double-escape math delimiters and protects non-math HTML', () => {
+  const tex = String.raw`
+\section{Inequality & Safety}
+Inline math: $a < b & c > d$ and display:
+$$x < y \rightarrow \frac{a}{b}$$
+Script test: <script>alert(1)</script>
+`;
+  const html = Parsers.renderLatexToHtml(tex);
+  assert.ok(!html.includes('&amp;lt;'), 'Math < must not be double-escaped as &amp;lt;');
+  assert.ok(!html.includes('&amp;gt;'), 'Math > must not be double-escaped as &amp;gt;');
+  assert.ok(html.includes('&lt;b') || html.includes('a &lt; b'), 'Inline math < must be single-escaped');
+  assert.ok(html.includes('→'), 'Math arrow must render cleanly');
+  assert.ok(!html.includes('<script>alert(1)</script>'), 'Raw <script> outside math must be escaped');
+  assert.ok(html.includes('&lt;script&gt;'), 'Unsafe tags must appear escaped');
+});
+
+// ---------------------------------------------------------------------------
+// 3. Dev Engine: Cron, IP Range to CIDR, XML & CSS Formatters
+// ---------------------------------------------------------------------------
+test('DevEngine.nextCronRuns handles standard 5-field schedules, OR dom+dow semantics, and dow=7', () => {
+  // Every Monday (dow=1) at 09:00 UTC starting from Tuesday 2026-01-06T00:00:00Z
+  const monRuns = DevEngine.nextCronRuns('0 9 * * 1', 3, new Date('2026-01-06T00:00:00Z'));
+  assert.equal(monRuns.length, 3);
+  assert.equal(monRuns[0], '2026-01-12T09:00:00.000Z');
+  assert.equal(monRuns[1], '2026-01-19T09:00:00.000Z');
+
+  // dow=7 means Sunday (same as 0)
+  const sunRuns = DevEngine.nextCronRuns('30 14 * * 7', 1, new Date('2026-01-10T00:00:00Z'));
+  assert.equal(sunRuns[0], '2026-01-11T14:30:00.000Z');
+
+  // Vixie cron OR semantics: when both dom and dow are restricted, match either dom OR dow
+  const orRuns = DevEngine.nextCronRuns('0 0 15 * 1', 2, new Date('2026-01-11T12:00:00Z'));
+  // Next after Jan 11 12:00Z: Mon Jan 12, then Thu Jan 15 (dom=15)
+  assert.equal(orRuns[0], '2026-01-12T00:00:00.000Z');
+  assert.equal(orRuns[1], '2026-01-15T00:00:00.000Z');
+});
+
+test('DevEngine.ipRangeToCidrs computes exact minimal aligned CIDR blocks', () => {
+  const full24 = DevEngine.ipRangeToCidrs('192.168.1.0', '192.168.1.255');
+  assert.deepEqual(full24.cidrs, ['192.168.1.0/24']);
+  assert.equal(full24.total, 256);
+
+  const partial = DevEngine.ipRangeToCidrs('192.168.1.1', '192.168.1.6');
+  assert.deepEqual(partial.cidrs, [
+    '192.168.1.1/32',
+    '192.168.1.2/31',
+    '192.168.1.4/31',
+    '192.168.1.6/32'
+  ]);
+  assert.equal(partial.total, 6);
+});
+
+test('DevEngine.formatXmlTokens & formatCssPretty format nested markup and rules deterministically', () => {
+  const xml = DevEngine.formatXmlTokens('<root><item id="1"><name>PDFZen</name></item></root>');
+  assert.ok(xml.includes('<root>\n  <item id="1">\n    <name>PDFZen</name>\n  </item>\n</root>'));
+
+  const css = DevEngine.formatCssPretty('body{color:red;margin:0;}h1{font-size:24px;}');
+  assert.ok(css.includes('body {\n  color: red;\n  margin: 0;\n}'));
+  assert.ok(css.includes('h1 {\n  font-size: 24px;\n}'));
+});
+
+// ---------------------------------------------------------------------------
+// 4. Utility Helpers: Recursive Descent Math Evaluator & Unit Converter
+// ---------------------------------------------------------------------------
+test('UtilHelpers.evalSciExpr follows standard precedence (unary minus below exponentiation)', () => {
+  assert.equal(UtilHelpers.evalSciExpr('-2^2'), -4);
+  assert.equal(UtilHelpers.evalSciExpr('(-2)^2'), 4);
+  assert.equal(UtilHelpers.evalSciExpr('2^-2'), 0.25);
+  assert.equal(UtilHelpers.evalSciExpr('5!'), 120);
+  assert.equal(UtilHelpers.evalSciExpr('2^3^2'), 512);
+  assert.equal(UtilHelpers.evalSciExpr('sqrt(16) + 3 * (4 - 1)'), 13);
+});
+
+test('UtilHelpers.convertUnitValue resolves binary byte units, liters, and area aliases cleanly', () => {
+  const bytesRes = UtilHelpers.convertUnitValue(1024, 'mb', 'gb', 'bytes');
+  assert.equal(bytesRes.value, 1);
+
+  const volRes = UtilHelpers.convertUnitValue(1, 'l', 'ml', 'volume');
+  assert.equal(Math.round(volRes.value), 1000);
+
+  const areaRes = UtilHelpers.convertUnitValue(10, 'sq ft', 'sqft', 'area');
+  assert.ok(Math.abs(areaRes.value - 10) < 1e-9);
+});
+
+// ---------------------------------------------------------------------------
+// 5. QR Encoder + jsQR Decoding Verification (V1 through V20+, overflow error)
+// ---------------------------------------------------------------------------
+function decodeMatrixWithJsQr(matrix) {
+  const n = matrix.length;
+  const quiet = 4;
+  const scale = 4;
+  const dim = (n + quiet * 2) * scale;
+  const rgba = new Uint8ClampedArray(dim * dim * 4);
+  rgba.fill(255);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (matrix[r][c] === 1) {
+        for (let dy = 0; dy < scale; dy++) {
+          for (let dx = 0; dx < scale; dx++) {
+            const py = (r + quiet) * scale + dy;
+            const px = (c + quiet) * scale + dx;
+            const idx = (py * dim + px) * 4;
+            rgba[idx] = 0;
+            rgba[idx + 1] = 0;
+            rgba[idx + 2] = 0;
+            rgba[idx + 3] = 255;
+          }
+        }
+      }
+    }
+  }
+  return jsQR(rgba, dim, dim);
+}
+
+test('BarcodeQR.generateQrMatrix encodes V1 through V20 payloads decoded byte-for-byte by jsQR', () => {
+  const payloads = [
+    'https://pdfzen.org/',
+    'Hello QR 🚀 UTF-8 Check — 123456',
+    'A'.repeat(250),
+    'B'.repeat(550)
+  ];
+  for (const text of payloads) {
+    const matrix = BarcodeQR.generateQrMatrix(text);
+    const decoded = decodeMatrixWithJsQr(matrix);
+    assert.ok(decoded, `jsQR must decode QR matrix for payload length ${text.length}`);
+    assert.equal(decoded.data, text);
+  }
+
+  assert.throws(
+    () => BarcodeQR.generateQrMatrix('X'.repeat(900)),
+    /exceeds max V22 capacity/
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 6. CryptoCodec: JWT Signing & Verification (HS256, RS256, PS256, ES256, EdDSA)
+// ---------------------------------------------------------------------------
+test('CryptoCodec signs and verifies JWTs across HS256, RS256, PS256, ES256, and EdDSA, rejecting tampering', async () => {
+  const payload = { sub: 'user-42', role: 'admin', iat: 1765000000 };
+
+  // HS256
+  const hsToken = await CryptoCodec.signJwt(payload, 'super-secret-hmac', 'HS256');
+  const hsOk = await CryptoCodec.decodeAndVerifyJwt(hsToken, 'super-secret-hmac');
+  assert.equal(hsOk.verified, true);
+  assert.deepEqual(hsOk.payload, payload);
+
+  const hsWrong = await CryptoCodec.decodeAndVerifyJwt(hsToken, 'wrong-secret');
+  assert.equal(hsWrong.verified, false);
+
+  // Asymmetric algorithms
+  for (const alg of ['RS256', 'PS256', 'ES256', 'EdDSA']) {
+    const { token, publicJwk } = await CryptoCodec.signJwt(payload, '', alg);
+    const okRes = await CryptoCodec.decodeAndVerifyJwt(token, JSON.stringify(publicJwk));
+    assert.equal(okRes.verified, true, `${alg} valid signature must verify true`);
+
+    // Tamper payload
+    const parts = token.split('.');
+    const tamperedPayload = Buffer.from(JSON.stringify({ ...payload, role: 'superadmin' })).toString('base64url');
+    const tamperedToken = `${parts[0]}.${tamperedPayload}.${parts[2]}`;
+    const badRes = await CryptoCodec.decodeAndVerifyJwt(tamperedToken, publicJwk);
+    assert.equal(badRes.verified, false, `${alg} tampered JWT must verify false`);
+  }
+});

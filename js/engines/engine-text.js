@@ -1,5 +1,5 @@
 /**
- * Text & Writing Suite Engine (62 PDFZen Text Tools + LaTeX-to-PDF + Speech Studio)
+ * Text & Writing Suite Engine (All 62 Jellykit Text Tools + LaTeX-to-PDF + Speech Studio)
  */
 (function () {
   const { esc, mountTextTransformTool } = window.KitUI;
@@ -28,6 +28,7 @@
         defaultInput: 'Welcome to PDFZen Nothing Edition. All 572+ tools run inside your browser RAM with zero server uploads.',
         actionLabel: 'Speak / Analyze Text',
         outputFilename: 'speech_script.txt',
+        live: false,
         controlsHtml: `<div class="flex flex-wrap gap-3 text-xs font-bold items-center"><label>Rate: <input id="k-tts-r" type="number" step="0.1" value="1.0" min="0.5" max="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><button type="button" id="k-tts-stop" class="btn-boxy px-3 py-1 bg-red-500 text-white text-xs">■ Stop Audio</button></div>`,
         transformFn: async (txt) => {
           const wc = wordsOf(txt).length;
@@ -47,38 +48,78 @@
       return;
     }
 
-    // 2. LaTeX Editor -> Live Formatted Render + Export PDF
+    // 2. LaTeX Editor -> Live Formatted Render + Real Typeset PDF Export
     if (id === 'latex-editor') {
       const defTex = `\\title{Quantum Optimization Notes}\n\\author{PDFZen Studio}\n\\begin{document}\n\\maketitle\n\n\\section{Introduction}\nAll equations render locally with \\textbf{zero cloud latency}.\n\n$$E = mc^2 \\quad \\text{and} \\quad \\sum_{i=1}^n x_i = \\frac{n(n+1)}{2}$$\n\n\\begin{itemize}\n\\item Private client-side compilation\n\\item Instant PDF download\n\\end{itemize}\n\\end{document}`;
-      mountTextTransformTool(container, {
+      const studio = mountTextTransformTool(container, {
         inputLabel: 'LaTeX Source (.tex)',
         outputLabel: 'Compiled Preview & PDF',
         defaultInput: defTex,
         actionLabel: 'Compile PDF',
         outputFilename: 'latex_document.pdf',
-        live: true,
+        live: false,
         transformFn: async (tex) => {
           const rendered = P.renderLatexToHtml(tex);
-          const cleanRaw = tex.replace(/\\[a-zA-Z]+\{([^}]*)\}/g, '$1').replace(/\\begin\{[^}]+\}|\\end\{[^}]+\}|\\maketitle/g, '').trim() || 'LaTeX Document';
+          const previewHtml = `<div id="k-tex-preview" class="p-5 rounded-xl bg-white text-black border-2 border-black max-h-80 overflow-auto leading-relaxed font-serif">${rendered}</div>`;
           let pdfBytes;
-          if (typeof window.generateTextPdf === 'function') {
-            pdfBytes = await window.generateTextPdf(cleanRaw, { title: 'LaTeX Compiled Document' });
+          if (typeof window.html2canvas === 'function' && window.PDFLib) {
+            const stage = document.createElement('div');
+            stage.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;padding:56px;background:#ffffff;color:#111111;font-family:Georgia,serif;line-height:1.55;font-size:15px;';
+            stage.innerHTML = rendered;
+            document.body.appendChild(stage);
+            try {
+              const canvas = await window.html2canvas(stage, { backgroundColor: '#ffffff', scale: 1.5, logging: false });
+              const doc = await PDFLib.PDFDocument.create();
+              const pageW = 595.28, pageH = 841.89, margin = 24;
+              const contentW = pageW - margin * 2;
+              const sliceH = Math.max(100, Math.round(canvas.width * ((pageH - margin * 2) / contentW)));
+              let yOff = 0;
+              while (yOff < canvas.height) {
+                const curH = Math.min(sliceH, canvas.height - yOff);
+                const sliceCanvas = document.createElement('canvas');
+                sliceCanvas.width = canvas.width;
+                sliceCanvas.height = curH;
+                const sctx = sliceCanvas.getContext('2d');
+                sctx.fillStyle = '#ffffff';
+                sctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+                sctx.drawImage(canvas, 0, yOff, canvas.width, curH, 0, 0, canvas.width, curH);
+                const pngBytes = window.dataUrlToBytes(sliceCanvas.toDataURL('image/png'));
+                const embedded = await doc.embedPng(pngBytes);
+                const pg = doc.addPage([pageW, pageH]);
+                const drawH = (curH / canvas.width) * contentW;
+                pg.drawImage(embedded, { x: margin, y: pageH - margin - drawH, width: contentW, height: drawH });
+                yOff += curH;
+              }
+              pdfBytes = await doc.save();
+            } finally {
+              stage.remove();
+            }
           } else {
-            const doc = await PDFLib.PDFDocument.create();
-            const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-            const pg = doc.addPage([595.28, 841.89]);
-            const cleanText = window.sanitizeWinAnsi ? window.sanitizeWinAnsi(cleanRaw, true) : cleanRaw;
-            pg.drawText(cleanText.slice(0, 3500) || ' ', { x: 48, y: 780, size: 11, font, maxWidth: 500, lineHeight: 15 });
-            pdfBytes = await doc.save();
+            const cleanRaw = tex.replace(/\\[a-zA-Z]+\{([^}]*)\}/g, '$1').replace(/\\begin\{[^}]+\}|\\end\{[^}]+\}|\\maketitle/g, '').trim() || 'LaTeX Document';
+            if (typeof window.generateTextPdf === 'function') {
+              pdfBytes = await window.generateTextPdf(cleanRaw, { title: 'LaTeX Compiled Document' });
+            } else {
+              const doc = await PDFLib.PDFDocument.create();
+              const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+              const pg = doc.addPage([595.28, 841.89]);
+              const cleanText = window.sanitizeWinAnsi ? window.sanitizeWinAnsi(cleanRaw, true) : cleanRaw;
+              pg.drawText(cleanText.slice(0, 3500) || ' ', { x: 48, y: 780, size: 11, font, maxWidth: 500, lineHeight: 15 });
+              pdfBytes = await doc.save();
+            }
           }
           return {
             text: `LaTeX compiled cleanly (${pdfBytes.length.toLocaleString()} bytes PDF).`,
-            html: `<div class="p-4 rounded-xl bg-white text-black border-2 border-black max-h-72 overflow-auto">${rendered}</div>`,
+            html: previewHtml,
             blob: new Blob([pdfBytes], { type: 'application/pdf' }),
             filename: 'latex_compiled.pdf'
           };
         }
       });
+      if (studio?.inA && studio?.extra) {
+        studio.inA.addEventListener('input', () => {
+          studio.extra.innerHTML = `<div id="k-tex-preview" class="p-5 rounded-xl bg-white text-black border-2 border-black max-h-80 overflow-auto leading-relaxed font-serif">${P.renderLatexToHtml(studio.inA.value)}</div>`;
+        });
+      }
       return;
     }
 
@@ -92,10 +133,10 @@
       'strip-html-tags': ['<div><h1>Hello</h1><p>World &amp; Friends</p></div>', ''],
       'duplicate-word-finder': ['This is is a quick quick test of the the duplicate word finder.', ''],
       'repeated-phrase-finder': ['pdfzen studio works offline. pdfzen studio runs fast in client memory.', ''],
-      'extract-urls': ['Visit https://pdfzen.org and http://localhost:3000 today!', ''],
-      'extract-emails': ['Contact support@pdfzen.org or team@pdfzen.dev anytime.', ''],
+      'extract-urls': ['Visit https://jellykit.site and http://localhost:3000 today!', ''],
+      'extract-emails': ['Contact abhinav@jellykit.site or team@pdfzen.dev anytime.', ''],
       'extract-hashtags': ['Shipping #NothingOS #GenZ #WebAssembly tools!', ''],
-      'extract-mentions': ['Shoutout to @PDFZenApp and @GovindTripathi22!', ''],
+      'extract-mentions': ['Shoutout to @AbhinavXJ and @GovindTripathi22!', ''],
       'extract-numbers': ['Order #42 costs $129.50 with 3 items and -15% discount.', ''],
       'extract-phone-numbers': ['Call +1 (415) 555-0192 or +91 98765 43210.', ''],
       'fancy-to-plain-text': ['𝐏𝐃𝐅𝐙𝐞𝐧 𝓝𝓸𝓽𝓱𝓲𝓷𝓰 𝔼𝕕𝕚𝕥𝕚𝕠𝕟 ⓐⓑⓒ', ''],

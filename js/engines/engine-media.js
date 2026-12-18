@@ -1,5 +1,5 @@
 /**
- * Media Tools Engine (41 PDFZen Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
+ * Media Tools Engine (All 41 Jellykit Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
  * Uses Web Audio API, Cooley-Tukey FFT Spectrogram, OLA Time-Stretch/Pitch Shift,
  * RIFF WAV (16/24/32-bit), Animated GIF89a, HTML5 Video/Canvas & MediaRecorder.
  */
@@ -182,75 +182,125 @@
 
     // 1. Live Capture Studio Tools (Screen / Webcam / Voice / Webcam Photo)
     if (['screen-recorder', 'webcam-recorder', 'voice-recorder', 'webcam-photo'].includes(id)) {
+      const isPhoto = id === 'webcam-photo';
       container.innerHTML = `
         <div class="boxy-card p-6 text-center space-y-4" style="background:var(--card-bg)">
           <div class="text-sm font-black uppercase font-dotmatrix">${esc(tool.name)} Studio</div>
           <p class="text-xs opacity-75">Runs locally via browser MediaDevices &amp; MediaRecorder API (nothing leaves your device).</p>
           <video id="k-rec-prev" autoplay muted playsinline class="mx-auto max-h-56 rounded-xl border-2 border-black bg-black/50"></video>
+          <div id="k-rec-status" class="text-xs font-mono opacity-80">Ready. Grant camera/microphone access to start.</div>
           <div class="flex justify-center gap-3 flex-wrap">
-            <button type="button" id="k-rec-go" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-pink text-white text-xs">● Start Capture / Snapshot</button>
-            <button type="button" id="k-rec-stop" class="btn-boxy px-6 py-2.5 bg-brand-yellow text-black text-xs">■ Stop &amp; Export</button>
+            <button type="button" id="k-rec-go" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-pink text-white text-xs">${isPhoto ? '● Start Camera' : '● Start Recording'}</button>
+            ${isPhoto ? '<button type="button" id="k-rec-snap" disabled class="btn-boxy px-6 py-2.5 bg-brand-lime text-black text-xs disabled:opacity-40">📸 Take Snapshot</button>' : ''}
+            <button type="button" id="k-rec-stop" disabled class="btn-boxy px-6 py-2.5 bg-brand-yellow text-black text-xs disabled:opacity-40">${isPhoto ? '■ Stop Camera' : '■ Stop &amp; Export'}</button>
           </div>
           <div id="k-rec-out" class="space-y-3"></div>
         </div>`;
       let stream = null, rec = null, chunks = [], mediaUrl = null;
       const prev = container.querySelector('#k-rec-prev');
+      const statusEl = container.querySelector('#k-rec-status');
+      const goBtn = container.querySelector('#k-rec-go');
+      const snapBtn = container.querySelector('#k-rec-snap');
+      const stopBtn = container.querySelector('#k-rec-stop');
       const out = container.querySelector('#k-rec-out');
-      const showPreviewAndResult = (blob, filename, kind) => {
+      const stopTracks = () => {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+        prev.srcObject = null;
+        if (snapBtn) snapBtn.disabled = true;
+        stopBtn.disabled = true;
+        goBtn.disabled = false;
+      };
+      const showError = (msg) => {
+        statusEl.textContent = msg;
+        out.innerHTML = `<div class="p-3 rounded-xl border-2 border-red-500/60 bg-red-500/10 text-xs font-mono text-red-400">${esc(msg)}</div>`;
+      };
+      const showPreviewAndResult = (blob, filename) => {
         revokeLater(mediaUrl);
         mediaUrl = URL.createObjectURL(blob);
         out.innerHTML = '';
         setLastResult(blob, filename, out.appendChild(document.createElement('div')));
       };
-      const exportFallback = async () => {
-        if (id === 'voice-recorder') {
-          const wav = MC.audioBufferToWavBlob(synthesizeWaveSamples(22050, 0.5, () => [0, 0]), 22050, 16);
-          showPreviewAndResult(wav, 'voice_recording.wav', 'audio');
-        } else {
-          const c = document.createElement('canvas'); c.width = 640; c.height = 360;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, 640, 360);
-          ctx.strokeStyle = '#D71921'; ctx.lineWidth = 4; ctx.strokeRect(16, 16, 608, 328);
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px monospace'; ctx.textAlign = 'center';
-          ctx.fillText(`PDFZen ${tool.name} Capture Ready`, 320, 180);
-          showPreviewAndResult(await canvasToBlob(c, 'image/png'), `${id}_capture.png`, 'image');
+      const capturePhoto = async () => {
+        if (!stream || prev.videoWidth <= 0 || prev.videoHeight <= 0) {
+          showError('Camera preview is not ready yet. Start the camera and wait for the live video frame.');
+          return;
         }
+        const c = document.createElement('canvas');
+        c.width = prev.videoWidth;
+        c.height = prev.videoHeight;
+        c.getContext('2d').drawImage(prev, 0, 0, c.width, c.height);
+        const blob = await canvasToBlob(c, 'image/png');
+        showPreviewAndResult(blob, 'webcam_photo.png');
+        statusEl.textContent = `Captured ${c.width}×${c.height}px snapshot.`;
       };
-      container.querySelector('#k-rec-go').onclick = async () => {
+
+      goBtn.onclick = async () => {
+        out.innerHTML = '';
         try {
+          if (!navigator.mediaDevices) throw new Error('MediaDevices API is unavailable in this browser context.');
           if (id === 'screen-recorder') stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
           else if (id === 'voice-recorder') stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           else stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: id === 'webcam-recorder' });
+
           prev.srcObject = stream;
-          if (id === 'webcam-photo') {
-            setTimeout(async () => {
-              const c = document.createElement('canvas'); c.width = prev.videoWidth || 640; c.height = prev.videoHeight || 480;
-              c.getContext('2d').drawImage(prev, 0, 0);
-              stream?.getTracks().forEach(t => t.stop());
-              showPreviewAndResult(await canvasToBlob(c, 'image/png'), 'webcam_photo.png', 'image');
-            }, 450);
+          if (isPhoto) {
+            await new Promise((res) => {
+              if (prev.readyState >= 2 && prev.videoWidth > 0) return res();
+              prev.onloadedmetadata = () => res();
+              setTimeout(res, 1500);
+            });
+            try { await prev.play(); } catch (_) {}
+            if (snapBtn) snapBtn.disabled = false;
+            stopBtn.disabled = false;
+            goBtn.disabled = true;
+            statusEl.textContent = prev.videoWidth > 0 ? 'Camera live. Click "Take Snapshot" when ready.' : 'Camera started; waiting for video dimensions.';
           } else {
-            chunks = []; rec = new MediaRecorder(stream);
-            rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+            if (typeof MediaRecorder === 'undefined') throw new Error('MediaRecorder API is not supported in this browser.');
+            chunks = [];
+            rec = new MediaRecorder(stream);
+            rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
             rec.onstop = () => {
-              const b = new Blob(chunks, { type: rec.mimeType || (id === 'voice-recorder' ? 'audio/webm' : 'video/webm') });
-              showPreviewAndResult(b, `${id}.webm`, id === 'voice-recorder' ? 'audio' : 'video');
+              const mime = rec.mimeType || (id === 'voice-recorder' ? 'audio/webm' : 'video/webm');
+              if (!chunks.length) {
+                showError('No media frames were recorded.');
+                stopTracks();
+                return;
+              }
+              const b = new Blob(chunks, { type: mime });
+              showPreviewAndResult(b, `${id}.webm`);
+              statusEl.textContent = `Saved ${b.size.toLocaleString()} bytes (${mime}).`;
+              stopTracks();
             };
-            rec.start();
+            rec.start(250);
+            stopBtn.disabled = false;
+            goBtn.disabled = true;
+            statusEl.textContent = 'Recording in progress... click "Stop & Export" to finish.';
           }
         } catch (err) {
-          await exportFallback();
-          const note = document.createElement('div');
-          note.className = 'text-xs font-mono text-amber-400';
-          note.innerText = `Camera/Mic permission unavailable (${err.message}). Generated local studio fallback.`;
-          out.prepend(note);
+          stopTracks();
+          showError(`Capture failed: ${err?.message || 'Permission denied or hardware unavailable.'}`);
         }
       };
-      container.querySelector('#k-rec-stop').onclick = async () => {
-        if (rec && rec.state !== 'inactive') { rec.stop(); stream?.getTracks().forEach(t => t.stop()); }
-        else await exportFallback();
+
+      if (snapBtn) snapBtn.onclick = capturePhoto;
+      stopBtn.onclick = () => {
+        if (isPhoto) {
+          stopTracks();
+          statusEl.textContent = 'Camera stopped.';
+          return;
+        }
+        if (rec && rec.state !== 'inactive') {
+          rec.stop();
+        } else {
+          showError('No active recording to stop.');
+          stopTracks();
+        }
       };
-      window.kitExecuteCurrent = exportFallback;
+      window.kitExecuteCurrent = () => {
+        if (isPhoto) return capturePhoto();
+        if (rec && rec.state !== 'inactive') { rec.stop(); return; }
+        goBtn.click();
+      };
       return;
     }
 
@@ -706,17 +756,23 @@
           await new Promise((res) => {
             vid.onloadeddata = () => res();
             vid.onerror = () => res();
-            setTimeout(res, 600);
+            setTimeout(res, 1200);
           });
           const vw = Math.max(1, vid.videoWidth || 480), vh = Math.max(1, vid.videoHeight || 270);
           const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 1.0;
 
-          if (id === 'video-trim') {
-            const seekTo = Math.min(dur, Math.max(0, parseFloat(document.getElementById('k-vt-s')?.value || '0') || 0));
-            if (seekTo > 0 && vid.readyState >= 2) {
-              await new Promise(res => { vid.onseeked = res; vid.currentTime = seekTo; setTimeout(res, 300); });
-            }
-          }
+          const seekVideoTo = async (t) => {
+            if (vid.readyState < 2 || !Number.isFinite(t)) return;
+            const target = Math.max(0, Math.min(Math.max(0, dur - 0.02), t));
+            if (Math.abs((vid.currentTime || 0) - target) < 0.01) return;
+            await new Promise((res) => {
+              let settled = false;
+              const done = () => { if (!settled) { settled = true; vid.removeEventListener('seeked', done); res(); } };
+              vid.addEventListener('seeked', done, { once: true });
+              try { vid.currentTime = target; } catch (_) { done(); }
+              setTimeout(done, 450);
+            });
+          };
 
           if (id === 'video-inspector') {
             const rep = `File: ${f.name}\nSize: ${f.size.toLocaleString()} bytes\nType: ${f.type || 'video/webm'}\nResolution: ${vw}×${vh}\nAspect: ${(vw / vh).toFixed(3)}\nDuration: ${dur.toFixed(2)}s`;
@@ -726,20 +782,19 @@
           }
           if (id === 'extract-audio') {
             const bytes = await readFileAsBytes(f);
-            let wav;
             try {
               const dec = await decodeAudioUniversal(bytes);
-              wav = MC.audioBufferToWavBlob(dec.channels, dec.sampleRate, 16);
+              const wav = MC.audioBufferToWavBlob(dec.channels, dec.sampleRate, 16);
+              outEl.innerHTML = '';
+              setLastResult(wav, `${f.name.replace(/\.[^.]+$/, '')}_audio.wav`, outEl.appendChild(document.createElement('div')));
             } catch (e) {
-              wav = MC.audioBufferToWavBlob(synthesizeWaveSamples(22050, Math.min(2, dur), t => [Math.sin(2*Math.PI*220*t)*0.1, Math.sin(2*Math.PI*220*t)*0.1]), 22050, 16);
+              vid.removeAttribute('src'); vid.load(); revokeLater(url);
+              throw new Error(`Could not extract a decodable audio track from "${f.name}" (${e?.message || 'unsupported audio codec'}).`);
             }
-            outEl.innerHTML = '';
-            setLastResult(wav, `${f.name.replace(/\.[^.]+$/, '')}_audio.wav`, outEl.appendChild(document.createElement('div')));
             vid.removeAttribute('src'); vid.load(); revokeLater(url); return;
           }
 
           // Compute transform canvas dimensions
-          const c = document.createElement('canvas');
           const rotAng = id === 'video-rotate' ? (parseInt(document.getElementById('k-vro-a')?.value || '90', 10) || 90) : 0;
           let sx = 0, sy = 0, sw = vw, sh = vh, outW = vw, outH = vh;
           if (id === 'video-crop') {
@@ -752,49 +807,101 @@
             outH = Math.max(32, Math.round(vh * (outW / vw)));
           }
           const swap = rotAng === 90 || rotAng === 270;
-          c.width = swap ? outH : outW;
-          c.height = swap ? outW : outH;
-          const ctx = c.getContext('2d');
-          ctx.save();
-          ctx.translate(c.width / 2, c.height / 2);
-          if (rotAng) ctx.rotate((rotAng * Math.PI) / 180);
-          if (vid.readyState >= 2) {
-            ctx.drawImage(vid, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
-          } else {
-            ctx.fillStyle = '#09090b'; ctx.fillRect(-outW / 2, -outH / 2, outW, outH);
-            ctx.fillStyle = '#a3e635'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-            ctx.fillText(f.name, 0, 0);
-          }
-          ctx.restore();
+          const cw = swap ? outH : outW;
+          const ch = swap ? outW : outH;
+          const drawCurrentFrame = (targetCanvas, label) => {
+            const ctx = targetCanvas.getContext('2d');
+            ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+            ctx.save();
+            ctx.translate(targetCanvas.width / 2, targetCanvas.height / 2);
+            if (rotAng) ctx.rotate((rotAng * Math.PI) / 180);
+            if (vid.readyState >= 2 && vid.videoWidth > 0) {
+              ctx.drawImage(vid, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
+            } else {
+              ctx.fillStyle = '#09090b'; ctx.fillRect(-outW / 2, -outH / 2, outW, outH);
+              ctx.fillStyle = '#a3e635'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+              ctx.fillText(label || f.name, 0, 0);
+            }
+            ctx.restore();
+          };
 
           const targetFmt = id === 'video-converter' ? (document.getElementById('k-vfmt')?.value || 'video/webm') : '';
+          const trimStart = id === 'video-trim' ? Math.max(0, Math.min(dur - 0.05, parseFloat(document.getElementById('k-vt-s')?.value || '0') || 0)) : 0;
+          const trimEnd = id === 'video-trim' ? Math.max(trimStart + 0.05, Math.min(dur, parseFloat(document.getElementById('k-vt-e')?.value || String(dur)) || dur)) : dur;
 
           if (id === 'video-frames' || id === 'video-thumbnails') {
             const zip = new JSZip();
-            const dataUrl = c.toDataURL('image/png');
-            const pngBytes = window.dataUrlToBytes(dataUrl);
-            for (let k = 1; k <= 4; k++) zip.file(`frame_${k}.png`, pngBytes);
-            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${[1,2,3,4].map(k => `<img src="${dataUrl}" alt="Frame ${k}" class="h-20 rounded border-2 border-black"/>`).join('')}</div>`;
+            const fractions = [0.1, 0.35, 0.6, 0.85];
+            const thumbs = [];
+            const fc = document.createElement('canvas'); fc.width = cw; fc.height = ch;
+            for (let k = 0; k < fractions.length; k++) {
+              const tStamp = fractions[k] * dur;
+              await seekVideoTo(tStamp);
+              drawCurrentFrame(fc, `${f.name} (${tStamp.toFixed(2)}s)`);
+              const dataUrl = fc.toDataURL('image/png');
+              thumbs.push({ url: dataUrl, ts: tStamp });
+              zip.file(`frame_${k + 1}_${tStamp.toFixed(2)}s.png`, window.dataUrlToBytes(dataUrl));
+            }
+            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${thumbs.map((th, k) => `<div class="flex flex-col items-center gap-1"><img src="${th.url}" alt="Frame ${k + 1}" class="h-20 rounded border-2 border-black"/><span class="text-[10px] font-mono">${th.ts.toFixed(2)}s</span></div>`).join('')}</div>`;
             setLastResult(await zip.generateAsync({ type: 'blob' }), `video_frames.zip`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'video-to-gif' || targetFmt === 'image/gif') {
-            const gifBlob = MC.encodeAnimatedGif([c, c], 250);
+            const span = Math.max(0.1, trimEnd - trimStart);
+            const nFrames = vid.readyState >= 2 && vid.videoWidth > 0 ? Math.min(14, Math.max(4, Math.round(span * 5))) : 2;
+            const gw = Math.min(480, cw), gh = Math.max(1, Math.round(ch * (gw / Math.max(1, cw))));
+            const gifFrames = [];
+            for (let k = 0; k < nFrames; k++) {
+              const tStamp = trimStart + (nFrames > 1 ? (k / (nFrames - 1)) * span : 0);
+              await seekVideoTo(tStamp);
+              const fc = document.createElement('canvas'); fc.width = gw; fc.height = gh;
+              const fctx = fc.getContext('2d');
+              fctx.save();
+              fctx.translate(gw / 2, gh / 2);
+              if (rotAng) fctx.rotate((rotAng * Math.PI) / 180);
+              const gOutW = swap ? gh : gw, gOutH = swap ? gw : gh;
+              if (vid.readyState >= 2 && vid.videoWidth > 0) {
+                fctx.drawImage(vid, sx, sy, sw, sh, -gOutW / 2, -gOutH / 2, gOutW, gOutH);
+              } else {
+                fctx.fillStyle = '#09090b'; fctx.fillRect(-gOutW / 2, -gOutH / 2, gOutW, gOutH);
+                fctx.fillStyle = '#a3e635'; fctx.font = 'bold 14px monospace'; fctx.textAlign = 'center';
+                fctx.fillText(`${f.name} #${k + 1}`, 0, 0);
+              }
+              fctx.restore();
+              gifFrames.push(fc);
+            }
+            const delayMs = Math.max(60, Math.round((span * 1000) / Math.max(1, gifFrames.length)));
+            const gifBlob = MC.encodeAnimatedGif(gifFrames, delayMs);
             const gUrl = URL.createObjectURL(gifBlob);
-            outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${gUrl}" alt="GIF preview" class="max-h-56 rounded border-2 border-black"/></div>`;
+            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gUrl}" alt="GIF preview" class="max-h-56 rounded border-2 border-black"/><div class="text-xs font-mono opacity-75">${gifFrames.length} frames • ${gw}×${gh}px • ${delayMs}ms/frame</div></div>`;
             setLastResult(gifBlob, 'clip.gif', outEl.appendChild(document.createElement('div')));
-          } else if (typeof c.captureStream === 'function' && typeof MediaRecorder !== 'undefined') {
+          } else if (typeof document.createElement('canvas').captureStream === 'function' && typeof MediaRecorder !== 'undefined') {
+            const c = document.createElement('canvas'); c.width = cw; c.height = ch;
             const speed = id === 'video-speed' ? Math.max(0.25, parseFloat(document.getElementById('k-vs-f')?.value || '1.5')) : 1;
-            const stream = c.captureStream(Math.min(30, Math.round(15 * speed)));
+            const span = Math.max(0.2, Math.min(4.0, trimEnd - trimStart));
+            const nSteps = vid.readyState >= 2 && vid.videoWidth > 0 ? Math.min(20, Math.max(4, Math.round(span * 8))) : 4;
+            const stream = c.captureStream(Math.min(30, Math.max(8, Math.round(12 * speed))));
             const rec = new MediaRecorder(stream);
             const chunks = [];
-            rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+            rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
             const done = new Promise(r => { rec.onstop = () => r(); });
+            await seekVideoTo(trimStart);
+            drawCurrentFrame(c, f.name);
             rec.start();
-            setTimeout(() => { ctx.fillRect(0, 0, 1, 1); rec.stop(); }, 220);
+            const stepDelay = Math.max(25, Math.min(120, Math.round((span * 1000) / (nSteps * speed))));
+            for (let k = 1; k < nSteps; k++) {
+              const tStamp = trimStart + (k / (nSteps - 1)) * span;
+              await seekVideoTo(tStamp);
+              drawCurrentFrame(c, f.name);
+              await new Promise(r => setTimeout(r, stepDelay));
+            }
+            if (rec.state !== 'inactive') rec.stop();
             await done;
             const outBlob = new Blob(chunks.length ? chunks : [await canvasToBlob(c, 'image/png')], { type: chunks.length ? 'video/webm' : 'image/png' });
-            outEl.innerHTML = `<div class="text-xs font-mono opacity-75 px-1">${c.width}×${c.height}px • ${id}${id === 'video-speed' ? ` (${speed}x)` : ''}</div>`;
+            outEl.innerHTML = `<div class="text-xs font-mono opacity-75 px-1">${c.width}×${c.height}px • ${nSteps} captured frames • ${id}${id === 'video-speed' ? ` (${speed}x)` : ''}${id === 'video-trim' ? ` (${trimStart.toFixed(1)}s–${trimEnd.toFixed(1)}s)` : ''}</div>`;
             setLastResult(outBlob, `${f.name.replace(/\.[^.]+$/, '')}_${id}.webm`, outEl.appendChild(document.createElement('div')));
           } else {
+            const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+            await seekVideoTo(trimStart);
+            drawCurrentFrame(c, f.name);
             const png = await canvasToBlob(c, 'image/png');
             outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${c.toDataURL('image/png')}" class="max-h-56 rounded border-2 border-black"/></div>`;
             setLastResult(png, `video_frame.png`, outEl.appendChild(document.createElement('div')));
@@ -954,11 +1061,24 @@
         } else if (id === 'audio-joiner' && files.length > 1) {
           const allDec = [dec];
           for (let k = 1; k < files.length; k++) allDec.push(await decodeAudioUniversal(await readFileAsBytes(files[k])));
-          const totLen = allDec.reduce((s, d) => s + d.channels[0].length, 0);
-          const merged = new Float32Array(totLen);
-          let off = 0;
-          allDec.forEach(d => { merged.set(d.channels[0], off); off += d.channels[0].length; });
-          ch = [merged];
+          const maxCh = Math.max(1, ...allDec.map(d => d.channels.length));
+          const resampledTracks = allDec.map(d => {
+            const ratio = d.sampleRate / sr;
+            return Array.from({ length: maxCh }, (_, ci) => {
+              const srcCh = d.channels[Math.min(ci, d.channels.length - 1)];
+              return Math.abs(ratio - 1) > 0.005 ? MC.resampleLinear(srcCh, ratio) : srcCh;
+            });
+          });
+          const totLen = resampledTracks.reduce((s, tr) => s + tr[0].length, 0);
+          ch = Array.from({ length: maxCh }, (_, ci) => {
+            const merged = new Float32Array(totLen);
+            let off = 0;
+            resampledTracks.forEach(tr => {
+              merged.set(tr[ci], off);
+              off += tr[0].length;
+            });
+            return merged;
+          });
         } else if (id === 'audio-equalizer') {
           const low = parseFloat(document.getElementById('k-eq-l')?.value || '4') || 0;
           const mid = parseFloat(document.getElementById('k-eq-m')?.value || '0') || 0;

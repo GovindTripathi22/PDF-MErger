@@ -53,14 +53,59 @@
     return t;
   }
 
+  function stripYamlComment(line) {
+    let inSingle = false, inDouble = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === "'" && !inDouble) {
+        if (inSingle && line[i + 1] === "'") { i++; continue; }
+        inSingle = !inSingle;
+      } else if (ch === '"' && !inSingle) {
+        if (ch === '"' && line[i - 1] !== '\\') inDouble = !inDouble;
+      } else if (ch === '#' && !inSingle && !inDouble) {
+        if (i === 0 || /\s/.test(line[i - 1])) return line.slice(0, i);
+      }
+    }
+    return line;
+  }
+
   function yamlToJson(yamlStr) {
-    const lines = String(yamlStr || '').replace(/\r\n/g, '\n').split('\n')
-      .map(l => l.replace(/\s+#.*$/, ''))
-      .filter(l => l.trim() && !l.trim().startsWith('#') && l.trim() !== '---' && l.trim() !== '...');
+    const rawLines = String(yamlStr || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    const getIndent = (line) => line.search(/\S|$/);
+    const lines = [];
+    for (let i = 0; i < rawLines.length; i++) {
+      const raw = rawLines[i];
+      const stripped = stripYamlComment(raw);
+      const t = stripped.trim();
+      if (!t || t === '---' || t === '...') continue;
+      lines.push(stripped);
+      // If line starts a literal (|) or folded (>) block scalar, capture indented block lines raw (no # stripping!)
+      const colonIdx = t.indexOf(':');
+      if (colonIdx !== -1) {
+        const rest = t.slice(colonIdx + 1).trim();
+        if (/^[|>][+-]?\d*$/.test(rest)) {
+          const parentIndent = getIndent(raw);
+          while (i + 1 < rawLines.length) {
+            const nxt = rawLines[i + 1];
+            const nxtTrim = nxt.trim();
+            if (nxtTrim === '') {
+              lines.push(' '.repeat(parentIndent + 2));
+              i++;
+              continue;
+            }
+            if (getIndent(nxt) > parentIndent) {
+              lines.push(nxt);
+              i++;
+            } else {
+              break;
+            }
+          }
+        }
+      }
+    }
     if (lines.length === 0) return {};
 
     let pos = 0;
-    function getIndent(line) { return line.search(/\S|$/); }
     function parseBlock(minIndent) {
       if (pos >= lines.length) return null;
       const firstTrim = lines[pos].trim();
@@ -78,10 +123,26 @@
           if (!afterDash) {
             arr.push(parseBlock(indent + 1));
           } else if (/^[^:]+:\s*(.*)$/.test(afterDash) && !afterDash.startsWith('"') && !afterDash.startsWith("'")) {
-            // Inline object inside array element "- key: val"
             const obj = {};
             const m = afterDash.match(/^([^:]+):\s*(.*)$/);
-            obj[m[1].trim()] = m[2] === '' ? parseBlock(indent + 3) : parseYamlScalar(m[2]);
+            const rest = m[2].trim();
+            if (/^[|>][+-]?\d*$/.test(rest)) {
+              const block = [];
+              let baseIndent = null;
+              while (pos < lines.length && (lines[pos].trim() === '' || getIndent(lines[pos]) > indent)) {
+                const bl = lines[pos];
+                if (bl.trim() !== '') {
+                  if (baseIndent === null) baseIndent = getIndent(bl);
+                  block.push(rest.startsWith('|') ? bl.slice(baseIndent) : bl.trim());
+                } else if (baseIndent !== null) {
+                  block.push('');
+                }
+                pos++;
+              }
+              obj[m[1].trim()] = block.join(rest.startsWith('|') ? '\n' : ' ').trimEnd();
+            } else {
+              obj[m[1].trim()] = rest === '' ? parseBlock(indent + 3) : parseYamlScalar(rest);
+            }
             while (pos < lines.length && getIndent(lines[pos]) > indent && !lines[pos].trim().startsWith('-')) {
               const km = lines[pos].trim().match(/^([^:]+):\s*(.*)$/);
               if (km) {
@@ -108,14 +169,21 @@
           const key = trim.slice(0, colonIdx).trim().replace(/^["']|["']$/g, '');
           const rest = trim.slice(colonIdx + 1).trim();
           pos++;
-          if (rest === '' || rest === '|' || rest === '>') {
-            if (rest === '|' || rest === '>') {
+          if (rest === '' || /^[|>][+-]?\d*$/.test(rest)) {
+            if (/^[|>][+-]?\d*$/.test(rest)) {
               const block = [];
-              while (pos < lines.length && getIndent(lines[pos]) > indent) {
-                block.push(lines[pos].trim());
+              let baseIndent = null;
+              while (pos < lines.length && (lines[pos].trim() === '' || getIndent(lines[pos]) > indent)) {
+                const bl = lines[pos];
+                if (bl.trim() !== '') {
+                  if (baseIndent === null) baseIndent = getIndent(bl);
+                  block.push(rest.startsWith('|') ? bl.slice(baseIndent) : bl.trim());
+                } else if (baseIndent !== null) {
+                  block.push('');
+                }
                 pos++;
               }
-              obj[key] = block.join(rest === '|' ? '\n' : ' ');
+              obj[key] = block.join(rest.startsWith('|') ? '\n' : ' ').trimEnd();
             } else {
               obj[key] = parseBlock(indent + 1);
             }
@@ -449,6 +517,16 @@
       return out;
     };
 
+    const mathTokens = [];
+    const stashMath = (html) => {
+      const id = mathTokens.length;
+      mathTokens.push(html);
+      return `\uE000KMATH${id}\uE001`;
+    };
+    body = body
+      .replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashMath(`<div style="text-align:center;font-family:Georgia,serif;font-size:1.15em;padding:10px;margin:10px 0;background:#f8fafc;border-radius:8px;color:#111;">${renderMath(m)}</div>`))
+      .replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (_, m) => stashMath(`<span style="font-family:Georgia,serif;font-style:italic;">${renderMath(m)}</span>`));
+
     body = escapeHtml(body)
       .replace(/\\section\*?\{([^}]+)\}/g, '<h2 style="font-size:19px;font-weight:700;border-bottom:1px solid #ddd;padding-bottom:4px;margin:18px 0 8px;">$1</h2>')
       .replace(/\\subsection\*?\{([^}]+)\}/g, '<h3 style="font-size:16px;font-weight:700;margin:14px 0 6px;">$1</h3>')
@@ -459,9 +537,9 @@
       .replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, '<ul style="list-style:disc;padding-left:24px;margin:8px 0;">$1</ul>')
       .replace(/\\begin\{enumerate\}([\s\S]*?)\\end\{enumerate\}/g, '<ol style="list-style:decimal;padding-left:24px;margin:8px 0;">$1</ol>')
       .replace(/\\item\s+([^\n<]+)/g, '<li>$1</li>')
-      .replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => `<div style="text-align:center;font-family:Georgia,serif;font-size:1.15em;padding:10px;margin:10px 0;background:#f8fafc;border-radius:8px;color:#111;">${renderMath(m)}</div>`)
-      .replace(/\$([^$]+)\$/g, (_, m) => `<span style="font-family:Georgia,serif;font-style:italic;">${renderMath(m)}</span>`)
       .replace(/\n\n+/g, '<br/><br/>');
+
+    body = body.replace(/\uE000KMATH(\d+)\uE001/g, (_, idx) => mathTokens[Number(idx)] || '');
     return body;
   }
 
@@ -570,10 +648,12 @@
     return `${capFirst(numberToWords(whole))} ${maj}${cents > 0 ? ` and ${capFirst(numberToWords(cents))} ${min}` : ''} Only`;
   }
 
-  window.KitParsers = {
+  const exported = {
     parseCsv, serializeCsv, yamlToJson, jsonToYaml, formatSql, minifySql,
     evaluateJsonPath, flattenJson, unflattenJson, sortJsonKeys, inferJsonSchema, jsonToTypeScript,
     parseCurl, escapeHtml, markdownToHtml, renderLatexToHtml,
     FANCY_STYLES, toFancyText, fancyToPlainText, numberToWords, amountToWords
   };
+  if (typeof window !== 'undefined') window.KitParsers = exported;
+  if (typeof module !== 'undefined' && module.exports) module.exports = exported;
 })();

@@ -157,6 +157,7 @@
   <script src="/vendor/Sortable.min.js"></script>
   <script src="/vendor/confetti.browser.min.js"></script>
   <script src="/vendor/html2canvas.min.js"></script>
+  <script src="/vendor/jsQR.js"></script>
   <script src="/docx-preview.min.js"></script>
 
   <script>
@@ -2212,7 +2213,7 @@
       </div>
     </div>
 
-    <!-- VIEW: EXTENDED PDFZEN STUDIO WORKSPACE (545+ Tools) -->
+    <!-- VIEW: EXTENDED JELLYKIT × PDFZEN WORKSPACE (545+ Tools) -->
     <div id="view-kit-tool" class="view-panel hidden max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-10">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-6">
         <button onclick="router.navigate('home')" class="btn-boxy px-4 sm:px-5 py-2 sm:py-2.5 min-h-[40px] bg-card-bg text-xs sm:text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
@@ -2700,6 +2701,8 @@
     let sigPadCanvas = window.sigPadCanvas = null;
     let sigPadCtx = window.sigPadCtx = null;
     let isDrawingSig = false;
+    let isSignatureDirty = false;
+    let sigAbortCtrl = null;
 
     // Annotator Canvas state (Multi-Page & Shapes)
     let annotatorCanvas = window.annotatorCanvas = null;
@@ -2709,6 +2712,9 @@
     let annotColor = '#ef4444';
     let annotCurrentPage = 1;
     let annotPagesData = {};
+    let annotDirtyPages = new Set();
+    let annotAbortCtrl = null;
+    let redactAbortCtrl = null;
     let annotStartX = 0;
     let annotStartY = 0;
     let annotSnapshot = null;
@@ -2736,8 +2742,8 @@
         router.navigate(toolId, false);
       } else if (TOOLS_DATABASE.some(t => t.id === hash) || (window.findToolById && window.findToolById(hash))) {
         router.navigate(hash, false);
-      } else {
-        router.navigate('home', false);
+      } else if (window.ALL_TOOLS) {
+        router.navigate(hash, false);
       }
     }
 
@@ -3681,11 +3687,11 @@
     // 13. PROTECT CONTROLS
     function renderProtectControls(container) {
       const wrapper = document.createElement('div');
-      wrapper.className = "boxy-card p-6 space-y-6 max-w-lg mx-auto";
+      wrapper.className = "boxy-card p-6 space-y-5 max-w-lg mx-auto";
       wrapper.innerHTML = `
         <div class="space-y-2">
-          <label class="text-sm font-black uppercase">Create Document Password</label>
-          <input type="password" id="protect-pass" placeholder="Enter secure password" 
+          <label class="text-sm font-black uppercase">Create Document Open Password</label>
+          <input type="password" id="protect-pass" placeholder="Enter strong password" 
                  class="w-full bg-black/10 border-3 border-black rounded-xl px-4 py-3 font-mono font-black text-sm outline-none"/>
         </div>
 
@@ -3695,21 +3701,30 @@
                  class="w-full bg-black/10 border-3 border-black rounded-xl px-4 py-3 font-mono font-black text-sm outline-none"/>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold">
+          <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-black bg-black/10 cursor-pointer">
+            <input type="checkbox" id="protect-allow-print" checked/> Allow Printing
+          </label>
+          <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-black bg-black/10 cursor-pointer">
+            <input type="checkbox" id="protect-allow-copy"/> Allow Text Copying
+          </label>
+        </div>
+
         <div class="space-y-2">
-          <label class="text-sm font-black uppercase">Protection Mode</label>
+          <label class="text-sm font-black uppercase">Additional Privacy Options</label>
           <select id="protect-mode" class="w-full bg-black/10 border-3 border-black rounded-xl px-4 py-3 font-bold text-sm outline-none" style="color: var(--fg)">
-            <option value="confidential">Confidential Watermark & Metadata Sanitization</option>
-            <option value="sanitize">Strip All Tracking Metadata Only</option>
+            <option value="encrypt">RC4-128 Password Encryption + Metadata Strip</option>
+            <option value="confidential">RC4-128 Encryption + Confidential Banner</option>
           </select>
         </div>
 
-        <div class="p-4 rounded-xl bg-brand-yellow/15 border-2 border-black text-xs font-bold text-brand-yellow space-y-1">
-          <div class="font-black uppercase flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm font-black">shield</span>
-            <span>Client-Side Privacy Security</span>
+        <div class="p-4 rounded-xl bg-brand-lime/15 border-2 border-black text-xs font-bold space-y-1">
+          <div class="font-black uppercase flex items-center gap-1.5 text-brand-lime">
+            <span class="material-symbols-outlined text-sm font-black">lock</span>
+            <span>Real ISO 32000-1 RC4-128 Encryption</span>
           </div>
-          <p>
-            PDFZen runs 100% in your browser without cloud uploads. Proprietary Adobe Acrobat binary password encryption requires OS-level binaries. PDFZen strips identifying author/device metadata and stamps security headers without silently exporting unprotected files.
+          <p class="opacity-90">
+            Encrypts all document strings, streams, and permission flags in browser RAM using RC4-128 (/Standard /V 2 /R 3). Opening the downloaded PDF requires your password.
           </p>
         </div>
       `;
@@ -3785,6 +3800,10 @@
     function initSignaturePad() {
       sigPadCanvas = document.getElementById('sig-canvas');
       if (!sigPadCanvas) return;
+      if (sigAbortCtrl) sigAbortCtrl.abort();
+      sigAbortCtrl = new AbortController();
+      const sigOpt = { signal: sigAbortCtrl.signal };
+      isSignatureDirty = false;
 
       // Responsive canvas sizing for mobile & tablet screens
       const containerWidth = sigPadCanvas.parentElement ? sigPadCanvas.parentElement.clientWidth : 550;
@@ -3818,6 +3837,9 @@
         const pos = getPos(e);
         sigPadCtx.beginPath();
         sigPadCtx.moveTo(pos.x, pos.y);
+        sigPadCtx.lineTo(pos.x + 0.01, pos.y + 0.01);
+        sigPadCtx.stroke();
+        isSignatureDirty = true;
         e.preventDefault();
       };
       const move = (e) => {
@@ -3825,23 +3847,25 @@
         const pos = getPos(e);
         sigPadCtx.lineTo(pos.x, pos.y);
         sigPadCtx.stroke();
+        isSignatureDirty = true;
         e.preventDefault();
       };
       const stop = () => { isDrawingSig = false; };
 
-      sigPadCanvas.addEventListener('mousedown', start);
-      sigPadCanvas.addEventListener('mousemove', move);
-      window.addEventListener('mouseup', stop);
+      sigPadCanvas.addEventListener('mousedown', start, sigOpt);
+      sigPadCanvas.addEventListener('mousemove', move, sigOpt);
+      window.addEventListener('mouseup', stop, sigOpt);
 
-      sigPadCanvas.addEventListener('touchstart', start, { passive: false });
-      sigPadCanvas.addEventListener('touchmove', move, { passive: false });
-      window.addEventListener('touchend', stop);
+      sigPadCanvas.addEventListener('touchstart', start, { passive: false, signal: sigAbortCtrl.signal });
+      sigPadCanvas.addEventListener('touchmove', move, { passive: false, signal: sigAbortCtrl.signal });
+      window.addEventListener('touchend', stop, sigOpt);
     }
 
     function clearSignaturePad() {
       window.clearSignaturePad = clearSignaturePad;
       if (!sigPadCtx || !sigPadCanvas) return;
       sigPadCtx.clearRect(0, 0, sigPadCanvas.width, sigPadCanvas.height);
+      isSignatureDirty = false;
     };
 
     function setSigColor(color, btn) {
@@ -3858,6 +3882,7 @@
       const totalPages = file.numPages || 1;
       annotCurrentPage = 1;
       annotPagesData = {};
+      annotDirtyPages = new Set();
 
       const wrapper = document.createElement('div');
       wrapper.className = "space-y-4";
@@ -3926,6 +3951,14 @@
 
             <button type="button" aria-label="Clear page annotations" onclick="clearAnnotator()" class="sticker-badge px-3 py-1.5 min-h-[34px] rounded bg-red-600 text-white text-xs font-bold hover:bg-red-700">Clear Page</button>
           </div>
+        </div>
+
+        <!-- Inline Text Stamp Input Popover (replaces blocking window.prompt) -->
+        <div id="annot-text-popover" class="hidden boxy-card p-3 flex flex-wrap items-center gap-2 border-2 border-black bg-card-bg">
+          <span class="text-xs font-black uppercase">Stamp Text:</span>
+          <input id="annot-text-input" type="text" value="APPROVED" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border-2 border-black bg-black/15 text-xs font-bold font-mono outline-none"/>
+          <button type="button" id="annot-text-apply" class="btn-boxy px-3 py-1.5 bg-brand-lime text-black text-xs font-black">Stamp</button>
+          <button type="button" id="annot-text-cancel" class="btn-boxy px-3 py-1.5 bg-neutral-800 text-white text-xs font-black">Cancel</button>
         </div>
 
         <!-- Canvas Container -->
@@ -4025,6 +4058,10 @@
 
     function initAnnotatorListeners() {
       if (!annotatorCanvas) return;
+      if (annotAbortCtrl) annotAbortCtrl.abort();
+      annotAbortCtrl = new AbortController();
+      const sigOpt = { signal: annotAbortCtrl.signal };
+
       annotatorCtx.strokeStyle = annotColor;
       annotatorCtx.lineWidth = 3;
       annotatorCtx.lineCap = 'round';
@@ -4043,6 +4080,38 @@
         };
       }
 
+      const openStampPopover = (pos) => {
+        const pop = document.getElementById('annot-text-popover');
+        const inp = document.getElementById('annot-text-input');
+        const applyBtn = document.getElementById('annot-text-apply');
+        const cancelBtn = document.getElementById('annot-text-cancel');
+        if (!pop || !inp || !applyBtn || !cancelBtn) return;
+        inp.value = annotDefaultText || 'APPROVED';
+        pop.classList.remove('hidden');
+        inp.focus();
+        inp.select();
+
+        const doStamp = () => {
+          const val = inp.value.trim();
+          if (val && annotatorCtx) {
+            annotatorCtx.save();
+            annotatorCtx.font = "bold 22px 'Space Grotesk', sans-serif";
+            annotatorCtx.fillStyle = annotColor;
+            annotatorCtx.fillText(val, pos.x, pos.y);
+            annotatorCtx.restore();
+            annotDirtyPages.add(annotCurrentPage);
+            annotPagesData[annotCurrentPage] = annotatorCanvas.toDataURL('image/png');
+          }
+          pop.classList.add('hidden');
+        };
+        applyBtn.onclick = doStamp;
+        cancelBtn.onclick = () => pop.classList.add('hidden');
+        inp.onkeydown = (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); doStamp(); }
+          if (ev.key === 'Escape') { ev.preventDefault(); pop.classList.add('hidden'); }
+        };
+      };
+
       const handleStart = (e) => {
         if (e.cancelable) e.preventDefault();
         const pos = getPos(e);
@@ -4050,19 +4119,12 @@
         annotStartY = pos.y;
 
         if (annotMode === 'text') {
-          const stampText = annotDefaultText || "APPROVED";
-          const text = prompt("Enter text to stamp on PDF:", stampText);
-          if (text) {
-            annotatorCtx.save();
-            annotatorCtx.font = "bold 22px 'Space Grotesk', sans-serif";
-            annotatorCtx.fillStyle = annotColor;
-            annotatorCtx.fillText(text, pos.x, pos.y);
-            annotatorCtx.restore();
-          }
+          openStampPopover(pos);
           return;
         }
 
         isDrawingAnnot = true;
+        annotDirtyPages.add(annotCurrentPage);
         if (annotMode === 'rect' || annotMode === 'arrow') {
           annotSnapshot = annotatorCtx.getImageData(0, 0, annotatorCanvas.width, annotatorCanvas.height);
         } else if (annotMode === 'eraser') {
@@ -4074,6 +4136,8 @@
         } else {
           annotatorCtx.beginPath();
           annotatorCtx.moveTo(pos.x, pos.y);
+          annotatorCtx.lineTo(pos.x + 0.01, pos.y + 0.01);
+          annotatorCtx.stroke();
         }
       };
 
@@ -4102,17 +4166,21 @@
         if (isDrawingAnnot && annotMode === 'eraser') {
           annotatorCtx.restore();
         }
+        if (isDrawingAnnot && annotatorCanvas) {
+          annotDirtyPages.add(annotCurrentPage);
+          annotPagesData[annotCurrentPage] = annotatorCanvas.toDataURL('image/png');
+        }
         isDrawingAnnot = false;
       };
 
-      annotatorCanvas.addEventListener('mousedown', handleStart);
-      annotatorCanvas.addEventListener('mousemove', handleMove);
-      window.addEventListener('mouseup', handleEnd);
+      annotatorCanvas.addEventListener('mousedown', handleStart, sigOpt);
+      annotatorCanvas.addEventListener('mousemove', handleMove, sigOpt);
+      window.addEventListener('mouseup', handleEnd, sigOpt);
 
-      annotatorCanvas.addEventListener('touchstart', handleStart, { passive: false });
-      annotatorCanvas.addEventListener('touchmove', handleMove, { passive: false });
-      window.addEventListener('touchend', handleEnd);
-      window.addEventListener('touchcancel', handleEnd);
+      annotatorCanvas.addEventListener('touchstart', handleStart, { passive: false, signal: annotAbortCtrl.signal });
+      annotatorCanvas.addEventListener('touchmove', handleMove, { passive: false, signal: annotAbortCtrl.signal });
+      window.addEventListener('touchend', handleEnd, sigOpt);
+      window.addEventListener('touchcancel', handleEnd, sigOpt);
     }
 
     function setAnnotMode(mode, btn) {
@@ -4166,6 +4234,7 @@
         annotatorCtx.clearRect(0, 0, annotatorCanvas.width, annotatorCanvas.height);
       }
       delete annotPagesData[annotCurrentPage];
+      annotDirtyPages.delete(annotCurrentPage);
     };
 
     // 17. OCR CONTROLS
@@ -4200,6 +4269,19 @@
       container.appendChild(wrapper);
     }
 
+    function sanitizeHtmlForPreview(rawHtml) {
+      return String(rawHtml || '')
+        .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    }
+
+    function updateHtmlSandboxPreview(rawHtml) {
+      const frame = document.getElementById('html-render-frame');
+      if (!frame) return;
+      const clean = sanitizeHtmlForPreview(rawHtml);
+      frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:18px;background:#ffffff;color:#000000;font-family:Arial,sans-serif;}</style></head><body><div id="html-render-preview">${clean}</div></body></html>`;
+    }
+
     // SPECIAL: HTML TO PDF EDITOR
     function initHtmlToPdfEditor() {
       document.getElementById('upload-step').classList.add('hidden');
@@ -4218,22 +4300,21 @@
           <textarea id="html-source-input" rows="12" class="w-full bg-black/20 border-3 border-black rounded-xl p-4 text-xs font-mono outline-none font-bold"></textarea>
           
           <div class="border-t-3 border-black pt-4">
-            <span class="text-xs font-black uppercase block mb-2">Live Render Canvas:</span>
-            <div id="html-render-preview" class="p-8 bg-white text-black border-3 border-black rounded-2xl boxy-shadow max-h-80 overflow-y-auto"></div>
+            <span class="text-xs font-black uppercase block mb-2">Isolated Live Render Canvas:</span>
+            <iframe id="html-render-frame" sandbox="allow-same-origin" title="Isolated HTML Render Preview" class="w-full h-80 bg-white border-3 border-black rounded-2xl boxy-shadow"></iframe>
           </div>
         </div>
       `;
 
       loadHtmlTemplate('invoice');
       document.getElementById('html-source-input').addEventListener('input', (e) => {
-        document.getElementById('html-render-preview').innerHTML = e.target.value;
+        updateHtmlSandboxPreview(e.target.value);
       });
     }
 
     function loadHtmlTemplate(type) {
       window.loadHtmlTemplate = loadHtmlTemplate;
       const input = document.getElementById('html-source-input');
-      const preview = document.getElementById('html-render-preview');
       let tpl = "";
       if (type === 'invoice') {
         tpl = `<div style="font-family: Arial, sans-serif; color: #000; border: 3px solid #000; padding: 20px; border-radius: 12px; box-shadow: 4px 4px 0 #000;">
@@ -4274,7 +4355,7 @@
 </div>`;
       }
       input.value = tpl;
-      preview.innerHTML = tpl;
+      updateHtmlSandboxPreview(tpl);
     };
 
     // 20. PDF TO POWERPOINT CONTROLS
@@ -4576,6 +4657,10 @@
         ctx.fillRect(box.x, box.y, box.w, box.h);
       });
 
+      if (redactAbortCtrl) redactAbortCtrl.abort();
+      redactAbortCtrl = new AbortController();
+      const sigOpt = { signal: redactAbortCtrl.signal };
+
       let isDrawing = false;
       let startX = 0, startY = 0;
 
@@ -4608,22 +4693,22 @@
         }
       };
 
-      canvas.onmousedown = (e) => handleRedactStart(e.clientX, e.clientY);
-      canvas.onmouseup = (e) => handleRedactEnd(e.clientX, e.clientY);
+      canvas.addEventListener('mousedown', (e) => handleRedactStart(e.clientX, e.clientY), sigOpt);
+      window.addEventListener('mouseup', (e) => handleRedactEnd(e.clientX, e.clientY), sigOpt);
 
       canvas.addEventListener('touchstart', (e) => {
         if (e.touches.length === 1) {
           e.preventDefault();
           handleRedactStart(e.touches[0].clientX, e.touches[0].clientY);
         }
-      }, { passive: false });
+      }, { passive: false, signal: redactAbortCtrl.signal });
 
       canvas.addEventListener('touchend', (e) => {
         if (e.changedTouches.length === 1) {
           e.preventDefault();
           handleRedactEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
         }
-      }, { passive: false });
+      }, { passive: false, signal: redactAbortCtrl.signal });
     }
 
     window.applyRedactPreset = function(type) {
@@ -4681,20 +4766,25 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-black uppercase mb-1">Top Margin (%)</label>
-            <input type="number" id="crop-top" min="0" max="45" value="10" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
+            <input type="number" id="crop-top" min="0" max="45" value="10" oninput="window.updateCropPreview()" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
           </div>
           <div>
             <label class="block text-xs font-black uppercase mb-1">Bottom Margin (%)</label>
-            <input type="number" id="crop-bottom" min="0" max="45" value="10" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
+            <input type="number" id="crop-bottom" min="0" max="45" value="10" oninput="window.updateCropPreview()" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
           </div>
           <div>
             <label class="block text-xs font-black uppercase mb-1">Left Margin (%)</label>
-            <input type="number" id="crop-left" min="0" max="45" value="10" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
+            <input type="number" id="crop-left" min="0" max="45" value="10" oninput="window.updateCropPreview()" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
           </div>
           <div>
             <label class="block text-xs font-black uppercase mb-1">Right Margin (%)</label>
-            <input type="number" id="crop-right" min="0" max="45" value="10" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
+            <input type="number" id="crop-right" min="0" max="45" value="10" oninput="window.updateCropPreview()" class="w-full bg-card-bg border-2 border-black rounded-xl p-2.5 text-xs font-bold font-mono"/>
           </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-black/25 border-2 border-black flex flex-col items-center gap-2">
+          <div class="text-[11px] font-black uppercase text-brand-yellow">Live Crop Box Preview (Page 1)</div>
+          <canvas id="crop-preview-canvas" class="max-h-72 rounded border-2 border-black bg-white shadow"></canvas>
         </div>
 
         <div>
@@ -4711,7 +4801,52 @@
         </div>
       `;
       container.appendChild(wrapper);
+      setTimeout(() => window.updateCropPreview(true), 40);
     }
+
+    let cropBasePageCanvas = null;
+    window.updateCropPreview = async function(reloadPdf = false) {
+      const canvas = document.getElementById('crop-preview-canvas');
+      if (!canvas) return;
+      if (reloadPdf || !cropBasePageCanvas) {
+        try {
+          const f = loadedFiles[0];
+          if (!f || !f.bytes) return;
+          const pdf = await pdfjsLib.getDocument({ data: safePdfData(f.bytes) }).promise;
+          const page = await pdf.getPage(1);
+          const vp = page.getViewport({ scale: 0.75 });
+          cropBasePageCanvas = document.createElement('canvas');
+          cropBasePageCanvas.width = vp.width;
+          cropBasePageCanvas.height = vp.height;
+          await page.render({ canvasContext: cropBasePageCanvas.getContext('2d'), viewport: vp }).promise;
+        } catch (e) { return; }
+      }
+      canvas.width = cropBasePageCanvas.width;
+      canvas.height = cropBasePageCanvas.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(cropBasePageCanvas, 0, 0);
+
+      const topPct = Math.min(0.45, Math.max(0, (parseFloat(document.getElementById('crop-top')?.value || '0') || 0) / 100));
+      const botPct = Math.min(0.45, Math.max(0, (parseFloat(document.getElementById('crop-bottom')?.value || '0') || 0) / 100));
+      const leftPct = Math.min(0.45, Math.max(0, (parseFloat(document.getElementById('crop-left')?.value || '0') || 0) / 100));
+      const rightPct = Math.min(0.45, Math.max(0, (parseFloat(document.getElementById('crop-right')?.value || '0') || 0) / 100));
+
+      const x1 = canvas.width * leftPct;
+      const y1 = canvas.height * topPct;
+      const x2 = canvas.width * (1 - rightPct);
+      const y2 = canvas.height * (1 - botPct);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(0, 0, canvas.width, y1);
+      ctx.fillRect(0, y2, canvas.width, canvas.height - y2);
+      ctx.fillRect(0, y1, x1, Math.max(0, y2 - y1));
+      ctx.fillRect(x2, y1, canvas.width - x2, Math.max(0, y2 - y1));
+
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(x1, y1, Math.max(4, x2 - x1), Math.max(4, y2 - y1));
+    };
 
     window.setCropPreset = function(top, bottom, left, right) {
       const ct = document.getElementById('crop-top');
@@ -4722,6 +4857,7 @@
       if (cb) cb.value = bottom;
       if (cl) cl.value = left;
       if (cr) cr.value = right;
+      window.updateCropPreview(false);
     };
 
     // 25. GRAYSCALE CONTROLS
@@ -5293,11 +5429,7 @@
 
       if (removedIndices.size === totalPages) throw new Error("Cannot delete all pages.");
       if (removedIndices.size === 0) {
-        if (totalPages > 1) {
-          removedIndices.add(0);
-        } else {
-          throw new Error("No pages selected for deletion.");
-        }
+        throw new Error("Please select at least one page to mark for removal.");
       }
 
       updateProgress(50, `Removing ${removedIndices.size} pages...`);
@@ -5339,67 +5471,135 @@
     // 6. COMPRESS
     async function runCompress() {
       const level = document.querySelector('input[name="compress-level"]:checked')?.value || 'recommended';
-      updateProgress(30, "Analyzing raster density and streams...");
+      const origBytes = loadedFiles[0].bytes;
+      const origSize = loadedFiles[0].size || origBytes.length;
 
-      let scale = 1.2;
-      let quality = 0.7;
-      if (level === 'extreme') { scale = 0.85; quality = 0.5; }
-      else if (level === 'low') { scale = 1.5; quality = 0.85; }
+      updateProgress(20, "Running lossless object-stream optimization...");
+      let bestBytes = origBytes;
+      let methodLabel = 'Original Kept (Already Optimal)';
 
-      const pdf = await pdfjsLib.getDocument({ data: safePdfData(loadedFiles[0].bytes) }).promise;
-      const newDoc = await PDFLib.PDFDocument.create();
+      try {
+        const cleanDoc = await PDFLib.PDFDocument.load(origBytes, { ignoreEncryption: true, updateMetadata: false });
+        const losslessBytes = await cleanDoc.save({ useObjectStreams: true });
+        if (losslessBytes.length < bestBytes.length) {
+          bestBytes = losslessBytes;
+          methodLabel = 'Lossless Stream Compaction';
+        }
+      } catch (e) {}
 
-      for (let i = 1; i <= pdf.numPages; i++) {
-        updateProgress(30 + Math.floor((i / pdf.numPages) * 55), `Downsampling page ${i} of ${pdf.numPages}...`);
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: scale });
+      if (level !== 'low') {
+        let scale = 1.15;
+        let quality = 0.65;
+        if (level === 'extreme') { scale = 0.85; quality = 0.45; }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        updateProgress(40, "Evaluating JPEG stream re-encoding...");
+        const pdf = await pdfjsLib.getDocument({ data: safePdfData(origBytes) }).promise;
+        const newDoc = await PDFLib.PDFDocument.create();
 
-        const imgDataUrl = canvas.toDataURL('image/jpeg', quality);
-        const imgBytes = dataUrlToBytes(imgDataUrl);
-        const embeddedImg = await newDoc.embedJpg(imgBytes);
+        for (let i = 1; i <= pdf.numPages; i++) {
+          updateProgress(40 + Math.floor((i / pdf.numPages) * 45), `Optimizing page ${i} of ${pdf.numPages}...`);
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale });
 
-        const pdfPage = newDoc.addPage([viewport.width / scale, viewport.height / scale]);
-        pdfPage.drawImage(embeddedImg, {
-          x: 0,
-          y: 0,
-          width: viewport.width / scale,
-          height: viewport.height / scale
-        });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const imgBytes = dataUrlToBytes(canvas.toDataURL('image/jpeg', quality));
+          const embeddedImg = await newDoc.embedJpg(imgBytes);
+          const pdfPage = newDoc.addPage([viewport.width / scale, viewport.height / scale]);
+          pdfPage.drawImage(embeddedImg, {
+            x: 0,
+            y: 0,
+            width: viewport.width / scale,
+            height: viewport.height / scale
+          });
+        }
+
+        const rasterBytes = await newDoc.save({ useObjectStreams: true });
+        if (rasterBytes.length < bestBytes.length) {
+          bestBytes = rasterBytes;
+          methodLabel = level === 'extreme' ? 'High Compression Downsample' : 'Balanced Quality Downsample';
+        }
       }
 
-      updateProgress(90, "Finalizing compressed file...");
-      const bytes = await newDoc.save();
-      processedBlob = new Blob([bytes], { type: 'application/pdf' });
+      updateProgress(92, "Comparing smallest valid output...");
+      processedBlob = new Blob([bestBytes], { type: 'application/pdf' });
       processedFilename = `compressed_${loadedFiles[0].name}`;
 
-      const savedPercent = Math.max(5, Math.round((1 - (processedBlob.size / loadedFiles[0].size)) * 100));
+      const savedPercent = Math.max(0, Math.round((1 - (processedBlob.size / origSize)) * 100));
+      const badgeText = savedPercent > 0
+        ? `REDUCED BY ${savedPercent}% (${methodLabel})`
+        : `ALREADY OPTIMAL (0% CHANGE — ${methodLabel})`;
       document.getElementById('download-info').innerHTML = `
-        <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-sm font-black inline-block mb-2">REDUCED BY ${savedPercent}% 🎉</span><br/>
-        Original: ${formatBytes(loadedFiles[0].size)} &rarr; Compressed: ${formatBytes(processedBlob.size)}
+        <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-xs sm:text-sm font-black inline-block mb-2">${badgeText}</span><br/>
+        Original: ${formatBytes(origSize)} &rarr; Output: ${formatBytes(processedBlob.size)}
       `;
     }
 
     // 7. REPAIR
     async function runRepair() {
-      updateProgress(45, "Reconstructing corrupted xref tables...");
-      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { 
-        ignoreEncryption: true, 
-        updateMetadata: false 
-      });
+      updateProgress(35, "Inspecting PDF header, XRef table, and trailer...");
+      const raw = loadedFiles[0].bytes;
+      let doc = null;
 
-      updateProgress(75, "Re-serializing valid object dictionaries...");
-      const repairedBytes = await doc.save();
-      processedBlob = new Blob([repairedBytes], { type: 'application/pdf' });
+      try {
+        doc = await PDFLib.PDFDocument.load(raw, {
+          ignoreEncryption: true,
+          updateMetadata: false
+        });
+      } catch (primaryErr) {
+        // Attempt byte-level header/EOF repair
+        const bin = Array.from(raw, b => String.fromCharCode(b)).join('');
+        const hdrIdx = bin.indexOf('%PDF-');
+        const eofIdx = bin.lastIndexOf('%%EOF');
+        if (hdrIdx !== -1) {
+          const endSlice = eofIdx > hdrIdx ? eofIdx + 5 : raw.length;
+          const trimmed = raw.slice(hdrIdx, endSlice);
+          try {
+            doc = await PDFLib.PDFDocument.load(trimmed, { ignoreEncryption: true, updateMetadata: false });
+          } catch (trimErr) {
+            doc = null;
+          }
+        }
+      }
+
+      if (doc) {
+        updateProgress(75, "Re-serializing valid object dictionaries...");
+        const repairedBytes = await doc.save();
+        processedBlob = new Blob([repairedBytes], { type: 'application/pdf' });
+        processedFilename = `repaired_${loadedFiles[0].name}`;
+        document.getElementById('download-info').innerText = "Successfully repaired cross-reference structures cleanly.";
+        return;
+      }
+
+      // Full fallback reconstruction via PDF.js tolerant parser
+      updateProgress(55, "Header/XRef severely damaged — reconstructing pages cleanly via PDF.js...");
+      const pdf = await pdfjsLib.getDocument({ data: safePdfData(raw) }).promise;
+      const rebuilt = await PDFLib.PDFDocument.create();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        updateProgress(55 + Math.floor((i / pdf.numPages) * 35), `Recovering page ${i} of ${pdf.numPages}...`);
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const img = await rebuilt.embedPng(dataUrlToBytes(canvas.toDataURL('image/png')));
+        const pg = rebuilt.addPage([vp.width / 1.5, vp.height / 1.5]);
+        pg.drawImage(img, { x: 0, y: 0, width: vp.width / 1.5, height: vp.height / 1.5 });
+      }
+      const rebuiltBytes = await rebuilt.save();
+      processedBlob = new Blob([rebuiltBytes], { type: 'application/pdf' });
       processedFilename = `repaired_${loadedFiles[0].name}`;
-      document.getElementById('download-info').innerText = "Successfully repaired corrupted cross-reference structures.";
+      document.getElementById('download-info').innerText = `Recovered ${pdf.numPages} page(s) from damaged PDF streams.`;
     }
 
     // 8. JPG TO PDF
@@ -5524,55 +5724,76 @@
 
     // 10. HTML TO PDF
     async function runHtmlToPdf() {
-      updateProgress(40, "Rasterizing styled HTML canvas...");
-      let previewEl = document.getElementById('html-render-preview');
-      if (!previewEl) {
-        previewEl = document.createElement('div');
-        previewEl.id = 'html-render-preview';
-        previewEl.style.width = '600px';
-        previewEl.style.padding = '20px';
-        previewEl.style.backgroundColor = '#ffffff';
-        previewEl.innerHTML = '<h1 style="color:#000;font-size:24px;">PDFZen HTML Document</h1><p>Rendered directly in client RAM.</p>';
-        document.body.appendChild(previewEl);
+      updateProgress(35, "Rasterizing isolated HTML document...");
+      const rawHtml = document.getElementById('html-source-input')?.value || '<h1 style="color:#000;font-size:24px;">PDFZen HTML Document</h1><p>Rendered directly in client RAM.</p>';
+      const frame = document.getElementById('html-render-frame');
+      let targetEl = frame?.contentDocument?.getElementById('html-render-preview');
+      let tempContainer = null;
+
+      if (!targetEl || !targetEl.offsetWidth) {
+        tempContainer = document.createElement('div');
+        tempContainer.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;padding:24px;background:#ffffff;color:#000000;font-family:Arial,sans-serif;';
+        tempContainer.innerHTML = sanitizeHtmlForPreview(rawHtml);
+        document.body.appendChild(tempContainer);
+        targetEl = tempContainer;
       }
 
-      const canvas = await html2canvas(previewEl, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      });
+      let canvas;
+      try {
+        canvas = await html2canvas(targetEl, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff'
+        });
+      } finally {
+        if (tempContainer) tempContainer.remove();
+      }
 
-      updateProgress(75, "Compiling PDF vector page...");
+      updateProgress(75, "Paginating A4 PDF document...");
       const pdfDoc = await PDFLib.PDFDocument.create();
-      const imgDataUrl = canvas.toDataURL('image/png');
-      let imgBytes = dataUrlToBytes(imgDataUrl);
-      if (!imgBytes || imgBytes.length < 50) {
+      const pageW = 595.28, pageH = 841.89, margin = 20;
+      const drawW = pageW - margin * 2;
+      const maxDrawH = pageH - margin * 2;
+
+      if (!canvas || canvas.width < 2 || canvas.height < 2) {
         const fbCanvas = document.createElement('canvas');
-        fbCanvas.width = 400; fbCanvas.height = 300;
+        fbCanvas.width = 760; fbCanvas.height = 300;
         const fbCtx = fbCanvas.getContext('2d');
-        fbCtx.fillStyle = '#ffffff'; fbCtx.fillRect(0, 0, 400, 300);
+        fbCtx.fillStyle = '#ffffff'; fbCtx.fillRect(0, 0, 760, 300);
         fbCtx.fillStyle = '#000000'; fbCtx.font = '20px sans-serif';
         fbCtx.fillText('PDFZen Document', 20, 50);
-        imgBytes = dataUrlToBytes(fbCanvas.toDataURL('image/png'));
+        canvas = fbCanvas;
       }
-      const img = await pdfDoc.embedPng(imgBytes);
 
-      const page = pdfDoc.addPage([595.28, 841.89]);
-      const scale = Math.min(555.28 / img.width, 801.89 / img.height);
-      const drawWidth = img.width * scale;
-      const drawHeight = img.height * scale;
+      // Slice tall canvases cleanly across multiple A4 pages instead of shrinking onto 1 page
+      const pxPerPt = canvas.width / drawW;
+      const slicePxH = Math.max(100, Math.floor(maxDrawH * pxPerPt));
+      for (let sy = 0; sy < canvas.height; sy += slicePxH) {
+        const sh = Math.min(slicePxH, canvas.height - sy);
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = sh;
+        const sctx = sliceCanvas.getContext('2d');
+        sctx.fillStyle = '#ffffff';
+        sctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+        sctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
 
-      page.drawImage(img, {
-        x: (595.28 - drawWidth) / 2,
-        y: 841.89 - drawHeight - 20,
-        width: drawWidth,
-        height: drawHeight
-      });
+        const imgBytes = dataUrlToBytes(sliceCanvas.toDataURL('image/png'));
+        const img = await pdfDoc.embedPng(imgBytes);
+        const pg = pdfDoc.addPage([pageW, pageH]);
+        const drawH = (sh / canvas.width) * drawW;
+        pg.drawImage(img, {
+          x: margin,
+          y: pageH - drawH - margin,
+          width: drawW,
+          height: drawH
+        });
+      }
 
       const bytes = await pdfDoc.save();
       processedBlob = new Blob([bytes], { type: 'application/pdf' });
       processedFilename = `rendered_${Date.now()}.pdf`;
-      document.getElementById('download-info').innerText = "Successfully rendered custom HTML to PDF.";
+      document.getElementById('download-info').innerText = `Successfully compiled HTML to ${pdfDoc.getPageCount()}-page PDF.`;
     }
 
     let currentOcrText = "";
@@ -5785,20 +6006,21 @@ ${slideRels}</Relationships>`;
         const textColor = isDark ? 'F8FAFC' : '0F172A';
         const rawText = slide.text || '';
         const paragraphs = rawText.split('\n').filter(Boolean);
-        const pTags = (paragraphs.length > 0 ? paragraphs : [rawText || `Slide ${i}`]).slice(0, 8).map(para => `
+        const fillAlpha = slide.imageBytes ? '<a:alpha val="0"/>' : '';
+        const pTags = (paragraphs.length > 0 ? paragraphs : [rawText || `Slide ${i}`]).slice(0, 16).map(para => `
           <a:p>
             <a:pPr algn="l"/>
             <a:r>
-              <a:rPr lang="en-US" sz="1800" b="1">
+              <a:rPr lang="en-US" sz="${slide.imageBytes ? '1200' : '1800'}" b="1">
                 <a:solidFill>
-                  <a:srgbClr val="${textColor}"/>
+                  <a:srgbClr val="${textColor}">${fillAlpha}</a:srgbClr>
                 </a:solidFill>
               </a:rPr>
-              <a:t>${escapeXml(para.slice(0, 200))}</a:t>
+              <a:t>${escapeXml(para.slice(0, 300))}</a:t>
             </a:r>
           </a:p>`).join('');
 
-        const textXml = (!slide.imageBytes && slide.text) ? `
+        const textXml = rawText ? `
       <p:sp>
         <p:nvSpPr>
           <p:cNvPr id="${i + 10}" name="Text Shape ${i}"/>
@@ -5922,15 +6144,15 @@ ${rowsXml}  </sheetData>
 
     // 12. PDF TO WORD
     async function runPdfToWord() {
-      updateProgress(40, "Parsing layout blocks and typography...");
+      updateProgress(40, "Parsing layout blocks, headings, and paragraphs...");
       const pdf = await pdfjsLib.getDocument({ data: safePdfData(loadedFiles[0].bytes) }).promise;
       let bodyXml = "";
 
       for (let i = 1; i <= pdf.numPages; i++) {
-        updateProgress(40 + Math.floor((i / pdf.numPages) * 45), `Extracting text from page ${i} of ${pdf.numPages}...`);
+        updateProgress(40 + Math.floor((i / pdf.numPages) * 45), `Extracting structured layout from page ${i} of ${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(' ').trim();
+        const items = (textContent.items || []).filter(it => (it.str || '').trim());
 
         bodyXml += `
           <w:p>
@@ -5949,18 +6171,55 @@ ${rowsXml}  </sheetData>
           </w:p>
         `;
 
-        if (pageText) {
+        // Group PDF text items into Y-sorted visual lines with heading detection
+        const buckets = [];
+        const heights = items.map(it => Math.abs(it.height || it.transform?.[3] || 11)).sort((a, b) => a - b);
+        const medianH = heights.length ? heights[Math.floor(heights.length / 2)] : 11;
+
+        for (const it of items) {
+          const y = it.transform?.[5] ?? 0;
+          const x = it.transform?.[4] ?? 0;
+          const h = Math.abs(it.height || it.transform?.[3] || 11);
+          let b = buckets.find(bk => Math.abs(bk.y - y) <= 4);
+          if (!b) {
+            b = { y, maxH: h, items: [] };
+            buckets.push(b);
+          }
+          if (h > b.maxH) b.maxH = h;
+          b.items.push({ x, w: it.width || 0, str: it.str });
+        }
+
+        buckets.sort((a, b) => b.y - a.y);
+
+        for (const b of buckets) {
+          b.items.sort((a, c) => a.x - c.x);
+          let lineText = '';
+          let prevEnd = null;
+          for (const it of b.items) {
+            const gap = prevEnd === null ? 0 : (it.x - prevEnd);
+            if (prevEnd !== null) {
+              lineText += gap > 14 ? '\t' : gap > 2 ? ' ' : '';
+            }
+            lineText += it.str;
+            prevEnd = it.x + it.w;
+          }
+          lineText = lineText.trim();
+          if (!lineText) continue;
+
+          const isHeading = b.maxH >= medianH * 1.22;
+          const szHalfPt = isHeading ? 28 : 22;
           bodyXml += `
             <w:p>
               <w:pPr>
-                <w:spacing w:after="200" w:line="276" w:lineRule="auto"/>
+                <w:spacing w:before="${isHeading ? 180 : 0}" w:after="${isHeading ? 100 : 140}" w:line="260" w:lineRule="auto"/>
               </w:pPr>
               <w:r>
                 <w:rPr>
                   <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
-                  <w:sz w:val="22"/>
+                  ${isHeading ? '<w:b/>' : ''}
+                  <w:sz w:val="${szHalfPt}"/>
                 </w:rPr>
-                <w:t xml:space="preserve">${escapeXml(pageText)}</w:t>
+                <w:t xml:space="preserve">${escapeXml(lineText)}</w:t>
               </w:r>
             </w:p>
           `;
@@ -5970,7 +6229,7 @@ ${rowsXml}  </sheetData>
       updateProgress(90, "Assembling authentic OpenXML Word document...");
       processedBlob = await createOpenXmlDocxBlob(bodyXml);
       processedFilename = `${loadedFiles[0].name.replace(/\.pdf$/i, '')}.docx`;
-      document.getElementById('download-info').innerText = "Successfully generated authentic OpenXML Word (.docx) document.";
+      document.getElementById('download-info').innerText = "Successfully generated structured OpenXML Word (.docx) document.";
     }
 
     // 13. ROTATE
@@ -6077,26 +6336,28 @@ ${rowsXml}  </sheetData>
     async function runProtect() {
       const pass = document.getElementById('protect-pass').value;
       const confirm = document.getElementById('protect-pass-confirm').value;
-      const mode = document.getElementById('protect-mode')?.value || 'confidential';
+      const mode = document.getElementById('protect-mode')?.value || 'encrypt';
+      const allowPrint = document.getElementById('protect-allow-print')?.checked !== false;
+      const allowCopy = document.getElementById('protect-allow-copy')?.checked === true;
 
       if (!pass) throw new Error("Password cannot be blank.");
       if (pass !== confirm) throw new Error("Passwords do not match.");
+      if (!window.PdfSecurity) throw new Error("PDF encryption module is not loaded yet.");
 
-      updateProgress(40, "Sanitizing tracking metadata & author tags...");
-      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes);
+      updateProgress(35, "Sanitizing tracking metadata & author tags...");
+      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true });
 
-      // Strip sensitive document metadata to protect privacy
       doc.setTitle('');
       doc.setAuthor('');
       doc.setSubject('');
       doc.setKeywords([]);
       doc.setProducer('PDFZen Privacy Shield');
-      doc.setCreator('PDFZen 100% In-Browser Privacy Suite');
+      doc.setCreator('PDFZen Client-Side Security Suite');
       doc.setCreationDate(new Date(0));
       doc.setModificationDate(new Date(0));
 
       if (mode === 'confidential') {
-        updateProgress(70, "Stamping security headers & confidential protection...");
+        updateProgress(55, "Stamping confidential headers...");
         const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
         const pages = doc.getPages();
         pages.forEach((page, i) => {
@@ -6121,13 +6382,21 @@ ${rowsXml}  </sheetData>
         });
       }
 
-      updateProgress(90, "Finalizing secured PDF...");
-      const bytes = await doc.save();
-      processedBlob = new Blob([bytes], { type: 'application/pdf' });
+      updateProgress(78, "Encrypting PDF streams & strings (ISO 32000-1 RC4-128)...");
+      const flatBytes = await doc.save({ useObjectStreams: false });
+      const encryptedBytes = await window.PdfSecurity.encryptPdfWithPdfLib(flatBytes, {
+        userPassword: pass,
+        ownerPassword: pass,
+        allowPrint,
+        allowCopy,
+        allowModify: allowCopy
+      }, PDFLib);
+
+      processedBlob = new Blob([encryptedBytes], { type: 'application/pdf' });
       processedFilename = `protected_${loadedFiles[0].name}`;
       document.getElementById('download-info').innerHTML = `
-        <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-xs font-black uppercase inline-block mb-2">PRIVACY PROTECTED</span><br/>
-        All device metadata, editing history, and author tags stripped. Secured with document protection banners.
+        <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-xs font-black uppercase inline-block mb-2">RC4-128 ENCRYPTED</span><br/>
+        Password-locked in local browser RAM (Print: ${allowPrint ? 'Allowed' : 'Blocked'}, Copy: ${allowCopy ? 'Allowed' : 'Blocked'}).
       `;
     }
 
@@ -6218,20 +6487,11 @@ ${rowsXml}  </sheetData>
         if (sigPadCanvas) sigPadCtx = window.sigPadCtx = sigPadCanvas.getContext('2d');
       }
       if (!sigPadCanvas) throw new Error("Signature pad not initialized.");
+      if (!isSignatureDirty) throw new Error("Please draw your signature on the pad first.");
 
       updateProgress(40, "Encoding electronic signature...");
-      let sigDataUrl = sigPadCanvas.toDataURL('image/png');
-      let sigBytes = dataUrlToBytes(sigDataUrl);
-
-      if (!sigBytes || sigBytes.length < 100) {
-        if (sigPadCtx) {
-          sigPadCtx.fillStyle = '#000000';
-          sigPadCtx.font = "bold 24px 'Space Grotesk', sans-serif";
-          sigPadCtx.fillText("E-Signed by User", 30, 80);
-          sigDataUrl = sigPadCanvas.toDataURL('image/png');
-          sigBytes = dataUrlToBytes(sigDataUrl);
-        }
-      }
+      const sigDataUrl = sigPadCanvas.toDataURL('image/png');
+      const sigBytes = dataUrlToBytes(sigDataUrl);
 
       const doc = await PDFLib.PDFDocument.load(safePdfData(loadedFiles[0].bytes));
       const sigImg = await doc.embedPng(sigBytes);
@@ -6266,9 +6526,9 @@ ${rowsXml}  </sheetData>
     }
 
     // 19. EDIT ANNOTATOR
-        async function runEdit() {
+    async function runEdit() {
       updateProgress(35, "Compiling multi-page annotations onto vector PDF...");
-      if (annotatorCanvas) {
+      if (annotatorCanvas && annotDirtyPages.has(annotCurrentPage)) {
         annotPagesData[annotCurrentPage] = annotatorCanvas.toDataURL('image/png');
       }
 
@@ -6278,10 +6538,11 @@ ${rowsXml}  </sheetData>
 
       for (let i = 0; i < pages.length; i++) {
         const pageNum = i + 1;
+        if (!annotDirtyPages.has(pageNum)) continue;
         const pageDataUrl = annotPagesData[pageNum];
         if (pageDataUrl) {
           const annotBytes = dataUrlToBytes(pageDataUrl);
-          if (annotBytes && annotBytes.length > 500) {
+          if (annotBytes && annotBytes.length > 0) {
             try {
               const annotImg = await doc.embedPng(annotBytes);
               const { width, height } = pages[i].getSize();
@@ -6487,73 +6748,128 @@ ${rowsXml}  </sheetData>
           compCtx = compCanvas.getContext('2d');
           compCtx.fillStyle = '#0f172a'; compCtx.fillRect(0, 0, compW, compH);
 
+          // Real pixel-by-pixel visual delta composite
+          const diffW = Math.max(c1 ? c1.width : 1, c2 ? c2.width : 1);
+          const diffH = Math.max(c1 ? c1.height : 1, c2 ? c2.height : 1);
+          const diffCanvas = document.createElement('canvas');
+          diffCanvas.width = diffW; diffCanvas.height = diffH;
+          const dCtx = diffCanvas.getContext('2d');
+
+          const getBuf = (c) => {
+            if (!c) return null;
+            const tc = document.createElement('canvas');
+            tc.width = diffW; tc.height = diffH;
+            const tctx = tc.getContext('2d');
+            tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, diffW, diffH);
+            tctx.drawImage(c, 0, 0);
+            return tctx.getImageData(0, 0, diffW, diffH).data;
+          };
+
+          const b1 = getBuf(c1);
+          const b2 = getBuf(c2);
+          const outImg = dCtx.createImageData(diffW, diffH);
+          const od = outImg.data;
+          let changedPixels = 0;
+          for (let px = 0; px < od.length; px += 4) {
+            const r1 = b1 ? b1[px] : 255, g1 = b1 ? b1[px + 1] : 255, b1v = b1 ? b1[px + 2] : 255;
+            const r2 = b2 ? b2[px] : 255, g2 = b2 ? b2[px + 1] : 255, b2v = b2 ? b2[px + 2] : 255;
+            const delta = Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1v - b2v);
+            if (delta > 36) {
+              changedPixels++;
+              od[px] = 239; od[px + 1] = 35; od[px + 2] = 60; od[px + 3] = 255;
+            } else {
+              const lum = Math.round(0.299 * r1 + 0.587 * g1 + 0.114 * b1v);
+              const dim = Math.min(255, Math.round(lum * 0.72 + 70));
+              od[px] = dim; od[px + 1] = dim; od[px + 2] = dim; od[px + 3] = 255;
+            }
+          }
+          dCtx.putImageData(outImg, 0, 0);
+          const pctChanged = ((changedPixels / Math.max(1, diffW * diffH)) * 100).toFixed(2);
+
           compCtx.fillStyle = '#f43f5e';
           compCtx.font = 'bold 20px sans-serif';
-          compCtx.fillText(`PDFZen Overlay Diff — Page ${p} of ${maxPages}`, 20, 36);
+          compCtx.fillText(`PDFZen Pixel Overlay Diff — Page ${p} of ${maxPages} (${pctChanged}% changed)`, 20, 36);
 
           compCtx.fillStyle = '#ffffff';
           compCtx.font = '14px monospace';
-          const diffNotice = text1 === text2 ? '✓ TEXT CONTENT IDENTICAL' : `⚠️ TEXT VARIANCE (Original: ${text1.length} chars | Revised: ${text2.length} chars)`;
+          const diffNotice = (changedPixels === 0 && text1 === text2)
+            ? '✓ IDENTICAL RENDER & TEXT'
+            : `Changed pixels: ${changedPixels.toLocaleString()} | Text A: ${text1.length} chars vs B: ${text2.length} chars`;
           compCtx.fillText(diffNotice, 20, 64);
-
-          if (c1) {
-            compCtx.drawImage(c1, 20, 90);
-          }
-          if (c2) {
-            compCtx.save();
-            compCtx.globalAlpha = 0.55;
-            compCtx.drawImage(c2, 20, 90);
-            compCtx.restore();
-            compCtx.strokeStyle = '#f43f5e';
-            compCtx.lineWidth = 4;
-            compCtx.strokeRect(20, 90, c2.width, c2.height);
-          }
+          compCtx.drawImage(diffCanvas, 20, 90);
+          compCtx.strokeStyle = '#f43f5e';
+          compCtx.lineWidth = 3;
+          compCtx.strokeRect(20, 90, diffW, diffH);
         } else if (mode === 'text') {
-          compW = 1000;
-          compH = 800;
-          compCanvas = document.createElement('canvas');
-          compCanvas.width = compW; compCanvas.height = compH;
-          compCtx = compCanvas.getContext('2d');
-          compCtx.fillStyle = '#0f172a'; compCtx.fillRect(0, 0, compW, compH);
-
-          compCtx.fillStyle = '#06b6d4';
-          compCtx.font = 'bold 20px sans-serif';
-          compCtx.fillText(`PDFZen Text Revision Audit Log — Page ${p} of ${maxPages}`, 20, 36);
-
-          compCtx.fillStyle = '#a3e635';
-          compCtx.font = 'bold 13px sans-serif';
-          compCtx.fillText(`[A] ${loadedFiles[0].name.slice(0, 40)} (${text1.length} chars)`, 20, 75);
-          compCtx.fillStyle = '#06b6d4';
-          compCtx.fillText(`[B] ${loadedFiles[1].name.slice(0, 40)} (${text2.length} chars)`, 520, 75);
-
-          const words1 = text1.split(/\s+/).slice(0, 200);
-          const words2 = text2.split(/\s+/).slice(0, 200);
-
-          compCtx.fillStyle = '#e2e8f0';
-          compCtx.font = '12px monospace';
-          let lineY = 105;
-          let cur1 = '';
-          for (const w of words1) {
-            if ((cur1 + ' ' + w).length > 55) {
-              compCtx.fillText(cur1, 20, lineY);
-              cur1 = w;
-              lineY += 18;
-              if (lineY > 760) break;
-            } else { cur1 += (cur1 ? ' ' : '') + w; }
+          // Word-level LCS diff (paginated across output pages cleanly)
+          const words1 = text1.trim() ? text1.trim().split(/\s+/) : [];
+          const words2 = text2.trim() ? text2.trim().split(/\s+/) : [];
+          const maxLcs = 600;
+          const a = words1.slice(0, maxLcs), b = words2.slice(0, maxLcs);
+          const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+          for (let i = a.length - 1; i >= 0; i--) {
+            for (let j = b.length - 1; j >= 0; j--) {
+              dp[i][j] = a[i] === b[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
           }
-          if (cur1 && lineY <= 760) compCtx.fillText(cur1, 20, lineY);
-
-          lineY = 105;
-          let cur2 = '';
-          for (const w of words2) {
-            if ((cur2 + ' ' + w).length > 55) {
-              compCtx.fillText(cur2, 520, lineY);
-              cur2 = w;
-              lineY += 18;
-              if (lineY > 760) break;
-            } else { cur2 += (cur2 ? ' ' : '') + w; }
+          const ops = [];
+          let i = 0, j = 0;
+          while (i < a.length && j < b.length) {
+            if (a[i] === b[j]) { ops.push({ t: '=', w: a[i] }); i++; j++; }
+            else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: '-', w: a[i] }); i++; }
+            else { ops.push({ t: '+', w: b[j] }); j++; }
           }
-          if (cur2 && lineY <= 760) compCtx.fillText(cur2, 520, lineY);
+          while (i < a.length) ops.push({ t: '-', w: a[i++] });
+          while (j < b.length) ops.push({ t: '+', w: b[j++] });
+          if (words1.length > maxLcs || words2.length > maxLcs) {
+            ops.push({ t: '+', w: `[+${Math.max(0, words1.length - maxLcs) + Math.max(0, words2.length - maxLcs)} additional words]` });
+          }
+
+          // Group consecutive runs of identical diff tag into wrapped lines
+          const diffLines = [];
+          let curTag = ops[0]?.t || '=';
+          let curLine = '';
+          for (const op of ops) {
+            if (op.t !== curTag || (curLine + ' ' + op.w).length > 88) {
+              if (curLine) diffLines.push({ t: curTag, s: curLine });
+              curTag = op.t;
+              curLine = op.w;
+            } else {
+              curLine += (curLine ? ' ' : '') + op.w;
+            }
+          }
+          if (curLine) diffLines.push({ t: curTag, s: curLine });
+
+          const linesPerPage = 34;
+          const totalTextPages = Math.max(1, Math.ceil(diffLines.length / linesPerPage));
+          for (let tp = 0; tp < totalTextPages; tp++) {
+            const slice = diffLines.slice(tp * linesPerPage, (tp + 1) * linesPerPage);
+            const cW = 900, cH = 800;
+            const c = document.createElement('canvas');
+            c.width = cW; c.height = cH;
+            const cx = c.getContext('2d');
+            cx.fillStyle = '#0f172a'; cx.fillRect(0, 0, cW, cH);
+            cx.fillStyle = '#06b6d4'; cx.font = 'bold 18px sans-serif';
+            cx.fillText(`PDFZen LCS Text Diff — Page ${p}${totalTextPages > 1 ? ` (Part ${tp + 1}/${totalTextPages})` : ''}`, 24, 38);
+            cx.fillStyle = '#94a3b8'; cx.font = '12px monospace';
+            cx.fillText(`[-] Removed from A (${words1.length} words)   [+] Added in B (${words2.length} words)`, 24, 62);
+
+            let ly = 96;
+            cx.font = '13px monospace';
+            for (const dl of slice) {
+              const prefix = dl.t === '+' ? '+ ' : dl.t === '-' ? '- ' : '  ';
+              if (dl.t === '+') { cx.fillStyle = 'rgba(163,230,53,0.16)'; cx.fillRect(20, ly - 14, cW - 40, 19); cx.fillStyle = '#a3e635'; }
+              else if (dl.t === '-') { cx.fillStyle = 'rgba(244,63,94,0.18)'; cx.fillRect(20, ly - 14, cW - 40, 19); cx.fillStyle = '#fb7185'; }
+              else { cx.fillStyle = '#cbd5e1'; }
+              cx.fillText(prefix + dl.s, 26, ly);
+              ly += 20;
+            }
+            const pngBlob = await new Promise(res => c.toBlob(res, 'image/png'));
+            const embeddedImg = await newDoc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()));
+            const newPage = newDoc.addPage([cW * 0.75, cH * 0.75]);
+            newPage.drawImage(embeddedImg, { x: 0, y: 0, width: cW * 0.75, height: cH * 0.75 });
+          }
+          continue;
         } else {
           compW = (c1 ? c1.width : 600) + (c2 ? c2.width : 600) + 40;
           compH = Math.max(c1 ? c1.height : 800, c2 ? c2.height : 800) + 120;
@@ -6644,16 +6960,29 @@ ${rowsXml}  </sheetData>
           const tc = await page.getTextContent();
           for (const item of tc.items) {
             const text = item.str || '';
+            if (!text) continue;
+            const totalLen = text.length;
+            const itemW = item.width || (totalLen * 6);
+            const itemH = Math.abs(item.height || item.transform?.[3] || 12);
+            const tx = item.transform[4];
+            const ty = item.transform[5];
             for (const rx of activeRegexes) {
-              rx.lastIndex = 0;
-              if (rx.test(text)) {
-                const tx = item.transform[4];
-                const ty = item.transform[5];
-                const pt = viewport.convertToViewportPoint(tx, ty);
-                const w = (item.width || 60) * 2.0;
-                const h = (item.height || 14) * 2.0;
+              const globalRx = new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g');
+              let m;
+              while ((m = globalRx.exec(text)) !== null) {
+                const startFrac = m.index / totalLen;
+                const matchFrac = Math.max(1 / totalLen, m[0].length / totalLen);
+                const xPdfStart = tx + startFrac * itemW;
+                const xPdfEnd = tx + (startFrac + matchFrac) * itemW;
+                const p1 = viewport.convertToViewportPoint(xPdfStart, ty);
+                const p2 = viewport.convertToViewportPoint(xPdfEnd, ty + itemH);
+                const bx = Math.min(p1[0], p2[0]) - 2;
+                const by = Math.min(p1[1], p2[1]) - 2;
+                const bw = Math.max(8, Math.abs(p2[0] - p1[0]) + 4);
+                const bh = Math.max(10, Math.abs(p2[1] - p1[1]) + 4);
                 ctx.fillStyle = '#000000';
-                ctx.fillRect(pt[0], pt[1] - h, w + 4, h + 4);
+                ctx.fillRect(bx, by, bw, bh);
+                if (m[0].length === 0) globalRx.lastIndex++;
               }
             }
           }
@@ -6970,51 +7299,35 @@ ${rowsXml}  </sheetData>
     // THEME & SEARCH MODAL
     // ==========================================
     function initTheme() {
-      const saved = localStorage.getItem('pdfzen-theme');
-      if (saved === 'light') {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.classList.add('light');
-        const icon = document.getElementById('theme-icon');
-        const dockIcon = document.getElementById('dock-theme-icon');
-        if (window.KitIcons) {
-          if (icon) window.KitIcons.set(icon, 'moon');
-          if (dockIcon) window.KitIcons.set(dockIcon, 'moon');
-        } else {
-          if (icon) icon.innerText = 'dark_mode';
-          if (dockIcon) dockIcon.innerText = 'dark_mode';
-        }
-      }
+      const mode = localStorage.getItem('pdfzen_theme_mode');
+      const legacy = localStorage.getItem('pdfzen-theme');
+      const targetTheme = mode || (legacy === 'light' ? 'colorful-light' : legacy === 'dark' ? 'colorful-dark' : 'nothing-colorful');
+      const isLight = targetTheme.endsWith('-light');
+      document.documentElement.setAttribute('data-theme', targetTheme);
+      document.documentElement.classList.toggle('light', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
     }
 
     function toggleTheme() {
+      if (typeof window._kitToggleTheme === 'function') {
+        return window._kitToggleTheme();
+      }
       const isDark = document.documentElement.classList.contains('dark');
+      const nextTheme = isDark ? 'colorful-light' : 'nothing-colorful';
+      document.documentElement.setAttribute('data-theme', nextTheme);
+      document.documentElement.classList.toggle('light', isDark);
+      document.documentElement.classList.toggle('dark', !isDark);
       const icon = document.getElementById('theme-icon');
       const dockIcon = document.getElementById('dock-theme-icon');
-      if (isDark) {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.classList.add('light');
-        if (window.KitIcons) {
-          if (icon) window.KitIcons.set(icon, 'moon');
-          if (dockIcon) window.KitIcons.set(dockIcon, 'moon');
-        } else {
-          if (icon) icon.innerText = 'dark_mode';
-          if (dockIcon) dockIcon.innerText = 'dark_mode';
-        }
-        localStorage.setItem('pdfzen-theme', 'light');
-        showToast("Switched to Light Neobrutalism mode", "info");
-      } else {
-        document.documentElement.classList.remove('light');
-        document.documentElement.classList.add('dark');
-        if (window.KitIcons) {
-          if (icon) window.KitIcons.set(icon, 'sun');
-          if (dockIcon) window.KitIcons.set(dockIcon, 'sun');
-        } else {
-          if (icon) icon.innerText = 'light_mode';
-          if (dockIcon) dockIcon.innerText = 'light_mode';
-        }
-        localStorage.setItem('pdfzen-theme', 'dark');
-        showToast("Switched to Dark Cyber mode", "info");
+      if (window.KitIcons) {
+        const ic = isDark ? 'moon' : 'sun';
+        if (icon) window.KitIcons.set(icon, ic);
+        if (dockIcon) window.KitIcons.set(dockIcon, ic);
       }
+      try {
+        localStorage.setItem('pdfzen_theme_mode', nextTheme);
+        localStorage.setItem('pdfzen-theme', isDark ? 'light' : 'dark');
+      } catch (e) {}
     }
 
     let searchActiveIdx = 0;
@@ -7408,8 +7721,9 @@ ${rowsXml}  </sheetData>
 
     function getUniversalTargets(src) {
       window.getUniversalTargets = getUniversalTargets;
+      let targets;
       if (src === 'pdf') {
-        return [
+        targets = [
           { id: 'docx', name: 'Word Document (.docx)', ext: 'docx', icon: 'description', color: 'bg-brand-cyan', desc: 'Editable Microsoft Word / Google Docs file' },
           { id: 'pptx', name: 'PowerPoint Slides (.pptx)', ext: 'pptx', icon: 'co_present', color: 'bg-brand-orange', desc: 'Editable OpenXML PowerPoint presentation' },
           { id: 'xlsx', name: 'Excel Spreadsheet (.xlsx)', ext: 'xlsx', icon: 'table_chart', color: 'bg-brand-lime', desc: 'Structured spreadsheet table data' },
@@ -7419,59 +7733,55 @@ ${rowsXml}  </sheetData>
           { id: 'txt', name: 'Plain Text (.txt)', ext: 'txt', icon: 'article', color: 'bg-brand-purple', desc: 'Clean extracted document text' },
           { id: 'html', name: 'HTML Webpage (.html)', ext: 'html', icon: 'code', color: 'bg-brand-orange', desc: 'Responsive web layout with styling' }
         ];
-      }
-      if (src === 'pptx') {
-        return [
+      } else if (src === 'pptx') {
+        targets = [
           { id: 'pdf', name: 'PDF Presentation (.pdf)', ext: 'pdf', icon: 'picture_as_pdf', color: 'bg-brand-lime', desc: 'Fixed layout PDF slide deck' },
           { id: 'txt', name: 'Slide Notes & Text (.txt)', ext: 'txt', icon: 'article', color: 'bg-brand-yellow', desc: 'Extracted slide text transcripts' },
           { id: 'html', name: 'HTML Presentation (.html)', ext: 'html', icon: 'code', color: 'bg-brand-orange', desc: 'Responsive web slide deck' }
         ];
-      }
-      if (src === 'xlsx') {
-        return [
+      } else if (src === 'xlsx') {
+        targets = [
           { id: 'pdf', name: 'Styled Table Report (.pdf)', ext: 'pdf', icon: 'table_view', color: 'bg-brand-lime', desc: 'Professional tabular PDF with headers & zebra rows' },
           { id: 'csv', name: 'CSV Spreadsheet (.csv)', ext: 'csv', icon: 'grid_on', color: 'bg-brand-yellow', desc: 'Standard comma-delimited tabular data' },
           { id: 'json', name: 'JSON Data (.json)', ext: 'json', icon: 'data_object', color: 'bg-brand-pink', desc: 'Structured JSON objects array' },
           { id: 'docx', name: 'Word Table (.docx)', ext: 'docx', icon: 'description', color: 'bg-brand-cyan', desc: 'Word document with formatted table grid' }
         ];
-      }
-      if (['jpg', 'png', 'webp', 'svg', 'image'].includes(src)) {
-        return [
+      } else if (['jpg', 'png', 'webp', 'svg', 'image'].includes(src)) {
+        targets = [
           { id: 'pdf', name: 'PDF Document (.pdf)', ext: 'pdf', icon: 'picture_as_pdf', color: 'bg-brand-lime', desc: 'Standard vector PDF with crisp image embedding' },
-          { id: 'png', name: 'Lossless PNG (.png)', ext: 'png', icon: 'image', color: 'bg-brand-cyan', desc: 'Lossless transparency and fidelity' },
+          { id: 'png', name: 'Lossless PNG (.png)', ext: 'png', icon: 'image', color: 'bg-brand-cyan', colorName: 'cyan', desc: 'Lossless transparency and fidelity' },
           { id: 'jpg', name: 'JPEG Photo (.jpg)', ext: 'jpg', icon: 'image', color: 'bg-brand-yellow', desc: 'Optimized web photo compression' },
           { id: 'webp', name: 'WebP Next-Gen (.webp)', ext: 'webp', icon: 'image', color: 'bg-brand-pink', desc: 'Small file size with high visual quality' }
         ];
-      }
-      if (src === 'docx') {
-        return [
+      } else if (src === 'docx') {
+        targets = [
           { id: 'pdf', name: 'Exact PDF Document (.pdf)', ext: 'pdf', icon: 'picture_as_pdf', color: 'bg-brand-lime', desc: '100% exact replica preserving styles, tables, fonts & graphics' },
           { id: 'pptx', name: 'PowerPoint Presentation (.pptx)', ext: 'pptx', icon: 'co_present', color: 'bg-brand-orange', desc: 'Convert headings into presentation slides' },
           { id: 'txt', name: 'Plain Text (.txt)', ext: 'txt', icon: 'article', color: 'bg-brand-yellow', desc: 'Clean extracted text paragraphs' },
           { id: 'html', name: 'HTML Webpage (.html)', ext: 'html', icon: 'code', color: 'bg-brand-orange', desc: 'Structured web page document' }
         ];
-      }
-      if (['txt', 'md', 'html'].includes(src)) {
-        return [
+      } else if (['txt', 'md', 'html'].includes(src)) {
+        targets = [
           { id: 'pdf', name: 'PDF Document (.pdf)', ext: 'pdf', icon: 'picture_as_pdf', color: 'bg-brand-lime', desc: 'Styled multi-page PDF with margins and pagination' },
           { id: 'docx', name: 'Word Document (.docx)', ext: 'docx', icon: 'description', color: 'bg-brand-cyan', desc: 'Editable Microsoft Word document' },
           { id: 'html', name: 'HTML Webpage (.html)', ext: 'html', icon: 'code', color: 'bg-brand-orange', desc: 'Semantic web layout' },
           { id: 'txt', name: 'Plain Text (.txt)', ext: 'txt', icon: 'article', color: 'bg-brand-yellow', desc: 'Raw text file' }
         ];
-      }
-      if (['csv', 'json'].includes(src)) {
-        return [
+      } else if (['csv', 'json'].includes(src)) {
+        targets = [
           { id: 'xlsx', name: 'Excel Spreadsheet (.xlsx)', ext: 'xlsx', icon: 'table_chart', color: 'bg-brand-lime', desc: 'Microsoft Excel OpenXML spreadsheet' },
           { id: 'pdf', name: 'Styled Table Report (.pdf)', ext: 'pdf', icon: 'table_view', color: 'bg-brand-lime', desc: 'Professional tabular PDF with headers & zebra rows' },
           { id: 'docx', name: 'Word Table (.docx)', ext: 'docx', icon: 'description', color: 'bg-brand-cyan', desc: 'Word document with formatted table grid' },
           { id: 'csv', name: 'CSV Spreadsheet (.csv)', ext: 'csv', icon: 'grid_on', color: 'bg-brand-yellow', desc: 'Standard comma-delimited tabular data' },
           { id: 'json', name: 'JSON Data (.json)', ext: 'json', icon: 'data_object', color: 'bg-brand-pink', desc: 'Structured JSON objects array' }
         ];
+      } else {
+        targets = [
+          { id: 'pdf', name: 'PDF Document (.pdf)', ext: 'pdf', icon: 'picture_as_pdf', color: 'bg-brand-lime', desc: 'Standard PDF file' },
+          { id: 'txt', name: 'Plain Text (.txt)', ext: 'txt', icon: 'article', color: 'bg-brand-yellow', desc: 'Plain text file' }
+        ];
       }
-      return [
-        { id: 'pdf', name: 'PDF Document (.pdf)', ext: 'pdf', icon: 'picture_as_pdf', color: 'bg-brand-lime', desc: 'Standard PDF file' },
-        { id: 'txt', name: 'Plain Text (.txt)', ext: 'txt', icon: 'article', color: 'bg-brand-yellow', desc: 'Plain text file' }
-      ];
+      return targets.filter(t => t.id !== src);
     }
 
     async function handleUniversalFileInput(file) {
@@ -7479,10 +7789,29 @@ ${rowsXml}  </sheetData>
       if (file.size > 150 * 1024 * 1024) {
         showToast(`Loading large file (${formatBytes(file.size)}) into local RAM... hardware acceleration active`, "info");
       }
-      univState.file = file;
-      
+
       const buffer = await file.arrayBuffer();
-      univState.bytes = new Uint8Array(buffer);
+      const bytes = new Uint8Array(buffer);
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const isOle2Magic = bytes.length >= 4 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0;
+      const errBanner = document.getElementById('univ-error-banner');
+      if (isOle2Magic || ext === 'doc' || ext === 'xls' || ext === 'ppt') {
+        const msg = `Legacy binary Office files (.${ext || 'doc/xls/ppt'}) use binary OLE2 format rather than OpenXML ZIP. Please save as .docx, .xlsx, or .pptx first.`;
+        showToast(msg, "error");
+        const fi = document.getElementById('univ-file-input');
+        if (fi) fi.value = '';
+        if (errBanner) {
+          errBanner.innerHTML = `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><div class="text-xs font-black uppercase text-red-400">Unsupported Legacy Format</div><p class="text-xs font-mono font-bold mt-0.5 break-words"></p></div><button type="button" onclick="this.closest('#univ-error-banner').classList.add('hidden')" class="px-2 py-1 rounded border border-black text-[10px] font-black shrink-0">Dismiss</button></div>`;
+          const p = errBanner.querySelector('p');
+          if (p) p.innerText = msg;
+          errBanner.classList.remove('hidden');
+        }
+        return;
+      }
+      if (errBanner) { errBanner.classList.add('hidden'); errBanner.innerHTML = ''; }
+
+      univState.file = file;
+      univState.bytes = bytes;
       univState.sourceFormat = detectFileFormat(file.name);
 
       // Populate file strip
@@ -8233,173 +8562,282 @@ ${rowsXml}  </sheetData>
       univState.convertedFilename = `${baseName}.html`;
     }
 
-    async function parseXlsxSheetRows(zip) {
-      let sheetFile = 'xl/worksheets/sheet1.xml';
-      if (!zip.file(sheetFile)) {
-        const ws = Object.keys(zip.files).find(f => /^xl\/worksheets\/sheet\d+\.xml$/i.test(f));
-        if (ws) sheetFile = ws;
-      }
-      const sheetXml = await zip.file(sheetFile)?.async('text');
-      if (!sheetXml) return [["(Empty sheet)"]];
+    async function parseXlsxSheets(bytesOrZip) {
+      const zip = (bytesOrZip && typeof bytesOrZip.file === 'function')
+        ? bytesOrZip
+        : await JSZip.loadAsync(bytesOrZip);
 
-      let sharedStrings = [];
+      const parseXmlDoc = (xmlStr) => {
+        if (typeof DOMParser !== 'undefined') {
+          try {
+            const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+            if (doc && !doc.querySelector('parsererror')) return doc;
+          } catch (e) {}
+        }
+        return null;
+      };
+
+      const sharedStrings = [];
       const sstXml = await zip.file('xl/sharedStrings.xml')?.async('text');
       if (sstXml) {
-        const siMatches = sstXml.match(/<si\b[^>]*>(.*?)<\/si>/gs) || [];
-        sharedStrings = siMatches.map(si => {
-          const tMatches = si.match(/<t(?:\s+[^>]*)?>(.*?)<\/t>/gs) || [];
-          return tMatches.map(t => unescapeXml(t.replace(/<[^>]+>/g, ''))).join('');
-        });
+        const sstDoc = parseXmlDoc(sstXml);
+        if (sstDoc) {
+          const sis = sstDoc.getElementsByTagNameNS('*', 'si').length
+            ? sstDoc.getElementsByTagNameNS('*', 'si')
+            : sstDoc.getElementsByTagName('si');
+          for (let i = 0; i < sis.length; i++) {
+            const ts = sis[i].getElementsByTagNameNS('*', 't').length
+              ? sis[i].getElementsByTagNameNS('*', 't')
+              : sis[i].getElementsByTagName('t');
+            let txt = '';
+            for (let j = 0; j < ts.length; j++) txt += ts[j].textContent || '';
+            sharedStrings.push(txt);
+          }
+        } else {
+          const siMatches = sstXml.match(/<si\b[^>]*>(.*?)<\/si>/gs) || [];
+          for (const si of siMatches) {
+            const tMatches = si.match(/<t(?:\s+[^>]*)?>(.*?)<\/t>/gs) || [];
+            sharedStrings.push(tMatches.map(t => unescapeXml(t.replace(/<[^>]+>/g, ''))).join(''));
+          }
+        }
       }
 
-      const rows = [];
-      const rowMatches = sheetXml.match(/<row\b[^>]*>(.*?)<\/row>/gs) || [];
-      for (const rMatch of rowMatches) {
-        const rowCells = [];
-        const cellMatches = rMatch.match(/<c\b[^>]*>(.*?)<\/c>|<c\b[^>]*\/>/gs) || [];
-        for (const cMatch of cellMatches) {
-          const rAttr = cMatch.match(/\br="([A-Z]+)(\d+)"/i);
-          let targetColIdx = -1;
-          if (rAttr) {
-            targetColIdx = letterToCol(rAttr[1]);
+      const relMap = {};
+      const wbRelsXml = await zip.file('xl/_rels/workbook.xml.rels')?.async('text');
+      if (wbRelsXml) {
+        const relDoc = parseXmlDoc(wbRelsXml);
+        if (relDoc) {
+          const rels = relDoc.getElementsByTagName('Relationship');
+          for (let i = 0; i < rels.length; i++) {
+            const rid = rels[i].getAttribute('Id');
+            let tgt = rels[i].getAttribute('Target') || '';
+            tgt = tgt.replace(/^\/+/, '');
+            if (!tgt.startsWith('xl/')) tgt = 'xl/' + tgt.replace(/^\.\//, '');
+            if (rid) relMap[rid] = tgt;
           }
+        }
+      }
 
-          const isShared = /t="s"/.test(cMatch);
-          const isInline = /t="inlineStr"/.test(cMatch);
-          const valMatch = cMatch.match(/<v>(.*?)<\/v>/);
-          const inlineMatch = cMatch.match(/<t(?:\s+[^>]*)?>(.*?)<\/t>/);
-          let cellText = '';
-          if (isShared && valMatch) {
-            const sstIdx = parseInt(valMatch[1], 10);
-            cellText = sharedStrings[sstIdx] ?? '';
-          } else if (isInline && inlineMatch) {
-            cellText = unescapeXml(inlineMatch[1]);
-          } else if (valMatch) {
-            cellText = unescapeXml(valMatch[1]);
+      const sheetEntries = [];
+      const wbXml = await zip.file('xl/workbook.xml')?.async('text');
+      if (wbXml) {
+        const wbDoc = parseXmlDoc(wbXml);
+        if (wbDoc) {
+          const shNodes = wbDoc.getElementsByTagNameNS('*', 'sheet').length
+            ? wbDoc.getElementsByTagNameNS('*', 'sheet')
+            : wbDoc.getElementsByTagName('sheet');
+          for (let i = 0; i < shNodes.length; i++) {
+            const name = shNodes[i].getAttribute('name') || `Sheet${i + 1}`;
+            const rid = shNodes[i].getAttribute('r:id') || shNodes[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+            const path = (rid && relMap[rid] && zip.file(relMap[rid])) ? relMap[rid] : `xl/worksheets/sheet${i + 1}.xml`;
+            if (zip.file(path)) sheetEntries.push({ name, path });
           }
+        }
+      }
+      if (!sheetEntries.length) {
+        Object.keys(zip.files)
+          .filter(f => /^xl\/worksheets\/sheet\d+\.xml$/i.test(f))
+          .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10))
+          .forEach((path, i) => sheetEntries.push({ name: `Sheet${i + 1}`, path }));
+      }
 
-          if (targetColIdx >= 0) {
-            while (rowCells.length < targetColIdx) {
-              rowCells.push('');
+      const sheets = [];
+      for (const entry of sheetEntries) {
+        const sheetXml = await zip.file(entry.path)?.async('text');
+        if (!sheetXml) continue;
+        const rows = [];
+        const sDoc = parseXmlDoc(sheetXml);
+        if (sDoc) {
+          const rowNodes = sDoc.getElementsByTagNameNS('*', 'row').length
+            ? sDoc.getElementsByTagNameNS('*', 'row')
+            : sDoc.getElementsByTagName('row');
+          for (let r = 0; r < rowNodes.length; r++) {
+            const rowCells = [];
+            const cNodes = rowNodes[r].getElementsByTagNameNS('*', 'c').length
+              ? rowNodes[r].getElementsByTagNameNS('*', 'c')
+              : rowNodes[r].getElementsByTagName('c');
+            for (let c = 0; c < cNodes.length; c++) {
+              const cell = cNodes[c];
+              const ref = cell.getAttribute('r') || '';
+              const colMatch = ref.match(/^([A-Z]+)/i);
+              const colIdx = colMatch ? letterToCol(colMatch[1]) : c;
+              const type = cell.getAttribute('t') || '';
+              const vNode = (cell.getElementsByTagNameNS('*', 'v')[0] || cell.getElementsByTagName('v')[0]);
+              const vText = vNode ? (vNode.textContent ?? '') : '';
+              let val = '';
+              if (type === 's') {
+                val = sharedStrings[parseInt(vText, 10)] ?? '';
+              } else if (type === 'inlineStr') {
+                const ts = cell.getElementsByTagNameNS('*', 't').length
+                  ? cell.getElementsByTagNameNS('*', 't')
+                  : cell.getElementsByTagName('t');
+                for (let k = 0; k < ts.length; k++) val += ts[k].textContent || '';
+              } else if (type === 'b') {
+                val = vText === '1' ? 'TRUE' : 'FALSE';
+              } else {
+                val = vText;
+              }
+              while (rowCells.length < colIdx) rowCells.push('');
+              rowCells[colIdx] = val;
             }
-            rowCells[targetColIdx] = cellText;
-          } else {
-            rowCells.push(cellText);
+            if (rowCells.some(x => String(x).trim() !== '')) rows.push(rowCells);
+          }
+        } else {
+          const rowMatches = sheetXml.match(/<row\b[^>]*>(.*?)<\/row>/gs) || [];
+          for (const rMatch of rowMatches) {
+            const rowCells = [];
+            const cellMatches = rMatch.match(/<c\b[^>]*>(.*?)<\/c>|<c\b[^>]*\/>/gs) || [];
+            for (const cMatch of cellMatches) {
+              const rAttr = cMatch.match(/\br="([A-Z]+)(\d+)"/i);
+              const targetColIdx = rAttr ? letterToCol(rAttr[1]) : -1;
+              const tAttr = cMatch.match(/\bt="([^"]+)"/)?.[1] || '';
+              const valMatch = cMatch.match(/<v>(.*?)<\/v>/s);
+              let cellText = '';
+              if (tAttr === 's' && valMatch) {
+                cellText = sharedStrings[parseInt(valMatch[1], 10)] ?? '';
+              } else if (tAttr === 'inlineStr') {
+                const tMatches = cMatch.match(/<t(?:\s+[^>]*)?>(.*?)<\/t>/gs) || [];
+                cellText = tMatches.map(t => unescapeXml(t.replace(/<[^>]+>/g, ''))).join('');
+              } else if (tAttr === 'b' && valMatch) {
+                cellText = valMatch[1] === '1' ? 'TRUE' : 'FALSE';
+              } else if (valMatch) {
+                cellText = unescapeXml(valMatch[1]);
+              }
+              if (targetColIdx >= 0) {
+                while (rowCells.length < targetColIdx) rowCells.push('');
+                rowCells[targetColIdx] = cellText;
+              } else {
+                rowCells.push(cellText);
+              }
+            }
+            if (rowCells.some(c => c !== '')) rows.push(rowCells);
           }
         }
-        if (rowCells.length > 0 && rowCells.some(c => c !== '')) {
-          rows.push(rowCells);
-        }
+        sheets.push({ name: entry.name, rows: rows.length ? rows : [['(Empty sheet)']] });
       }
-      return rows.length > 0 ? rows : [["(Empty sheet)"]];
+      return sheets.length ? sheets : [{ name: 'Sheet1', rows: [['(Empty sheet)']] }];
+    }
+    window.parseXlsxSheets = parseXlsxSheets;
+
+    async function parseXlsxSheetRows(zip) {
+      const sheets = await parseXlsxSheets(zip);
+      return sheets[0]?.rows || [['(Empty sheet)']];
     }
 
     // XLSX to PDF
     async function runUnivXlsxToPdf(baseName) {
-      updateUnivProgress(40, "Unpacking Excel spreadsheet...", "Reading worksheet XML");
+      updateUnivProgress(40, "Unpacking Excel workbook...", "Reading all worksheet tables");
       const zip = await JSZip.loadAsync(univState.bytes);
-      const rows = await parseXlsxSheetRows(zip);
-      const headers = rows.length > 0 ? rows[0] : ["Col 1"];
-      const dataRows = rows.slice(1);
+      const sheets = await parseXlsxSheets(zip);
 
-      updateUnivProgress(70, "Generating styled tabular PDF...", "Formatting tables & zebra bands");
-      const orientation = document.getElementById('univ-opt-orientation')?.value || 'portrait';
+      updateUnivProgress(70, `Generating styled tabular PDF (${sheets.length} sheet${sheets.length > 1 ? 's' : ''})...`, "Formatting tables & zebra bands");
+      const orientation = document.getElementById('univ-opt-orientation')?.value || 'auto';
       const pageSize = document.getElementById('univ-opt-pagesize')?.value || 'a4';
-      const theme = document.getElementById('univ-opt-theme')?.value || 'classic';
+      const theme = document.getElementById('univ-opt-theme')?.value || 'lime';
       const font = document.getElementById('univ-opt-doc-font')?.value || 'Helvetica';
       const docTitle = document.getElementById('univ-opt-doc-title')?.value || baseName;
 
-      const pdfBytes = await generateTablePdf(headers, dataRows, {
-        title: docTitle, orientation, pageSize, theme, font
-      });
+      const merged = await PDFLib.PDFDocument.create();
+      for (const sh of sheets) {
+        const headers = sh.rows.length > 0 ? sh.rows[0] : ["Col 1"];
+        const dataRows = sh.rows.slice(1);
+        const title = sheets.length > 1 ? `${docTitle} — ${sh.name}` : docTitle;
+        const sb = await generateTablePdf(headers, dataRows, { title, orientation, pageSize, theme, font });
+        const sdoc = await PDFLib.PDFDocument.load(sb);
+        (await merged.copyPages(sdoc, sdoc.getPageIndices())).forEach(p => merged.addPage(p));
+      }
+      const pdfBytes = await merged.save();
       univState.convertedBlob = new Blob([pdfBytes], { type: 'application/pdf' });
       univState.convertedFilename = `${baseName}.pdf`;
     }
 
     // XLSX to CSV
     async function runUnivXlsxToCsv(baseName) {
-      updateUnivProgress(50, "Converting Excel sheet to CSV...", "Reading rows and cell vectors");
+      updateUnivProgress(50, "Converting Excel workbook to CSV...", "Reading rows and cell vectors");
       const zip = await JSZip.loadAsync(univState.bytes);
-      const rows = await parseXlsxSheetRows(zip);
-      const csv = rows.map(r => r.map(c => {
+      const sheets = await parseXlsxSheets(zip);
+      const toCsvRows = (rows) => rows.map(r => r.map(c => {
         const s = String(c ?? '');
-        return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
+        return s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r') ? `"${s.replace(/"/g, '""')}"` : s;
       }).join(',')).join('\r\n');
+      const csv = sheets.length === 1
+        ? toCsvRows(sheets[0].rows)
+        : sheets.map(s => `# Sheet: ${s.name}\r\n${toCsvRows(s.rows)}`).join('\r\n\r\n');
       univState.convertedBlob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
       univState.convertedFilename = `${baseName}.csv`;
     }
 
     // XLSX to JSON
     async function runUnivXlsxToJson(baseName) {
-      updateUnivProgress(50, "Converting Excel sheet to JSON...", "Structuring records array");
+      updateUnivProgress(50, "Converting Excel workbook to JSON...", "Structuring records across sheets");
       const zip = await JSZip.loadAsync(univState.bytes);
-      const rows = await parseXlsxSheetRows(zip);
-      const headers = rows[0] || [];
-      const items = rows.slice(1).map(row => {
-        const obj = {};
-        headers.forEach((h, idx) => {
-          obj[h || `col_${idx + 1}`] = row[idx] ?? '';
+      const sheets = await parseXlsxSheets(zip);
+      const rowsToObjs = (rows) => {
+        const headers = rows[0] || [];
+        return rows.slice(1).map(row => {
+          const obj = {};
+          headers.forEach((h, idx) => {
+            obj[h || `col_${idx + 1}`] = row[idx] ?? '';
+          });
+          return obj;
         });
-        return obj;
-      });
-      univState.convertedBlob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      };
+      const payload = sheets.length === 1
+        ? rowsToObjs(sheets[0].rows)
+        : Object.fromEntries(sheets.map(s => [s.name, rowsToObjs(s.rows)]));
+      univState.convertedBlob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       univState.convertedFilename = `${baseName}.json`;
     }
 
     // XLSX to Word Table (.docx)
     async function runUnivXlsxToDocx(baseName) {
-      updateUnivProgress(50, "Converting Excel to Word Table (.docx)...", "Assembling OpenXML table grid");
+      updateUnivProgress(50, "Converting Excel to Word Table (.docx)...", "Assembling OpenXML table grids");
       const zip = await JSZip.loadAsync(univState.bytes);
-      const rows = await parseXlsxSheetRows(zip);
-      const headers = rows[0] || [];
-      const dataRows = rows.slice(1);
+      const sheets = await parseXlsxSheets(zip);
       const orientation = document.getElementById('univ-opt-orientation')?.value || 'portrait';
       const pageSize = document.getElementById('univ-opt-pagesize')?.value || 'a4';
       const docTitle = document.getElementById('univ-opt-doc-title')?.value || baseName;
 
-      let tableXml = `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:left w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:right w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/></w:tblBorders></w:tblPr>`;
+      let bodyXml = `<w:p><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t xml:space="preserve">${escapeXml(docTitle)}</w:t></w:r></w:p>`;
+      for (const sh of sheets) {
+        const headers = sh.rows[0] || [];
+        const dataRows = sh.rows.slice(1);
+        if (sheets.length > 1) {
+          bodyXml += `<w:p><w:pPr><w:spacing w:before="200" w:after="100"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t xml:space="preserve">${escapeXml(sh.name)}</w:t></w:r></w:p>`;
+        }
+        let tableXml = `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:left w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:right w:val="single" w:sz="8" w:space="0" w:color="0F172A"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/></w:tblBorders></w:tblPr>`;
+        tableXml += `<w:tr><w:trPr><w:tblHeader/></w:trPr>${headers.map(h => `<w:tc><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="0F172A"/></w:tcPr><w:p><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">${escapeXml(h)}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
+        dataRows.forEach((row, rIdx) => {
+          const bg = rIdx % 2 === 1 ? 'F1F5F9' : 'FFFFFF';
+          tableXml += `<w:tr>${headers.map((_, cIdx) => `<w:tc><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${bg}"/></w:tcPr><w:p><w:r><w:t xml:space="preserve">${escapeXml(row[cIdx] ?? '')}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
+        });
+        tableXml += `</w:tbl>`;
+        bodyXml += tableXml;
+      }
 
-      tableXml += `<w:tr><w:trPr><w:tblHeader/></w:trPr>${headers.map(h => `<w:tc><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="0F172A"/></w:tcPr><w:p><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">${escapeXml(h)}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
-
-      dataRows.forEach((row, rIdx) => {
-        const bg = rIdx % 2 === 1 ? 'F1F5F9' : 'FFFFFF';
-        tableXml += `<w:tr>${headers.map((_, cIdx) => `<w:tc><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${bg}"/></w:tcPr><w:p><w:r><w:t xml:space="preserve">${escapeXml(row[cIdx] ?? '')}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
-      });
-      tableXml += `</w:tbl>`;
-
-      const bodyXml = `<w:p><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t xml:space="preserve">${escapeXml(docTitle)}</w:t></w:r></w:p>${tableXml}`;
       univState.convertedBlob = await createOpenXmlDocxBlob(bodyXml, { orientation, pageSize });
       univState.convertedFilename = `${baseName}.docx`;
     }
 
-    // Data (CSV / JSON) to Excel (.xlsx)
+    // Data (CSV / JSON) to Excel (.xlsx) or CSV
     async function runUnivDataToXlsx(srcFormat, baseName) {
       updateUnivProgress(40, "Parsing tabular data...", "Extracting records");
       let rows = [];
       const text = new TextDecoder().decode(univState.bytes);
+      const parsed = srcFormat === 'csv' ? parseCSV(text) : parseJSONData(text);
+      if (parsed.headers.length > 0) {
+        rows = [parsed.headers, ...parsed.rows];
+      }
 
-      if (srcFormat === 'csv') {
-        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-        rows = lines.map(line => {
-          const cells = [];
-          let cur = '', inQ = false;
-          for (let i = 0; i < line.length; i++) {
-            const ch = line[i];
-            if (ch === '"') inQ = !inQ;
-            else if (ch === ',' && !inQ) { cells.push(cur); cur = ''; }
-            else cur += ch;
-          }
-          cells.push(cur);
-          return cells.map(c => c.trim().replace(/^"|"$/g, ''));
-        });
-      } else if (srcFormat === 'json') {
-        const parsed = JSON.parse(text);
-        const arr = Array.isArray(parsed) ? parsed : [parsed];
-        const keys = Object.keys(arr[0] || {});
-        rows.push(keys);
-        arr.forEach(item => {
-          rows.push(keys.map(k => String(item[k] ?? '')));
-        });
+      const exportFmt = document.getElementById('univ-opt-xlsx-format')?.value || 'xlsx';
+      if (exportFmt === 'csv') {
+        const csvStr = rows.map(r => r.map(c => {
+          const s = String(c ?? '');
+          return s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r') ? `"${s.replace(/"/g, '""')}"` : s;
+        }).join(',')).join('\r\n');
+        univState.convertedBlob = new Blob([csvStr], { type: 'text/csv;charset=utf-8' });
+        univState.convertedFilename = `${baseName}.csv`;
+        return;
       }
 
       updateUnivProgress(80, "Writing OpenXML Excel workbook (.xlsx)...", "Packaging spreadsheetML archive");
@@ -8670,13 +9108,39 @@ ${rowsXml}  </sheetData>
       univState.convertedFilename = `${baseName}.pdf`;
     }
 
+    function prepareSvgBlob(rawBytesOrBlob, fallbackMime) {
+      const mime = fallbackMime || 'image/png';
+      if (mime === 'image/svg+xml' || (rawBytesOrBlob instanceof Uint8Array && new TextDecoder().decode(rawBytesOrBlob.subarray(0, 256)).trim().startsWith('<'))) {
+        let svgText = rawBytesOrBlob instanceof Uint8Array ? new TextDecoder().decode(rawBytesOrBlob) : '';
+        if (svgText.includes('<svg')) {
+          const hasW = /<svg\b[^>]*\bwidth\s*=/i.test(svgText);
+          const hasH = /<svg\b[^>]*\bheight\s*=/i.test(svgText);
+          if (!hasW || !hasH) {
+            const vb = svgText.match(/\bviewBox\s*=\s*["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+            let w = vb ? parseFloat(vb[1]) : 800;
+            let h = vb ? parseFloat(vb[2]) : 600;
+            if (!w || w < 1) w = 800;
+            if (!h || h < 1) h = 600;
+            if (w < 128 && h < 128) {
+              const s = Math.ceil(512 / Math.max(w, h));
+              w = Math.round(w * s);
+              h = Math.round(h * s);
+            }
+            svgText = svgText.replace(/<svg\b/i, `<svg width="${Math.round(w)}" height="${Math.round(h)}"`);
+          }
+          return new Blob([svgText], { type: 'image/svg+xml' });
+        }
+      }
+      return new Blob([rawBytesOrBlob], { type: mime });
+    }
+
     // Image to Image Transcode (e.g. PNG ➔ WebP, JPG ➔ PNG, etc.)
     async function runUnivImageTranscode(targetFmt, baseName) {
       updateUnivProgress(45, `Transcoding image to ${targetFmt.toUpperCase()}...`);
       const mimeType = targetFmt === 'jpg' ? 'image/jpeg' : (targetFmt === 'webp' ? 'image/webp' : 'image/png');
       const quality = parseFloat(document.getElementById('univ-opt-quality')?.value || '0.92');
 
-      const blob = new Blob([univState.bytes], { type: univState.file.type || 'image/png' });
+      const blob = prepareSvgBlob(univState.bytes, univState.file.type || (univState.sourceFormat === 'svg' ? 'image/svg+xml' : 'image/png'));
       const img = new Image();
       const url = URL.createObjectURL(blob);
 
@@ -8684,14 +9148,14 @@ ${rowsXml}  </sheetData>
         img.onload = () => {
           URL.revokeObjectURL(url);
           const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
+          canvas.width = Math.max(1, img.naturalWidth || img.width || 800);
+          canvas.height = Math.max(1, img.naturalHeight || img.height || 600);
           const ctx = canvas.getContext('2d');
           if (targetFmt === 'jpg') {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
           }
-          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           canvas.toBlob(b => {
             if (b) resolve(b);
             else reject(new Error("Transcoding failed."));
@@ -9097,32 +9561,48 @@ ${rowsXml}  </sheetData>
     // Text / Markdown / HTML to PDF
     async function runUnivTextToPdf(srcFormat, baseName) {
       if (srcFormat === 'html') {
-        let htmlStage = null;
+        let htmlFrame = null;
         try {
-          updateUnivProgress(30, "Rendering styled HTML layout & CSS stylesheets...");
-          const htmlString = new TextDecoder().decode(univState.bytes);
-          htmlStage = document.createElement('div');
-          htmlStage.id = 'html-render-stage';
-          htmlStage.style.position = 'fixed';
-          htmlStage.style.left = '-9999px';
-          htmlStage.style.top = '0';
-          htmlStage.style.width = '800px';
-          htmlStage.style.background = '#ffffff';
-          htmlStage.style.padding = '24px';
-          htmlStage.innerHTML = htmlString;
-          document.body.appendChild(htmlStage);
+          updateUnivProgress(30, "Rendering styled HTML layout in isolated sandbox...");
+          const rawHtml = new TextDecoder().decode(univState.bytes);
+          const sanitizedHtml = rawHtml
+            .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+            .replace(/<link\b[^>]*rel\s*=\s*["']?stylesheet["']?[^>]*>/gi, '')
+            .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+          htmlFrame = document.createElement('iframe');
+          htmlFrame.setAttribute('sandbox', 'allow-same-origin');
+          htmlFrame.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:1200px;border:0;background:#ffffff;';
+          document.body.appendChild(htmlFrame);
+
+          await new Promise((resolve) => {
+            htmlFrame.onload = resolve;
+            const doc = htmlFrame.contentDocument;
+            doc.open();
+            doc.write(sanitizedHtml);
+            doc.close();
+            setTimeout(resolve, 120);
+          });
+
+          const fDoc = htmlFrame.contentDocument;
+          const targetBody = fDoc.body || fDoc.documentElement;
+          targetBody.style.margin = targetBody.style.margin || '0';
+          targetBody.style.padding = targetBody.style.padding || '24px';
+          targetBody.style.background = '#ffffff';
+          targetBody.style.width = '800px';
+          htmlFrame.style.height = `${Math.max(800, targetBody.scrollHeight + 48)}px`;
 
           updateUnivProgress(60, "Rasterizing HTML to high-definition vector canvas...");
-          const canvas = await html2canvas(htmlStage, {
+          const canvas = await html2canvas(targetBody, {
             scale: 2,
-            useCORS: true,
+            useCORS: false,
             logging: false,
             backgroundColor: '#ffffff'
           });
 
           const stdA4WidthPt = 595.28;
           const stdA4HeightPt = 841.89;
-          const stageW = htmlStage.offsetWidth || 800;
+          const stageW = targetBody.offsetWidth || 800;
           const scale = canvas.width / stageW;
           const pageHeightPx = Math.round(stageW * (stdA4HeightPt / stdA4WidthPt));
           const sliceHeightPx = Math.round(pageHeightPx * scale);
@@ -9135,7 +9615,7 @@ ${rowsXml}  </sheetData>
             const embeddedImg = await pdfDoc.embedJpg(imgBytes);
 
             const ptW = Math.max(200, stageW * 0.75);
-            const ptH = Math.max(200, htmlStage.offsetHeight * 0.75);
+            const ptH = Math.max(200, (canvas.height / scale) * 0.75);
             const pdfPage = pdfDoc.addPage([ptW, ptH]);
             pdfPage.drawImage(embeddedImg, { x: 0, y: 0, width: ptW, height: ptH });
           } else {
@@ -9150,12 +9630,7 @@ ${rowsXml}  </sheetData>
               const pCtx = pageCanvas.getContext('2d');
               pCtx.fillStyle = '#ffffff';
               pCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-
-              pCtx.drawImage(
-                canvas,
-                0, currentY, canvas.width, currentSliceH,
-                0, 0, canvas.width, currentSliceH
-              );
+              pCtx.drawImage(canvas, 0, currentY, canvas.width, currentSliceH, 0, 0, canvas.width, currentSliceH);
 
               const sliceData = pageCanvas.toDataURL('image/jpeg', 0.96);
               const sliceBytes = Uint8Array.from(atob(sliceData.split(',')[1]), c => c.charCodeAt(0));
@@ -9172,7 +9647,7 @@ ${rowsXml}  </sheetData>
             }
           }
 
-          htmlStage.remove();
+          htmlFrame.remove();
           canvas.width = 1;
           canvas.height = 1;
 
@@ -9183,7 +9658,7 @@ ${rowsXml}  </sheetData>
           return;
         } catch (err) {
           console.warn("High-fidelity HTML rendering encountered issue, falling back to text:", err);
-          if (htmlStage) htmlStage.remove();
+          if (htmlFrame) htmlFrame.remove();
         }
       }
 
@@ -9498,52 +9973,61 @@ ${rowsXml}  </sheetData>
     }
 
     function parseCSV(text) {
-      const lines = text.trim().split(/\r?\n/);
-      if (lines.length === 0) return { headers: [], rows: [] };
-      
-      function parseLine(line) {
-        const result = [];
-        let cur = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const c = line[i];
-          if (c === '"') {
-            if (inQuotes && line[i+1] === '"') {
-              cur += '"';
-              i++;
-            } else {
-              inQuotes = !inQuotes;
-            }
-          } else if (c === ',' && !inQuotes) {
-            result.push(cur.trim());
-            cur = '';
-          } else {
-            cur += c;
-          }
-        }
-        result.push(cur.trim());
-        return result;
+      if (window.KitParsers && typeof window.KitParsers.parseCsv === 'function') {
+        const rows = window.KitParsers.parseCsv(text).filter(r => r.some(c => String(c || '').trim().length > 0));
+        if (!rows.length) return { headers: [], rows: [] };
+        return { headers: rows[0].map(c => String(c ?? '').trim()), rows: rows.slice(1) };
       }
-
-      const headers = parseLine(lines[0]);
-      const rows = lines.slice(1).map(parseLine).filter(r => r.some(c => c.length > 0));
-      return { headers, rows };
+      const rows = [];
+      let row = [], cur = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"') {
+          if (inQ && text[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          row.push(cur.trim()); cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQ) {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(cur.trim());
+          if (row.some(c => c.length > 0)) rows.push(row);
+          row = []; cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur.trim());
+        if (row.some(c => c.length > 0)) rows.push(row);
+      }
+      if (!rows.length) return { headers: [], rows: [] };
+      return { headers: rows[0], rows: rows.slice(1) };
     }
 
     function parseJSONData(text) {
       const data = JSON.parse(text);
       if (Array.isArray(data)) {
         if (data.length === 0) return { headers: [], rows: [] };
-        if (typeof data[0] === 'object' && data[0] !== null) {
-          const headers = Object.keys(data[0]);
-          const rows = data.map(item => headers.map(h => String(item[h] ?? '')));
+        if (data.some(item => typeof item === 'object' && item !== null && !Array.isArray(item))) {
+          const keySet = new Set();
+          data.forEach(item => {
+            if (item && typeof item === 'object' && !Array.isArray(item)) {
+              Object.keys(item).forEach(k => keySet.add(k));
+            }
+          });
+          const headers = Array.from(keySet);
+          const rows = data.map(item => headers.map(h => {
+            const v = (item && typeof item === 'object') ? item[h] : '';
+            if (v === null || v === undefined) return '';
+            return typeof v === 'object' ? JSON.stringify(v) : String(v);
+          }));
           return { headers, rows };
         } else {
-          return { headers: ['Value'], rows: data.map(v => [String(v)]) };
+          return { headers: ['Value'], rows: data.map(v => [typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '')]) };
         }
       } else if (typeof data === 'object' && data !== null) {
         const headers = ['Key', 'Value'];
-        const rows = Object.entries(data).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+        const rows = Object.entries(data).map(([k, v]) => [k, typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '')]);
         return { headers, rows };
       }
       return { headers: ['Data'], rows: [[String(data)]] };
@@ -9576,17 +10060,19 @@ ${rowsXml}  </sheetData>
     }
 
     async function imageBytesToPngBytes(bytes, mimeType, grayscale = false) {
-      const blob = new Blob([bytes], { type: mimeType || 'image/png' });
+      const blob = typeof prepareSvgBlob === 'function'
+        ? prepareSvgBlob(bytes, mimeType || 'image/png')
+        : new Blob([bytes], { type: mimeType || 'image/png' });
       const img = new Image();
       const url = URL.createObjectURL(blob);
       return new Promise((resolve, reject) => {
         img.onload = () => {
           URL.revokeObjectURL(url);
           const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
+          canvas.width = Math.max(1, img.naturalWidth || img.width || 800);
+          canvas.height = Math.max(1, img.naturalHeight || img.height || 600);
           const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           if (grayscale) {
             try {
               const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -9613,6 +10099,38 @@ ${rowsXml}  </sheetData>
       });
     }
 
+    function wrapPdfCellText(text, font, fontSize, maxWidth) {
+      const safe = sanitizeWinAnsi(String(text ?? ''), false);
+      if (!safe) return [''];
+      const words = safe.split(/\s+/);
+      const lines = [];
+      let cur = '';
+      for (const word of words) {
+        const cand = cur ? `${cur} ${word}` : word;
+        if (font.widthOfTextAtSize(cand, fontSize) <= maxWidth) {
+          cur = cand;
+        } else {
+          if (cur) lines.push(cur);
+          if (font.widthOfTextAtSize(word, fontSize) <= maxWidth) {
+            cur = word;
+          } else {
+            let slice = '';
+            for (const ch of word) {
+              if (font.widthOfTextAtSize(slice + ch, fontSize) > maxWidth && slice) {
+                lines.push(slice);
+                slice = ch;
+              } else {
+                slice += ch;
+              }
+            }
+            cur = slice;
+          }
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines.length ? lines : [''];
+    }
+
     async function generateTablePdf(headers, rows, options = {}) {
       const doc = await PDFLib.PDFDocument.create();
       let fontChoice = options.font || 'Helvetica';
@@ -9627,26 +10145,31 @@ ${rowsXml}  </sheetData>
       }
       const font = await doc.embedFont(fontStd);
       const fontBold = await doc.embedFont(fontBoldStd);
-      
-      const isLandscape = options.orientation === 'landscape' ? true : (options.orientation === 'portrait' ? false : (headers.length > 4));
 
+      const isLandscape = options.orientation === 'landscape' ? true : (options.orientation === 'portrait' ? false : (headers.length > 4));
       let baseW = options.pageSize === 'letter' ? 612.0 : (options.pageSize === 'fit' ? Math.max(595.28, headers.length * 110 + 80) : 595.28);
       let baseH = options.pageSize === 'letter' ? 792.0 : 841.89;
-
       const pageWidth = isLandscape ? Math.max(baseW, baseH) : Math.min(baseW, baseH);
       const pageHeight = isLandscape ? Math.min(baseW, baseH) : Math.max(baseW, baseH);
-      
+
       const margin = 40;
       const tableWidth = pageWidth - (margin * 2);
       const colCount = Math.max(1, headers.length);
       const colWidth = tableWidth / colCount;
-      
-      const rowHeight = 22;
-      const headerHeight = 30;
-      
+      const innerCellW = Math.max(16, colWidth - 10);
+
+      const wrappedHeaders = headers.map(h => wrapPdfCellText(h, fontBold, 8.5, innerCellW));
+      const maxHeaderLines = Math.max(1, ...wrappedHeaders.map(lines => lines.length));
+      const headerHeight = Math.max(26, maxHeaderLines * 11 + 12);
+
+      let headerColor = PDFLib.rgb(0.64, 0.9, 0.21);
+      if (options.theme === 'yellow') headerColor = PDFLib.rgb(0.98, 0.8, 0.08);
+      if (options.theme === 'cyan') headerColor = PDFLib.rgb(0.02, 0.71, 0.83);
+      if (options.theme === 'clean') headerColor = PDFLib.rgb(0.9, 0.92, 0.95);
+
       let currentPage = doc.addPage([pageWidth, pageHeight]);
       let y = pageHeight - margin - 25;
-      
+
       currentPage.drawText(sanitizeWinAnsi(options.title || "Data Table Report", false), {
         x: margin,
         y: pageHeight - margin - 15,
@@ -9654,12 +10177,6 @@ ${rowsXml}  </sheetData>
         font: fontBold,
         color: PDFLib.rgb(0.08, 0.1, 0.16)
       });
-      
-      // Color choices based on theme
-      let headerColor = PDFLib.rgb(0.64, 0.9, 0.21); // Lime
-      if (options.theme === 'yellow') headerColor = PDFLib.rgb(0.98, 0.8, 0.08);
-      if (options.theme === 'cyan') headerColor = PDFLib.rgb(0.02, 0.71, 0.83);
-      if (options.theme === 'clean') headerColor = PDFLib.rgb(0.9, 0.92, 0.95);
 
       function drawTableHeader(page, atY) {
         page.drawRectangle({
@@ -9671,61 +10188,70 @@ ${rowsXml}  </sheetData>
           borderColor: PDFLib.rgb(0, 0, 0),
           borderWidth: 2
         });
-        
-        headers.forEach((h, i) => {
-          const colX = margin + (i * colWidth) + 6;
-          const text = sanitizeWinAnsi(String(h), false).slice(0, 24);
-          page.drawText(text, {
-            x: colX,
-            y: atY - (headerHeight / 2) - 4,
-            size: 9,
-            font: fontBold,
-            color: PDFLib.rgb(0, 0, 0)
+        wrappedHeaders.forEach((lines, i) => {
+          const colX = margin + (i * colWidth) + 5;
+          lines.forEach((ln, li) => {
+            page.drawText(ln, {
+              x: colX,
+              y: atY - 14 - (li * 11),
+              size: 8.5,
+              font: fontBold,
+              color: PDFLib.rgb(0, 0, 0)
+            });
           });
         });
       }
-      
+
       drawTableHeader(currentPage, y);
       y -= headerHeight;
-      
+
       for (let r = 0; r < rows.length; r++) {
-        if (y - rowHeight < margin + 15) {
+        const row = rows[r] || [];
+        const wrappedCells = [];
+        let maxLines = 1;
+        for (let c = 0; c < colCount; c++) {
+          const lines = wrapPdfCellText(row[c] ?? '', font, 8, innerCellW);
+          wrappedCells.push(lines);
+          if (lines.length > maxLines) maxLines = lines.length;
+        }
+        const rowH = Math.max(20, maxLines * 10 + 10);
+
+        if (y - rowH < margin + 15) {
           currentPage = doc.addPage([pageWidth, pageHeight]);
           y = pageHeight - margin - 15;
           drawTableHeader(currentPage, y);
           y -= headerHeight;
         }
-        
-        const row = rows[r];
+
         const isEven = r % 2 === 0;
-        
         currentPage.drawRectangle({
           x: margin,
-          y: y - rowHeight,
+          y: y - rowH,
           width: tableWidth,
-          height: rowHeight,
+          height: rowH,
           color: isEven ? PDFLib.rgb(0.97, 0.98, 1.0) : PDFLib.rgb(1, 1, 1),
           borderColor: PDFLib.rgb(0.85, 0.85, 0.88),
           borderWidth: 1
         });
-        
+
         for (let c = 0; c < colCount; c++) {
-          const cellVal = sanitizeWinAnsi(String(row[c] ?? ''), false).slice(0, 28);
-          const cellX = margin + (c * colWidth) + 6;
-          currentPage.drawText(cellVal, {
-            x: cellX,
-            y: y - (rowHeight / 2) - 3,
-            size: 8,
-            font: font,
-            color: PDFLib.rgb(0.1, 0.1, 0.15)
+          const cellX = margin + (c * colWidth) + 5;
+          wrappedCells[c].forEach((ln, li) => {
+            currentPage.drawText(ln, {
+              x: cellX,
+              y: y - 12 - (li * 10),
+              size: 8,
+              font,
+              color: PDFLib.rgb(0.1, 0.1, 0.15)
+            });
           });
         }
-        
-        y -= rowHeight;
+        y -= rowH;
       }
-      
+
       return await doc.save();
     }
+    window.generateTablePdf = generateTablePdf;
 
     async function generateTextPdf(text, options = {}) {
       const doc = await PDFLib.PDFDocument.create();
@@ -9743,14 +10269,15 @@ ${rowsXml}  </sheetData>
       const fontBold = await doc.embedFont(fontBoldStd);
       
       const isLandscape = options.orientation === 'landscape';
-      let baseW = options.pageSize === 'letter' ? 612.0 : 595.28;
-      let baseH = options.pageSize === 'letter' ? 792.0 : 841.89;
+      let baseW = options.pageSize === 'letter' ? 612.0 : (options.pageSize === 'Letter' ? 612.0 : 595.28);
+      let baseH = options.pageSize === 'letter' ? 792.0 : (options.pageSize === 'Letter' ? 792.0 : 841.89);
 
       const pageWidth = isLandscape ? Math.max(baseW, baseH) : Math.min(baseW, baseH);
       const pageHeight = isLandscape ? Math.min(baseW, baseH) : Math.max(baseW, baseH);
       const margin = 48;
       const maxLineWidth = pageWidth - (margin * 2);
-      const lineHeight = 16;
+      const baseSize = Math.min(28, Math.max(8, parseInt(options.fontSize || '10', 10) || 10));
+      const lineHeight = Math.round(baseSize * 1.55);
 
       function createPage() {
         const page = doc.addPage([pageWidth, pageHeight]);
@@ -9791,8 +10318,8 @@ ${rowsXml}  </sheetData>
         const isHeader = rawLine.startsWith('#');
         const cleanLine = sanitizeWinAnsi(rawLine.replace(/^#+\s*/, ''), false);
         const currentFont = isHeader ? fontBold : font;
-        const currentSize = isHeader ? 13 : 10;
-        const currentLineHeight = isHeader ? 22 : lineHeight;
+        const currentSize = isHeader ? Math.max(13, baseSize + 3) : baseSize;
+        const currentLineHeight = isHeader ? Math.round(currentSize * 1.6) : lineHeight;
         
         const words = cleanLine.split(' ');
         let currentLine = '';
@@ -9837,12 +10364,14 @@ ${rowsXml}  </sheetData>
       
       return await doc.save();
     }
+    window.generateTextPdf = generateTextPdf;
   </script>
 
   <!-- Modular Icons, Theme, Codec, Registry & 545+ Extended Engine Scripts -->
   <script defer src="/js/utils/icons.js"></script>
   <script defer src="/js/utils/theme-engine.js"></script>
   <script defer src="/js/utils/crypto-codec.js"></script>
+  <script defer src="/js/utils/pdf-security.js"></script>
   <script defer src="/js/utils/media-codecs.js"></script>
   <script defer src="/js/utils/barcode-qr.js"></script>
   <script defer src="/js/utils/parsers.js"></script>

@@ -143,6 +143,10 @@
           const f = files[0];
           const bytes = await readFileAsBytes(f);
           const base = f.name.replace(/\.[^.]+$/, '');
+          const isOle2 = bytes.length >= 4 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0;
+          if (isOle2 || /\.(doc|xls|ppt)$/i.test(f.name)) {
+            throw new Error(`Legacy binary Office format (.${f.name.split('.').pop().toLowerCase()}) is not an OpenXML ZIP archive. Please save as .docx, .xlsx, or .pptx first.`);
+          }
           const finishPdf = async (outBytes) => {
             const pv = await renderFirstPdfPreviewDataUrl(outBytes, 0.75);
             outEl.innerHTML = pv
@@ -151,60 +155,134 @@
             setLastResult(new Blob([outBytes], { type: 'application/pdf' }), `${base}.pdf`, outEl.appendChild(document.createElement('div')));
           };
 
-          if (id === 'docx-to-pdf' && window.renderAsync) {
+          const docxRenderFn = window.docx?.renderAsync || window.renderAsync;
+          if (id === 'docx-to-pdf' && typeof docxRenderFn === 'function') {
             const stage = document.createElement('div');
             stage.style.cssText = 'position:fixed;left:-9999px;top:0;width:820px;background:#fff;color:#000;padding:30px;';
             document.body.appendChild(stage);
             try {
-              await window.renderAsync(bytes.buffer, stage, null, { inWrapper: false, ignoreWidth: false });
-              const canvas = await html2canvas(stage, { scale: 1.8, backgroundColor: '#ffffff' });
+              await docxRenderFn(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), stage, null, { inWrapper: true, ignoreWidth: false });
+              const canvas = await html2canvas(stage, { scale: 1.8, backgroundColor: '#ffffff', useCORS: true });
               const doc = await PDFLib.PDFDocument.create();
-              const img = await doc.embedPng(DATA_BYTES(canvas.toDataURL('image/png')));
-              const pg = doc.addPage([595.28, 841.89]);
-              const sc = Math.min(555 / Math.max(1, img.width), 801 / Math.max(1, img.height));
-              pg.drawImage(img, { x: 20, y: 841.89 - img.height * sc - 20, width: img.width * sc, height: img.height * sc });
+              const pageW = 595.28, pageH = 841.89, margin = 20;
+              const drawW = pageW - margin * 2, maxDrawH = pageH - margin * 2;
+              const pxPerPt = canvas.width / drawW;
+              const slicePxH = Math.max(100, Math.floor(maxDrawH * pxPerPt));
+              for (let sy = 0; sy < canvas.height; sy += slicePxH) {
+                const sh = Math.min(slicePxH, canvas.height - sy);
+                if (sh < 10) break;
+                const sc = document.createElement('canvas');
+                sc.width = canvas.width; sc.height = sh;
+                const sctx = sc.getContext('2d');
+                sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, sc.width, sc.height);
+                sctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
+                const img = await doc.embedPng(DATA_BYTES(sc.toDataURL('image/png')));
+                const pg = doc.addPage([pageW, pageH]);
+                const drawH = (sh / canvas.width) * drawW;
+                pg.drawImage(img, { x: margin, y: pageH - drawH - margin, width: drawW, height: drawH });
+              }
               await finishPdf(await doc.save());
               return;
             } catch (e) {
-              // Fallback XML extraction
+              // Fallback XML extraction below
             } finally { stage.remove(); }
           }
 
-          if (id === 'xlsx-to-pdf' && /\.csv$/i.test(f.name)) {
-            const csvTxt = new TextDecoder().decode(bytes);
-            if (typeof window.generateTablePdf === 'function') {
+          if (id === 'xlsx-to-pdf') {
+            if (/\.csv$/i.test(f.name) && typeof window.generateTablePdf === 'function') {
+              const csvTxt = new TextDecoder().decode(bytes);
               const rows = window.KitParsers.parseCsv(csvTxt);
               if (rows.length) {
                 await finishPdf(await window.generateTablePdf(rows[0], rows.slice(1), { title: base }));
                 return;
               }
+            } else if (typeof window.parseXlsxSheets === 'function' && typeof window.generateTablePdf === 'function') {
+              const sheets = await window.parseXlsxSheets(bytes);
+              if (sheets?.length === 1 && sheets[0].rows?.length) {
+                await finishPdf(await window.generateTablePdf(sheets[0].rows[0], sheets[0].rows.slice(1), { title: `${base} (${sheets[0].name})` }));
+                return;
+              } else if (sheets?.length > 1) {
+                const merged = await PDFLib.PDFDocument.create();
+                for (const sh of sheets) {
+                  if (!sh.rows?.length) continue;
+                  const sb = await window.generateTablePdf(sh.rows[0], sh.rows.slice(1), { title: `${base} — ${sh.name}` });
+                  const sdoc = await PDFLib.PDFDocument.load(sb);
+                  (await merged.copyPages(sdoc, sdoc.getPageIndices())).forEach(p => merged.addPage(p));
+                }
+                if (merged.getPageCount() > 0) {
+                  await finishPdf(await merged.save());
+                  return;
+                }
+              }
             }
           }
 
           const zip = await JSZip.loadAsync(bytes);
-          let lines = [];
           if (id === 'pptx-to-pdf') {
-            const slideKeys = Object.keys(zip.files).filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k)).sort();
-            for (const sk of slideKeys) {
-              const xml = await zip.files[sk].async('text');
-              const texts = Array.from(xml.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)).map(m => m[1]);
-              lines.push(`=== ${sk.split('/').pop()} ===\n${texts.join(' ')}`);
+            const slideKeys = Object.keys(zip.files)
+              .filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k))
+              .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+            const doc = await PDFLib.PDFDocument.create();
+            const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+            const fontBold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+            const decodeXml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+            const newSlidePage = (titleText) => {
+              const pg = doc.addPage([841.89, 595.28]);
+              pg.drawRectangle({ x: 0, y: 589, width: 841.89, height: 6, color: PDFLib.rgb(0.84, 0.1, 0.13) });
+              pg.drawText(SAFE_WIN(titleText, false), { x: 42, y: 552, size: 14, font: fontBold });
+              return { pg, y: 516 };
+            };
+            for (let si = 0; si < slideKeys.length; si++) {
+              const xml = await zip.files[slideKeys[si]].async('text');
+              const paras = Array.from(xml.matchAll(/<a:p\b[\s\S]*?<\/a:p>/g)).map(pm =>
+                decodeXml(Array.from(pm[0].matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)).map(t => t[1]).join('')).trim()
+              ).filter(Boolean);
+              let state = newSlidePage(`Slide ${si + 1} of ${slideKeys.length} — ${base}`);
+              for (const pLine of paras) {
+                const words = SAFE_WIN(pLine, false).split(/\s+/).filter(Boolean);
+                let line = '';
+                const drawWrapped = (ln) => {
+                  if (state.y < 52) {
+                    state = newSlidePage(`Slide ${si + 1} (cont.) — ${base}`);
+                  }
+                  state.pg.drawText(ln, { x: 42, y: state.y, size: 11, font });
+                  state.y -= 17;
+                };
+                for (const w of words) {
+                  const test = line ? `${line} ${w}` : w;
+                  if (font.widthOfTextAtSize(test, 11) > 755 && line) {
+                    drawWrapped(line);
+                    line = w;
+                  } else {
+                    line = test;
+                  }
+                }
+                if (line) drawWrapped(line);
+                state.y -= 6;
+              }
             }
-          } else {
-            const xmlKeys = Object.keys(zip.files).filter(k => k.endsWith('.xml'));
-            for (const xk of xmlKeys.slice(0, 8)) {
-              const xml = await zip.files[xk].async('text');
-              const stripped = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-              if (stripped) lines.push(stripped);
-            }
+            if (!doc.getPageCount()) doc.addPage([841.89, 595.28]);
+            await finishPdf(await doc.save());
+            return;
           }
-          const doc = await PDFLib.PDFDocument.create();
-          const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-          const pg = doc.addPage([595.28, 841.89]);
-          const body = SAFE_WIN(lines.join('\n\n') || `Converted ${f.name}`).slice(0, 4000);
-          pg.drawText(SAFE_WIN(f.name, false), { x: 40, y: 800, size: 15, font });
-          pg.drawText(body, { x: 40, y: 765, size: 10, font, maxWidth: 515, lineHeight: 14 });
-          await finishPdf(await doc.save());
+
+          let lines = [];
+          const xmlKeys = Object.keys(zip.files).filter(k => k.endsWith('.xml'));
+          for (const xk of xmlKeys.slice(0, 12)) {
+            const xml = await zip.files[xk].async('text');
+            const stripped = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            if (stripped) lines.push(stripped);
+          }
+          if (typeof window.generateTextPdf === 'function') {
+            await finishPdf(await window.generateTextPdf(lines.join('\n\n') || `Converted ${f.name}`, { title: base }));
+          } else {
+            const doc = await PDFLib.PDFDocument.create();
+            const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+            const pg = doc.addPage([595.28, 841.89]);
+            pg.drawText(SAFE_WIN(f.name, false), { x: 40, y: 800, size: 15, font });
+            pg.drawText(SAFE_WIN(lines.join('\n\n') || `Converted ${f.name}`), { x: 40, y: 765, size: 10, font, maxWidth: 515, lineHeight: 14 });
+            await finishPdf(await doc.save());
+          }
         }
       });
       return;
@@ -269,7 +347,7 @@
     } else if (id === 'pdf-bates') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Prefix: <input id="k-bt-pre" value="ACME-" class="w-24 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start #: <input id="k-bt-st" type="number" value="1" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Digits: <input id="k-bt-dig" type="number" min="1" max="12" value="6" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-change-password' || id === 'pdf-restrict') {
-      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Policy Label / Key: <input id="k-pw" type="password" value="Secure123" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label><input type="checkbox" id="k-no-copy" checked/> Disable text selection (Raster Shield)</label></div>`;
+      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3 items-center"><label>Open Password: <input id="k-pw" type="password" placeholder="Enter password..." class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-1.5"><input type="checkbox" id="k-no-copy" checked/> Restrict Copy &amp; Modification (/P Permissions)</label></div>`;
     } else if (id === 'pdf-screenshot') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Page #: <input id="k-ss-pg" type="number" value="1" min="1" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Scale: <select id="k-ss-sc" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="2">2× Retina</option><option value="3">3× Ultra</option></select></label></div>`;
     }
@@ -658,23 +736,21 @@
         }
 
         if (id === 'pdf-change-password' || id === 'pdf-restrict') {
-          const noCopy = document.getElementById('k-no-copy')?.checked;
-          if (noCopy) {
-            const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
-            const out = await PDFLib.PDFDocument.create();
-            for (let p = 1; p <= pdf.numPages; p++) {
-              const { canvas, viewport } = await renderPdfPageCanvas(pdf, p, 1.8);
-              const img = await out.embedJpg(DATA_BYTES(canvas.toDataURL('image/jpeg', 0.92)));
-              const pg = out.addPage([viewport.width / 1.8, viewport.height / 1.8]);
-              pg.drawImage(img, { x: 0, y: 0, width: viewport.width / 1.8, height: viewport.height / 1.8 });
-            }
-            out.setProducer('PDFZen Restricted Shield');
-            setLastResult(new Blob([await out.save()], { type: 'application/pdf' }), `${base}_restricted.pdf`, outEl);
-          } else {
-            const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: true });
-            doc.setProducer('PDFZen Security Policy Applied');
-            setLastResult(new Blob([await doc.save()], { type: 'application/pdf' }), `${base}_secured.pdf`, outEl);
-          }
+          const pw = (document.getElementById('k-pw')?.value || '').trim();
+          const noCopy = document.getElementById('k-no-copy')?.checked === true;
+          if (!pw) throw new Error('Please enter a non-empty password to encrypt the PDF.');
+          if (!window.PdfSecurity) throw new Error('PDF security engine not loaded.');
+          const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: true, updateMetadata: false });
+          const flatBytes = await doc.save({ useObjectStreams: false });
+          const encBytes = await window.PdfSecurity.encryptPdfWithPdfLib(flatBytes, {
+            userPassword: pw,
+            ownerPassword: pw,
+            allowPrint: true,
+            allowCopy: !noCopy,
+            allowModify: !noCopy
+          }, PDFLib);
+          outEl.innerHTML = `<div class="boxy-card p-3 text-xs font-bold text-brand-lime" style="background:var(--card-bg)">Encrypted with ISO 32000-1 RC4-128 (${noCopy ? 'Copy/Modify Restricted' : 'Full Permissions'}).</div>`;
+          setLastResult(new Blob([encBytes], { type: 'application/pdf' }), `${base}_${id === 'pdf-restrict' ? 'restricted' : 'protected'}.pdf`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
@@ -799,38 +875,97 @@
               reportRows.push([`Page ${i + 1}`, classifyPaper(width, height), `${width.toFixed(1)}×${height.toFixed(1)}pt (${(width/72).toFixed(2)}×${(height/72).toFixed(2)}in) rot:${rot}°`]);
             });
           } else if (id === 'pdf-fonts') {
-            const fonts = new Set(Array.from(fullSample.matchAll(/\/BaseFont\s*\/([^\s\/<>\[\]()]+)/g)).map(m => m[1]));
-            reportRows = Array.from(fonts).map((f, idx) => [`Font #${idx + 1}`, f, f.includes('+') ? 'Embedded Subset' : 'Standard / Reference']);
-            if (!reportRows.length) reportRows.push(['Fonts', 'No explicit /BaseFont dictionaries', 'Vector paths or images']);
+            const fontMap = new Map();
+            doc.context.enumerateIndirectObjects().forEach(([, obj]) => {
+              if (obj && typeof obj.get === 'function') {
+                const t = obj.get(PDFLib.PDFName.of('Type'))?.toString?.();
+                const bf = obj.get(PDFLib.PDFName.of('BaseFont'))?.toString?.()?.replace(/^\//, '');
+                const sub = obj.get(PDFLib.PDFName.of('Subtype'))?.toString?.()?.replace(/^\//, '') || 'Font';
+                if (t === '/Font' || bf) {
+                  if (bf) fontMap.set(bf, sub);
+                }
+              }
+            });
+            for (const m of fullSample.matchAll(/\/BaseFont\s*\/([^\s\/<>\[\]()]+)/g)) {
+              if (!fontMap.has(m[1])) fontMap.set(m[1], 'Stream Dict');
+            }
+            reportRows = Array.from(fontMap.entries()).map(([f, sub], idx) => [`Font #${idx + 1}`, f, f.includes('+') ? `${sub} (Embedded Subset)` : sub]);
+            if (!reportRows.length) reportRows.push(['Fonts', 'No /Font dictionaries in PDF', 'Vector outlines or raster images']);
           } else if (id === 'pdf-attachments') {
-            const embeddedNames = doc.catalog.Names?.()?.lookup?.(PDFLib.PDFName.of('EmbeddedFiles'));
-            reportRows.push(['EmbeddedFiles Catalog', embeddedNames ? 'Detected' : 'None present', `Scanned ${pages.length} pages`]);
+            const attachments = (typeof pdf.getAttachments === 'function') ? (await pdf.getAttachments()) : null;
+            const entries = attachments ? Object.entries(attachments) : [];
+            if (entries.length) {
+              entries.forEach(([fname, info]) => {
+                const sizeB = info?.content?.length || 0;
+                reportRows.push([fname, `${sizeB.toLocaleString()} bytes`, info?.description || 'Embedded File']);
+              });
+              extraHtml = `<div class="mb-3 flex flex-wrap gap-2">${entries.map(([fname, info], idx) => `<button type="button" data-att-idx="${idx}" class="kit-att-dl btn-boxy px-3 py-1.5 bg-brand-cyan text-black text-xs font-black">Download ${esc(fname)}</button>`).join('')}</div>`;
+              outEl._attEntries = entries;
+            } else {
+              const hasNames = Boolean(doc.catalog.Names?.()?.lookup?.(PDFLib.PDFName.of('EmbeddedFiles')));
+              reportRows.push(['EmbeddedFiles Catalog', hasNames ? 'Name tree present (0 blobs)' : 'None present', `Scanned ${pages.length} pages`]);
+            }
           } else if (id === 'pdf-color-space') {
-            const spaces = ['DeviceRGB', 'DeviceCMYK', 'DeviceGray', 'ICCBased', 'CalRGB'].filter(s => fullSample.includes('/' + s));
-            reportRows.push(['Detected Color Spaces', spaces.join(', ') || 'Default DeviceRGB/Gray', `${pages.length} page stream(s) scanned`]);
+            const found = new Set();
+            ['DeviceRGB', 'DeviceCMYK', 'DeviceGray', 'ICCBased', 'CalRGB'].forEach(s => { if (fullSample.includes('/' + s)) found.add(s); });
+            doc.context.enumerateIndirectObjects().forEach(([, obj]) => {
+              if (obj && typeof obj.get === 'function') {
+                const cs = obj.get(PDFLib.PDFName.of('ColorSpace'))?.toString?.();
+                if (cs) found.add(cs.replace(/^\//, ''));
+              }
+            });
+            reportRows.push(['Detected Color Spaces', Array.from(found).join(', ') || 'Default DeviceRGB/Gray', `${pages.length} page(s) inspected`]);
           } else if (id === 'pdf-signature-verify') {
-            const hasSig = fullSample.includes('/Subtype/Widget') && fullSample.includes('/FT/Sig') || fullSample.includes('/ByteRange');
-            reportRows.push(['Digital Signature Dictionary (/FT/Sig)', hasSig ? 'Signature Field Present' : 'No Cryptographic /Sig Found', `Checked ${rawBytes.length.toLocaleString()} bytes`]);
+            const sigs = [];
+            doc.context.enumerateIndirectObjects().forEach(([, obj]) => {
+              if (obj && typeof obj.get === 'function') {
+                const ft = obj.get(PDFLib.PDFName.of('FT'))?.toString?.();
+                const t = obj.get(PDFLib.PDFName.of('Type'))?.toString?.();
+                const hasBr = Boolean(obj.get(PDFLib.PDFName.of('ByteRange')));
+                if (ft === '/Sig' || t === '/Sig' || hasBr) {
+                  const signer = obj.get(PDFLib.PDFName.of('Name'))?.toString?.() || obj.get(PDFLib.PDFName.of('T'))?.toString?.() || 'Signer';
+                  const reason = obj.get(PDFLib.PDFName.of('Reason'))?.toString?.() || 'Digital Signature';
+                  const mDate = obj.get(PDFLib.PDFName.of('M'))?.toString?.() || '';
+                  sigs.push([signer.replace(/[()]/g, ''), reason.replace(/[()]/g, ''), mDate.replace(/[()]/g, '') || (hasBr ? 'Valid /ByteRange dict' : 'Field dict')]);
+                }
+              }
+            });
+            if (sigs.length) {
+              reportRows = sigs;
+            } else {
+              const rawBr = fullSample.includes('/ByteRange') || fullSample.includes('/FT/Sig');
+              reportRows.push(['Digital Signatures (/FT/Sig)', rawBr ? 'Signature Field Detected' : 'No Cryptographic /Sig Found', `Inspected ${rawBytes.length.toLocaleString()} bytes`]);
+            }
           } else if (id === 'pdf-size-analyzer') {
-            const streamMatches = Array.from(fullSample.matchAll(/stream[\r\n]+([\s\S]*?)endstream/g));
-            const streamBytes = streamMatches.reduce((s, m) => s + m[1].length, 0);
-            const imgObjs = (fullSample.match(/\/Subtype\s*\/Image/g) || []).length;
-            const fontObjs = (fullSample.match(/\/Type\s*\/Font/g) || []).length;
+            let streamBytes = 0, streamCount = 0, imgObjs = 0, fontObjs = 0;
+            doc.context.enumerateIndirectObjects().forEach(([, obj]) => {
+              if (obj && typeof obj.getContentsSize === 'function') {
+                streamCount++;
+                streamBytes += obj.getContentsSize();
+              }
+              const dict = obj?.dict || obj;
+              if (dict && typeof dict.get === 'function') {
+                const sub = dict.get(PDFLib.PDFName.of('Subtype'))?.toString?.();
+                const tp = dict.get(PDFLib.PDFName.of('Type'))?.toString?.();
+                if (sub === '/Image') imgObjs++;
+                if (tp === '/Font') fontObjs++;
+              }
+            });
             const overhead = Math.max(0, rawBytes.length - streamBytes);
-            const streamPct = rawBytes.length ? Math.round((streamBytes / rawBytes.length) * 100) : 0;
+            const streamPct = rawBytes.length ? Math.min(100, Math.round((streamBytes / rawBytes.length) * 100)) : 0;
             reportRows = [
               ['Total File Size', `${rawBytes.length.toLocaleString()} bytes`, `${Math.round(rawBytes.length / Math.max(1, pages.length)).toLocaleString()} B/page avg`],
-              ['Compressed Streams', `${streamBytes.toLocaleString()} bytes (${streamPct}%)`, `${streamMatches.length} stream(s)`],
-              ['XRef & Catalog Structure', `${overhead.toLocaleString()} bytes (${100 - streamPct}%)`, `${pages.length} page(s)`],
+              ['Stream Content Payloads', `${streamBytes.toLocaleString()} bytes (${streamPct}%)`, `${streamCount} stream(s)`],
+              ['XRef, Catalog & Object Overhead', `${overhead.toLocaleString()} bytes (${100 - streamPct}%)`, `${pages.length} page(s)`],
               ['Embedded Objects', `${imgObjs} Image XObject(s)`, `${fontObjs} Font Dictionary(s)`]
             ];
             extraHtml = `<div class="mb-3"><div class="text-[11px] font-mono mb-1">Stream vs Structure Footprint</div><div class="w-full h-3 rounded-full overflow-hidden border border-black flex"><div style="width:${streamPct}%;background:#a3e635"></div><div style="width:${100 - streamPct}%;background:#06b6d4"></div></div></div>`;
           } else {
-            const objCount = (fullSample.match(/\d+\s+\d+\s+obj/g) || []).length;
+            const objCount = doc.context.enumerateIndirectObjects().length;
             reportRows = [
               ['PDF Header Version', verMatch ? `PDF ${verMatch[1]}` : '1.7', 'Spec Header'],
               ['Page Count', String(pages.length), pages.length ? classifyPaper(pages[0].getSize().width, pages[0].getSize().height) : 'Unknown'],
-              ['Indirect Objects', String(objCount), `${rawBytes.length.toLocaleString()} bytes`],
+              ['Indirect Objects (Decompressed)', String(objCount), `${rawBytes.length.toLocaleString()} bytes`],
               ['Linearized (Fast Web)', headerText.includes('/Linearized') ? 'Yes' : 'No', 'Stream Flag'],
               ['Tagged PDF (/MarkInfo)', fullSample.includes('/MarkInfo') ? 'Yes' : 'No', 'Accessibility'],
               ['Producer', doc.getProducer() || 'Unknown', doc.getCreator() || 'Unknown']
@@ -839,8 +974,27 @@
 
           const htmlTable = `<div class="boxy-card p-4 overflow-auto" style="background:var(--card-bg)">${extraHtml}<table class="w-full text-left text-xs font-mono"><tbody>${reportRows.map(r => `<tr class="border-b border-black/20"><td class="py-2 pr-3 font-black">${esc(r[0])}</td><td class="py-2 pr-3">${esc(r[1])}</td><td class="py-2 opacity-75">${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table></div>`;
           outEl.innerHTML = htmlTable;
+          outEl.querySelectorAll('.kit-att-dl').forEach(btn => {
+            btn.onclick = () => {
+              const idx = parseInt(btn.dataset.attIdx || '-1', 10);
+              const entry = outEl._attEntries?.[idx];
+              if (!entry) return;
+              const [fname, info] = entry;
+              const b = new Blob([info.content], { type: 'application/octet-stream' });
+              const url = URL.createObjectURL(b);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fname || `attachment_${idx + 1}`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+            };
+          });
           const jsonReport = JSON.stringify({ file: files[0].name, tool: id, metrics: reportRows }, null, 2);
           setLastResult(new Blob([jsonReport], { type: 'application/json' }), `${base}_${id}_report.json`, outEl.appendChild(document.createElement('div')));
+        } else {
+          throw new Error(`Extended PDF Pro handler not registered for "${id}".`);
         }
       }
     });

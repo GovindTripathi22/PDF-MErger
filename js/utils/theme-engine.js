@@ -1,5 +1,5 @@
 /**
- * PDFZen Theme & Workspace State Engine
+ * PDFZen / JellyKit Theme & Workspace State Engine
  * Supports Nothing × Colorful Fusion, Nothing Dark, Nothing Light, Original Colorful Dark & Light.
  * Features silky GPU-composited theme transitions, synced light/dark memory, and staggered card reveals.
  */
@@ -72,6 +72,7 @@
     if (save) {
       try {
         localStorage.setItem('pdfzen_theme_mode', valid.id);
+        localStorage.setItem('pdfzen-theme', valid.mode);
         if (valid.mode === 'dark') localStorage.setItem('pdfzen_last_dark_theme', valid.id);
         else localStorage.setItem('pdfzen_last_light_theme', valid.id);
       } catch (e) {}
@@ -142,9 +143,16 @@
   }
 
   function initTheme() {
-    let saved = 'nothing-colorful';
-    try { saved = localStorage.getItem('pdfzen_theme_mode') || 'nothing-colorful'; } catch (e) {}
-    applyTheme(saved, false);
+    let saved = '';
+    try {
+      saved = localStorage.getItem('pdfzen_theme_mode') || '';
+      if (!saved) {
+        const legacy = localStorage.getItem('pdfzen-theme');
+        if (legacy === 'light') saved = 'colorful-light';
+        else if (legacy === 'dark') saved = 'colorful-dark';
+      }
+    } catch (e) {}
+    applyTheme(saved || 'nothing-colorful', false);
   }
 
   // GPU-composited staggered card reveal for visible grid items
@@ -188,6 +196,7 @@
   window.PDFZEN_THEMES = THEMES;
   window.applyTheme = applyTheme;
   window.toggleTheme = toggleTheme;
+  window._kitToggleTheme = toggleTheme;
   window.cycleTheme = cycleTheme;
   window.initTheme = initTheme;
   window.triggerStaggerReveal = triggerStaggerReveal;

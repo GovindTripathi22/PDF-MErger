@@ -1,5 +1,5 @@
 /**
- * File Tools Engine (12 PDFZen File Tools)
+ * File Tools Engine (All 12 Jellykit File Tools)
  * Magic-Byte Type Detector, Hex+ASCII Inspector, Interactive ZIP Browser/Extractor/Creator,
  * SHA-256 Duplicate File Finder, Byte-for-Byte Compare, Folder Overview & Batch Rename/Images.
  */
@@ -53,9 +53,11 @@
       controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Prefix: <input id="k-br-pre" value="file_" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start Index: <input id="k-br-idx" type="number" value="1" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'batch-images') {
       controlsHtml = `<div class="flex flex-wrap gap-3 text-xs font-bold"><label>Max Width: <input id="k-bi-w" type="number" min="16" max="8000" value="800" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Format: <select id="k-bi-f" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="image/webp">WebP</option><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option></select></label></div>`;
+    } else if (id === 'folder-inspector') {
+      controlsHtml = `<div class="flex flex-wrap items-center gap-3 text-xs font-bold"><label class="btn-boxy px-4 py-1.5 bg-brand-cyan text-black cursor-pointer inline-flex items-center gap-1.5"><span>📁 Select Entire Folder</span><input id="k-fi-dir" type="file" webkitdirectory directory multiple class="hidden"/></label><span class="opacity-75">Or select/drop multiple files above to inspect folder structure.</span></div>`;
     }
 
-    mountFileTool(container, {
+    const fileApi = mountFileTool(container, {
       accept: id === 'batch-images' ? 'image/*' : (id === 'zip-tool' || id === 'zip-browser' ? '.zip' : '*/*'),
       multiple: multi,
       buttonLabel: `Run ${tool.name}`,
@@ -80,23 +82,91 @@
           const raw = await readFileAsBytes(files[0]);
           const zip = await JSZip.loadAsync(raw);
           const entries = Object.values(zip.files).filter(e => !e.dir);
-          const listHtml = entries.slice(0, 100).map((e, idx) => `
-            <div class="flex items-center justify-between py-1.5 border-b border-black/15 gap-2">
-              <span class="truncate">${esc(e.name)}</span>
-              <button type="button" data-zip-idx="${idx}" class="sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px] shrink-0">Extract</button>
-            </div>`).join('');
-          outEl.innerHTML = `<div class="boxy-card p-4 text-xs font-mono space-y-2 max-h-72 overflow-auto" style="background:var(--card-bg)"><div class="font-black">Archive Contents (${entries.length} files):</div>${listHtml || '<div>Empty archive</div>'}</div>`;
-          outEl.querySelectorAll('[data-zip-idx]').forEach(btn => {
-            btn.onclick = async () => {
-              const entry = entries[parseInt(btn.getAttribute('data-zip-idx'), 10)];
-              if (entry) downloadBlob(await entry.async('blob'), entry.name.split('/').pop() || 'file');
-            };
-          });
+          const resultWrap = document.createElement('div');
+          const box = document.createElement('div');
+          box.className = 'boxy-card p-4 text-xs font-mono space-y-2.5';
+          box.style.background = 'var(--card-bg)';
+          box.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-black">Archive Contents (${entries.length} files)</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="k-zip-q" type="text" placeholder="Filter filenames..." class="px-2.5 py-1 rounded border-2 border-black bg-black/15 text-xs"/>
+                <button type="button" id="k-zip-sel-all" class="btn-boxy px-2.5 py-1 bg-card-bg text-[11px]">Toggle All</button>
+                <button type="button" id="k-zip-dl-sel" class="btn-boxy px-3 py-1 bg-brand-lime text-black text-[11px] font-black">Download Selected (.zip)</button>
+              </div>
+            </div>
+            <div id="k-zip-list" class="max-h-72 overflow-auto divide-y divide-black/15"></div>`;
+          outEl.innerHTML = '';
+          outEl.appendChild(box);
+          outEl.appendChild(resultWrap);
+
+          const selectedIdx = new Set(entries.map((_, i) => i));
+          const listEl = box.querySelector('#k-zip-list');
+          const qInp = box.querySelector('#k-zip-q');
+
+          const renderEntries = () => {
+            const q = (qInp.value || '').trim().toLowerCase();
+            const filtered = entries.map((e, i) => ({ e, i })).filter(({ e }) => !q || e.name.toLowerCase().includes(q));
+            listEl.innerHTML = filtered.map(({ e, i }) => `
+              <div class="flex items-center justify-between py-1.5 gap-2">
+                <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                  <input type="checkbox" class="k-zip-chk" data-zip-chk="${i}" ${selectedIdx.has(i) ? 'checked' : ''}/>
+                  <span class="truncate">${esc(e.name)}</span>
+                </label>
+                <button type="button" data-zip-idx="${i}" class="sticker-badge px-2 py-0.5 rounded bg-brand-cyan text-black text-[10px] shrink-0">Extract</button>
+              </div>`).join('') || '<div class="py-2 opacity-75">No matching entries.</div>';
+
+            listEl.querySelectorAll('.k-zip-chk').forEach(chk => {
+              chk.onchange = () => {
+                const idx = parseInt(chk.getAttribute('data-zip-chk'), 10);
+                if (chk.checked) selectedIdx.add(idx); else selectedIdx.delete(idx);
+              };
+            });
+            listEl.querySelectorAll('[data-zip-idx]').forEach(btn => {
+              btn.onclick = async () => {
+                const entry = entries[parseInt(btn.getAttribute('data-zip-idx'), 10)];
+                if (!entry) return;
+                const b = await entry.async('blob');
+                const fname = entry.name.split('/').pop() || 'file';
+                setLastResult(b, fname, resultWrap);
+                downloadBlob(b, fname);
+              };
+            });
+          };
+
+          const buildSelectedZip = async () => {
+            const chosen = entries.filter((_, i) => selectedIdx.has(i));
+            if (!chosen.length) throw new Error('Select at least one archive entry to download.');
+            if (chosen.length === 1) {
+              const b = await chosen[0].async('blob');
+              setLastResult(b, chosen[0].name.split('/').pop() || 'extracted_file', resultWrap);
+              return b;
+            }
+            const outZip = new JSZip();
+            for (const entry of chosen) {
+              outZip.file(entry.name, await entry.async('uint8array'));
+            }
+            const b = await outZip.generateAsync({ type: 'blob' });
+            setLastResult(b, `${files[0].name.replace(/\.zip$/i, '')}_selected.zip`, resultWrap);
+            return b;
+          };
+
+          qInp.oninput = renderEntries;
+          box.querySelector('#k-zip-sel-all').onclick = () => {
+            if (selectedIdx.size === entries.length) selectedIdx.clear();
+            else entries.forEach((_, i) => selectedIdx.add(i));
+            renderEntries();
+          };
+          box.querySelector('#k-zip-dl-sel').onclick = async () => {
+            const b = await buildSelectedZip();
+            downloadBlob(b, window.kitLastFilename || 'extracted_selected.zip');
+          };
+
+          renderEntries();
           if (entries.length) {
-            const firstBlob = await entries[0].async('blob');
-            setLastResult(firstBlob, entries[0].name.split('/').pop() || 'extracted_file', outEl.appendChild(document.createElement('div')));
+            await buildSelectedZip();
           } else {
-            setLastResult(new Blob(['Empty archive'], { type: 'text/plain' }), 'empty_zip.txt', outEl.appendChild(document.createElement('div')));
+            setLastResult(new Blob(['Empty archive'], { type: 'text/plain' }), 'empty_zip.txt', resultWrap);
           }
           return;
         }
@@ -155,8 +225,9 @@
         for (const f of files) {
           const b = await readFileAsBytes(f);
           totalSize += b.length;
+          const relName = f.webkitRelativePath || f.name;
           rows.push({
-            name: f.name, size: b.length, magic: detectMagic(b, f.name),
+            name: f.name, relName, size: b.length, magic: detectMagic(b, f.name),
             sha256: await C.hashData('SHA-256', b), hex: formatHexDump(b, 512),
             isImg: /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name) || /^image\//.test(f.type)
           });
@@ -166,8 +237,19 @@
           outTxt = rows[0].hex;
         } else if (id === 'file-size-analyzer' || id === 'folder-inspector') {
           const sorted = [...rows].sort((a, b) => b.size - a.size);
-          outTxt = `Total Files: ${rows.length} | Total Size: ${totalSize.toLocaleString()} bytes\n\n` +
-            sorted.map(r => `${r.name.padEnd(28)} ${String(r.size.toLocaleString() + ' B').padStart(12)}  (${totalSize ? ((r.size / totalSize) * 100).toFixed(1) : '100.0'}%)  ${r.magic}`).join('\n');
+          const dirCounts = new Map();
+          sorted.forEach(r => {
+            const parts = r.relName.split('/');
+            const dir = parts.length > 1 ? parts.slice(0, -1).join('/') : '(root)';
+            const acc = dirCounts.get(dir) || { files: 0, bytes: 0 };
+            acc.files++; acc.bytes += r.size;
+            dirCounts.set(dir, acc);
+          });
+          const dirHeader = id === 'folder-inspector'
+            ? `Folders: ${dirCounts.size} | ${Array.from(dirCounts.entries()).map(([d, v]) => `${d} (${v.files} files, ${v.bytes.toLocaleString()} B)`).join(' • ')}\n\n`
+            : '';
+          outTxt = `Total Files: ${rows.length} | Total Size: ${totalSize.toLocaleString()} bytes\n${dirHeader}` +
+            sorted.map(r => `${r.relName.padEnd(32)} ${String(r.size.toLocaleString() + ' B').padStart(12)}  (${totalSize ? ((r.size / totalSize) * 100).toFixed(1) : '100.0'}%)  ${r.magic}`).join('\n');
         } else if (id === 'file-type-detector') {
           outTxt = rows.map(r => `File: ${r.name}\nDetected Signature: ${r.magic}\nSize: ${r.size.toLocaleString()} bytes\nHeader Hex: ${r.hex.split('\n')[0] || ''}`).join('\n\n---\n\n');
         } else {
@@ -177,6 +259,15 @@
         setLastResult(new Blob([outTxt], { type: 'text/plain' }), `${files[0].name}_${id}.txt`, outEl.appendChild(document.createElement('div')));
       }
     });
+
+    if (id === 'folder-inspector') {
+      const dirInp = container.querySelector('#k-fi-dir');
+      if (dirInp && fileApi?.setFiles) {
+        dirInp.onchange = () => {
+          if (dirInp.files?.length) fileApi.setFiles(dirInp.files);
+        };
+      }
+    }
   }
 
   window.KitFilesEngine = { mount: mountFilesTool };

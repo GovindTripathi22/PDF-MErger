@@ -1,5 +1,5 @@
 /**
- * Social Media Studio & Formatter Engine (17 PDFZen Social Tools)
+ * Social Media Studio & Formatter Engine (All 17 Jellykit Social Tools)
  * Live Visual Platform Canvas Studios with Safe-Area Overlays, Word-Wrapping, Optional Photo Backdrop
  * + Visual Character Limit Bars & Thread/Hashtag Formatters.
  */
