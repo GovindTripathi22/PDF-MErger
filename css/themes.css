@@ -264,15 +264,35 @@ html.theme-switching *::after {
   background: var(--scrollbar-thumb-hover) !important;
 }
 
-/* Accessibility Focus Ring */
+/* Accessibility Focus Ring (Desktop, Keyboard & TV D-Pad / Remote Friendly) */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid var(--focus-ring) !important;
   outline-offset: 3px;
+  scroll-margin-top: 6.25rem;
+}
+
+.tool-item-card:focus-visible,
+.boxy-card[role="button"]:focus-visible {
+  border-color: var(--focus-ring) !important;
+  transform: translate3d(-2px, -3px, 0) scale(1.01);
+  box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.24), var(--offset-shadow-hover) !important;
+}
+html[data-theme="nothing-dark"] .tool-item-card:focus-visible,
+html[data-theme="nothing-light"] .tool-item-card:focus-visible,
+html[data-theme="nothing-dark"] .boxy-card[role="button"]:focus-visible,
+html[data-theme="nothing-light"] .boxy-card[role="button"]:focus-visible {
+  box-shadow: 0 0 0 5px rgba(215, 25, 33, 0.28), var(--offset-shadow-hover) !important;
+}
+html[data-theme="colorful-light"] .tool-item-card:focus-visible,
+html[data-theme="colorful-light"] .boxy-card[role="button"]:focus-visible {
+  box-shadow: 0 0 0 5px rgba(244, 63, 94, 0.24), var(--offset-shadow-hover) !important;
 }
 
 /* ============================================================================
@@ -357,10 +377,11 @@ html[data-theme="nothing-light"] #mobile-drawer-btn:hover {
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
               box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.16s ease !important;
-  will-change: transform;
 }
 
-.boxy-card:hover {
+.boxy-card:hover,
+.boxy-card:focus-visible {
+  will-change: transform;
   transform: translate3d(-3px, -4px, 0);
 }
 
@@ -405,6 +426,10 @@ html[data-theme="nothing-light"] #mobile-drawer-btn:hover {
               background-color 0.15s ease,
               color 0.15s ease,
               border-color 0.15s ease !important;
+}
+.btn-boxy:hover,
+.btn-boxy:focus-visible,
+.btn-boxy:active {
   will-change: transform;
 }
 .cat-pill,
@@ -1094,12 +1119,12 @@ html[data-theme="nothing-light"] .kit-mobile-drawer button[onclick*="universal"]
   transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
-.kit-side-btn:hover,
-#kit-sidebar button:hover {
+.kit-side-btn:hover:not(.active-side-cat),
+#kit-sidebar button:hover:not(.active-side-cat) {
   background-color: var(--sidebar-hover) !important;
   transform: translate3d(2px, 0, 0);
 }
-.kit-sidebar.collapsed button:hover {
+.kit-sidebar.collapsed button:hover:not(.active-side-cat) {
   transform: scale(1.06);
 }
 
@@ -1174,9 +1199,15 @@ html.light .kit-mobile-drawer .bg-black\/30 {
   transform: translate3d(0, -2px, 0);
 }
 .theme-pill-btn.active-theme-pill {
-  outline: 2px solid var(--nothing-red, #D71921);
-  outline-offset: 2px;
-  transform: scale(1.06);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--nothing-red, #D71921) !important;
+  border-color: var(--nothing-red, #D71921) !important;
+  transform: scale(1.02);
+}
+
+/* Hide empty Related Tools heading/wrapper when a tool is on REVIEW HOLD */
+#view-kit-tool div:has(> #kit-related-tools:empty) {
+  display: none !important;
 }
 
 /* Search Modal & Keyboard-Active Results */
@@ -1184,6 +1215,54 @@ html.light .kit-mobile-drawer .bg-black\/30 {
   background-color: var(--card-bg) !important;
   color: var(--fg) !important;
   border-color: var(--border-dark) !important;
+  overflow: hidden;
+}
+#search-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(52dvh, 22rem);
+  overscroll-behavior: contain;
+  padding: 4px 6px 6px 4px;
+}
+#tool-search-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Theme-Aware Subtle Dividers & Clear Filter Button */
+html.dark #search-modal .border-black\/20,
+html.dark #search-modal .border-black\/30,
+html.dark #mobile-cat-drawer .border-black\/25,
+html.dark #kit-sidebar .border-black\/25,
+html.dark #view-kit-tool .border-black\/30,
+html.dark #view-kit-tool .border-black\/40,
+html.dark #seo-route-guide .border-black\/20 {
+  border-color: var(--border-color) !important;
+}
+html.dark #view-kit-tool .bg-black\/15,
+html.dark #mobile-drawer-fav-cnt {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--fg) !important;
+}
+html.dark .drop-zone-boxy {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+#grid-search-clear {
+  background-color: var(--card-bg-alt) !important;
+  color: var(--fg) !important;
+  border: 1.5px solid var(--border-color);
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+#grid-search-clear:hover {
+  background-color: #facc15 !important;
+  color: #000000 !important;
+  border-color: #000000;
+}
+html[data-theme="nothing-dark"] #grid-search-clear:hover,
+html[data-theme="nothing-light"] #grid-search-clear:hover {
+  background-color: var(--nothing-red) !important;
+  color: #ffffff !important;
+  border-color: var(--nothing-red);
 }
 
 html[data-theme="nothing-dark"] #search-modal .modal-spring-box,
@@ -1280,10 +1359,18 @@ html[data-theme="nothing-light"] #univ-progress-bar-fill {
   pointer-events: none;
 }
 
-/* Toast Stack Readability & Elevation */
+/* Toast Stack Readability, Wrapping & Elevation (always above modals/drawers) */
+#toast-container {
+  z-index: 80 !important;
+  max-width: min(calc(100vw - 24px), 26rem);
+}
 .toast-item-anim {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), var(--offset-shadow) !important;
   will-change: transform, opacity;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 html[data-theme="nothing-dark"] .toast-item-anim,
 html[data-theme="nothing-light"] .toast-item-anim {
@@ -1372,6 +1459,9 @@ html[data-theme="colorful-light"] #mobile-bottom-dock .mobile-dock-btn.text-bran
   color: var(--fg) !important;
   border-color: var(--border-color) !important;
 }
+.kit-result-card {
+  animation: viewFadeScale 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 
 .kit-error-card {
   background-color: rgba(239, 68, 68, 0.12) !important;
@@ -1384,8 +1474,24 @@ html.light .kit-error-card {
 }
 
 /* ============================================================================
-   Responsive Refinements (Mobile & Tablet)
+   Balanced Multi-Device Bento Grid & Responsive Layout Rules
+   Mobile (360-390) -> Tablet (768-1024) -> Desktop (1360-1440) -> TV/4K (1920-3840)
    ============================================================================ */
+#tools-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) and (max-width: 1199px) {
+  #tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1919px) {
+  #tools-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
 @media (min-width: 768px) and (max-width: 1023px) {
   header > div {
     padding-left: 1rem !important;
@@ -1407,10 +1513,33 @@ html.light .kit-error-card {
   }
 }
 
+/* Compact desktop / landscape tablet (1024px-1279px) header & sidebar breathing room */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  #kit-sidebar:not(.collapsed) {
+    width: 14.5rem !important;
+  }
+  header > div {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    gap: 0.65rem !important;
+  }
+  header nav {
+    gap: 0.35rem !important;
+    font-size: 0.8rem !important;
+  }
+  header nav a {
+    padding: 0.45rem 0.7rem !important;
+  }
+  header a.btn-boxy[href="#tools"],
+  header a.btn-boxy[href="/#tools"] {
+    display: none !important;
+  }
+}
+
 @media (max-width: 639px) {
   header > div {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px)) !important;
     height: 4rem !important;
     gap: 0.4rem !important;
   }
@@ -1428,8 +1557,9 @@ html.light .kit-error-card {
   header a[aria-label="PDFZen Home"] > div:first-child .kit-icon-slot {
     font-size: 1.45rem !important;
   }
+  header a[aria-label="PDFZen Home"] .text-xl,
   header a[aria-label="PDFZen Home"] .text-2xl {
-    font-size: 1.25rem !important;
+    font-size: 1.18rem !important;
     line-height: 1 !important;
   }
   header a[aria-label="PDFZen Home"] .sticker-badge {
@@ -1445,9 +1575,66 @@ html.light .kit-error-card {
   #mobile-drawer-btn {
     width: 2.5rem !important;
     height: 2.5rem !important;
+    min-width: 40px;
+    min-height: 40px;
   }
   .hero-title span {
-    font-size: clamp(1.38rem, 6.4vw, 2.2rem) !important;
+    font-size: clamp(1.32rem, 6.2vw, 2.2rem) !important;
+  }
+  .tool-item-card {
+    padding: 1.15rem !important;
+  }
+  .tool-item-card h3 {
+    font-size: 1.15rem !important;
+    line-height: 1.25 !important;
+  }
+  .cat-pill,
+  .ext-cat-pill {
+    min-height: 40px;
+  }
+  #grid-search-input,
+  #grid-sort-select,
+  #mobile-cats-btn {
+    min-height: 44px;
+  }
+  #theme-switcher-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    justify-content: flex-start !important;
+    max-width: 100%;
+    padding: 4px 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #theme-switcher-pills::-webkit-scrollbar {
+    display: none;
+  }
+  #theme-switcher-pills .theme-pill-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  #mobile-bottom-dock {
+    padding-left: max(0.35rem, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(0.35rem, env(safe-area-inset-right, 0px)) !important;
+  }
+  #mobile-bottom-dock .mobile-dock-btn {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 379px) {
+  header > div {
+    gap: 0.25rem !important;
+  }
+  header a[aria-label="PDFZen Home"] > div:first-child {
+    width: 2.15rem !important;
+    height: 2.15rem !important;
+  }
+  header a[aria-label="PDFZen Home"] .text-xl {
+    font-size: 1.05rem !important;
+  }
+  header a[aria-label="PDFZen Home"] .font-mono {
+    display: none !important;
   }
 }
 
@@ -1458,8 +1645,159 @@ html.light .kit-error-card {
 }
 
 /* ============================================================================
-   Mobile & Tablet Universal Fit Safeguards (Zero Overflow / Touch Comfort)
+   TV / Widescreen / 4K Living-Room Display Rules (1920px, 2560px, 3840px+)
+   Scales typography, generous max-widths, 4-5 col bento grids & D-pad focus.
    ============================================================================ */
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
+  }
+  header > div,
+  footer > div,
+  #view-home > section:not(#faq) {
+    max-width: min(92vw, 1740px) !important;
+  }
+  #view-home .max-w-4xl,
+  #faq {
+    max-width: 66rem !important;
+  }
+  #view-home .max-w-5xl,
+  #view-home .hero-title {
+    max-width: 74rem !important;
+  }
+  #view-universal,
+  #view-tool,
+  #view-kit-tool,
+  #seo-route-guide {
+    max-width: min(90vw, 1440px) !important;
+  }
+  #kit-sidebar:not(.collapsed) {
+    width: 17.5rem !important;
+  }
+  #tools-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 1.65rem !important;
+  }
+  .tool-item-card {
+    contain-intrinsic-size: 260px;
+  }
+  #search-modal .modal-spring-box {
+    max-width: 46rem !important;
+  }
+  #toast-container {
+    max-width: 30rem;
+  }
+  /* Bold high-contrast TV D-pad / remote navigation focus rings */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 4px solid var(--focus-ring) !important;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.24) !important;
+    scroll-margin-top: 7rem;
+  }
+  html[data-theme="nothing-dark"] a:focus-visible,
+  html[data-theme="nothing-dark"] button:focus-visible,
+  html[data-theme="nothing-dark"] [role="button"]:focus-visible,
+  html[data-theme="nothing-light"] a:focus-visible,
+  html[data-theme="nothing-light"] button:focus-visible,
+  html[data-theme="nothing-light"] [role="button"]:focus-visible {
+    box-shadow: 0 0 0 8px rgba(215, 25, 33, 0.28) !important;
+  }
+  html[data-theme="colorful-light"] a:focus-visible,
+  html[data-theme="colorful-light"] button:focus-visible,
+  html[data-theme="colorful-light"] [role="button"]:focus-visible {
+    box-shadow: 0 0 0 8px rgba(244, 63, 94, 0.24) !important;
+  }
+}
+
+@media (min-width: 2560px) {
+  html {
+    font-size: 19px;
+  }
+  header > div,
+  footer > div,
+  #view-home > section:not(#faq) {
+    max-width: min(92vw, 2320px) !important;
+  }
+  #view-home .max-w-4xl,
+  #faq {
+    max-width: min(88vw, 90rem) !important;
+  }
+  #view-home .max-w-5xl,
+  #view-home .hero-title {
+    max-width: 82rem !important;
+  }
+  #view-universal,
+  #view-tool,
+  #view-kit-tool,
+  #seo-route-guide {
+    max-width: min(88vw, 1780px) !important;
+  }
+  #kit-sidebar:not(.collapsed) {
+    width: 18.5rem !important;
+  }
+  #tools-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 1.75rem !important;
+  }
+  #search-modal .modal-spring-box {
+    max-width: 52rem !important;
+  }
+}
+
+@media (min-width: 3440px) {
+  html {
+    font-size: 22px;
+  }
+  header > div,
+  footer > div,
+  #view-home > section:not(#faq) {
+    max-width: min(92vw, 3120px) !important;
+  }
+  #view-home .max-w-4xl,
+  #faq {
+    max-width: min(88vw, 112rem) !important;
+  }
+  #view-home .max-w-5xl,
+  #view-home .hero-title {
+    max-width: min(88vw, 96rem) !important;
+  }
+  #view-home .hero-title + p {
+    max-width: 58rem !important;
+  }
+  #view-universal,
+  #view-tool,
+  #view-kit-tool,
+  #seo-route-guide {
+    max-width: min(86vw, 2240px) !important;
+  }
+  #tools-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2rem !important;
+  }
+  #search-modal .modal-spring-box {
+    max-width: 56rem !important;
+  }
+}
+
+/* ============================================================================
+   Mobile, Tablet & TV Universal Fit Safeguards (Zero Overflow / Touch Comfort)
+   ============================================================================ */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+p, li, td, th {
+  overflow-wrap: break-word;
+}
+code, kbd {
+  overflow-wrap: anywhere;
+}
 .boxy-card,
 .tool-item-card {
   min-width: 0;
@@ -1505,6 +1843,10 @@ pre {
   .kit-mobile-drawer .kit-side-btn {
     min-height: 42px;
   }
+  .kit-fav-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
   #kit-tool-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
   #kit-tool-stage select,
   #dynamic-tool-controls input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
@@ -1530,6 +1872,7 @@ pre {
   .marquee-track,
   .card-anim-in,
   .kit-card-stagger,
+  .kit-result-card,
   .progress-shimmer::after,
   #pdfzen-theme-veil.is-active,
   .drop-zone-boxy.dragover,
@@ -1538,6 +1881,8 @@ pre {
   }
 
   .boxy-card:hover,
+  .boxy-card:focus-visible,
+  .tool-item-card:focus-visible,
   .btn-boxy:hover,
   .theme-pill-btn:hover,
   .scroll-top-pill:hover {

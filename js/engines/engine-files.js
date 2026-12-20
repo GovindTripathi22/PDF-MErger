@@ -44,6 +44,24 @@
     return lines.join('\n') || '(Empty 0-byte file)';
   }
 
+  function uniqueZipName(zip, rawName) {
+    const clean = String(rawName || 'file').replace(/\\/g, '/').split('/').filter(s => s && s !== '.' && s !== '..').join('/') || 'file';
+    if (!zip.file(clean)) return clean;
+    const slash = clean.lastIndexOf('/');
+    const dir = slash >= 0 ? clean.slice(0, slash + 1) : '';
+    const base = slash >= 0 ? clean.slice(slash + 1) : clean;
+    const dot = base.lastIndexOf('.');
+    const stem = dot > 0 ? base.slice(0, dot) : base;
+    const ext = dot > 0 ? base.slice(dot) : '';
+    let n = 2;
+    let candidate = `${dir}${stem}_${n}${ext}`;
+    while (zip.file(candidate)) {
+      n++;
+      candidate = `${dir}${stem}_${n}${ext}`;
+    }
+    return candidate;
+  }
+
   function mountFilesTool(tool, container) {
     const id = tool.id;
     const multi = ['zip-create', 'duplicate-files', 'file-compare', 'file-size-analyzer', 'folder-inspector', 'batch-rename', 'batch-images'].includes(id);
@@ -71,7 +89,8 @@
           const names = [];
           for (const f of files) {
             const ext = f.name.includes('.') ? '.' + f.name.split('.').pop() : '';
-            const outName = id === 'batch-rename' ? `${pre}${idx++}${ext}` : f.name;
+            const baseOut = id === 'batch-rename' ? `${pre}${idx++}${ext}` : f.name;
+            const outName = uniqueZipName(zip, baseOut);
             names.push(`${f.name} → ${outName}`);
             zip.file(outName, await readFileAsBytes(f));
           }
@@ -145,7 +164,7 @@
             }
             const outZip = new JSZip();
             for (const entry of chosen) {
-              outZip.file(entry.name, await entry.async('uint8array'));
+              outZip.file(uniqueZipName(outZip, entry.name), await entry.async('uint8array'));
             }
             const b = await outZip.generateAsync({ type: 'blob' });
             setLastResult(b, `${files[0].name.replace(/\.zip$/i, '')}_selected.zip`, resultWrap);
@@ -186,7 +205,8 @@
             c.height = Math.max(1, Math.round(ih * sc));
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             const b = await canvasToBlob(c, mime, 0.85);
-            zip.file(`${f.name.replace(/\.[^.]+$/, '')}.${ext}`, new Uint8Array(await b.arrayBuffer()));
+            const outName = uniqueZipName(zip, `${f.name.replace(/\.[^.]+$/, '')}.${ext}`);
+            zip.file(outName, new Uint8Array(await b.arrayBuffer()));
             if (previews.length < 6) previews.push(c.toDataURL('image/png'));
           }
           outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${previews.map((u, idx) => `<img src="${u}" alt="Batch image ${idx + 1}" class="h-20 rounded border-2 border-black"/>`).join('')}</div>`;

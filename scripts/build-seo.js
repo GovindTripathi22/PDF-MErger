@@ -146,6 +146,16 @@ function injectVerificationMetas(htmlStr) {
   return out;
 }
 
+const HOLDS_SET = (() => {
+  try {
+    const kitApp = fs.readFileSync(path.join(ROOT, 'js', 'kit-app.js'), 'utf8');
+    const m = kitApp.match(/window\.PDFZEN_HOLDS = (\[.*?\]);/);
+    return new Set(m ? JSON.parse(m[1]) : []);
+  } catch (e) {
+    return new Set();
+  }
+})();
+
 function injectSeoIntoHtml(baseHtml, routeEntry, originUrl = SITE_URL) {
   if (!routeEntry) return injectVerificationMetas(baseHtml);
   const baseOrigin = originUrl.replace(/\/+$/, '');
@@ -208,13 +218,17 @@ function injectSeoIntoHtml(baseHtml, routeEntry, originUrl = SITE_URL) {
     `<script type="application/ld+json">\n${jsonSafe}\n  </script>`
   );
 
+  if (HOLDS_SET.has(routeEntry.canonicalSlug) || HOLDS_SET.has(routeEntry.id)) {
+    return out;
+  }
+
   // Visible semantic overview & crawlable internal links (single H1 policy preserved)
   const relLinks = (routeEntry.related || [])
     .map(r => `<a href="/${escHtml(r.id)}" class="underline hover:text-brand-yellow">${escHtml(r.name)}</a>`)
     .join(' &bull; ');
 
   const seoGuide = `
-  <section id="seo-route-guide" class="max-w-5xl mx-auto px-4 sm:px-6 py-6 text-xs text-neutral-400 space-y-3" aria-label="Tool Documentation and FAQ">
+  <section id="seo-route-guide" class="max-w-5xl 2xl:max-w-7xl mx-auto px-4 sm:px-6 py-6 text-xs text-neutral-400 space-y-3" aria-label="Tool Documentation and FAQ">
     <div class="boxy-card p-4 sm:p-5 space-y-2.5" style="background-color: var(--card-bg); color: var(--fg)">
       <h2 class="text-sm sm:text-base font-black uppercase">${escHtml(routeEntry.name)} &mdash; Free Browser Guide</h2>
       <p class="opacity-85 leading-relaxed">${escHtml(routeEntry.description)}</p>
@@ -406,7 +420,7 @@ ${urlEntries.map(u => `  <url>
   // 6. Static Dist Pre-Render (--dist for Vercel Edge CDN / Nginx / Caddy)
   if (WRITE_DIST) {
     const DIST = path.join(ROOT, 'dist');
-    fs.rmSync(DIST, { recursive: true, force: true });
+    fs.rmSync(DIST, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
     fs.mkdirSync(DIST, { recursive: true });
 
     const copyDir = (src, dest) => {
@@ -437,7 +451,7 @@ ${urlEntries.map(u => `  <url>
 
     let homeHtml = injectVerificationMetas(indexHtml.replace(/https:\/\/pdfzen\.org/g, SITE_URL));
     const crawlNav = `
-    <nav aria-label="Popular Browser Tools Directory" class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 text-[11px] text-neutral-400">
+    <nav aria-label="Popular Browser Tools Directory" class="max-w-7xl 2xl:max-w-[90vw] mx-auto px-4 sm:px-6 pb-8 text-[11px] text-neutral-400">
       <div class="boxy-card p-3.5 sm:p-4 flex flex-wrap items-center gap-x-2 gap-y-1" style="background-color: var(--card-bg)">
         <span class="font-black uppercase text-brand-yellow mr-1">Quick Tool Links:</span>
         ${dirLinks}

@@ -478,15 +478,21 @@
       ctx.filter = 'none';
 
       const updateBlob = async () => {
-        const blob = await canvasToBlob(canvas, 'image/png', 0.92);
-        const dlWrap = outEl.querySelector('#k-pe-dl');
-        if (blob && dlWrap) {
-          setLastResult(blob, `${liveFileName.replace(/\.[^.]+$/, '')}_edited.png`, dlWrap);
+        if (!outEl.isConnected || !liveSourceImg) return;
+        try {
+          const blob = await canvasToBlob(canvas, 'image/png', 0.92);
+          const dlWrap = outEl.querySelector('#k-pe-dl');
+          if (blob && dlWrap && outEl.isConnected) {
+            setLastResult(blob, `${liveFileName.replace(/\.[^.]+$/, '')}_edited.png`, dlWrap);
+          }
+        } catch (err) {
+          console.warn('Photo editor preview encode failed:', err?.message || err);
         }
       };
       if (withDownloadBar) {
         await updateBlob();
       } else {
+        window.kitLastBlob = window.processedBlob = null;
         clearTimeout(liveBlobTimer);
         liveBlobTimer = setTimeout(updateBlob, 90);
       }
@@ -1175,6 +1181,11 @@
     });
 
     if (id === 'photo-editor') {
+      window.kitCleanupCurrent = () => {
+        clearTimeout(liveBlobTimer);
+        liveBlobTimer = null;
+        liveSourceImg = null;
+      };
       ['#k-pe-br', '#k-pe-ct', '#k-pe-sat'].forEach(sel => {
         const el = container.querySelector(sel);
         if (el) {

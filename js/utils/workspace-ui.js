@@ -75,7 +75,7 @@
         return;
       }
       if (window.PDFLib) {
-        const doc = await window.PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+        const doc = await window.PDFLib.PDFDocument.load(bytes, { ignoreEncryption: false });
         if (badge && cardEl.isConnected) {
           const cnt = doc.getPageCount();
           badge.innerText = `${cnt} Page${cnt === 1 ? '' : 's'}`;
@@ -265,13 +265,11 @@
     const kind = detectPreviewKind(blob, filename);
     const hasSiblingVisual = Boolean(
       previewEl.parentElement &&
-      previewEl.parentElement !== previewEl &&
-      previewEl.parentElement.querySelector('canvas, img, audio, video')
+      Array.from(previewEl.parentElement.querySelectorAll('canvas, img, audio, video')).some(el => !previewEl.contains(el))
     );
     const hasSiblingText = Boolean(
       previewEl.parentElement &&
-      previewEl.parentElement !== previewEl &&
-      previewEl.parentElement.querySelector('pre, textarea')
+      Array.from(previewEl.parentElement.querySelectorAll('pre, textarea')).some(el => !previewEl.contains(el))
     );
 
     const leadBadge = (kind === 'image' && hasSiblingVisual)
@@ -404,7 +402,19 @@
       outputArea.querySelectorAll('*').forEach(node => { if(node._kitPreviewUrl) revokePreviewUrl(node); });
       outputArea.replaceChildren();
     };
-    container.addEventListener('input', e => { if (!outputArea.contains(e.target)) clearFileResult(); }, true);
+    const shouldPreserveOutputOnControl = (target) => Boolean(
+      target && (
+        outputArea.contains(target) ||
+        target.id === 'kit-file-input' ||
+        target.id === 'k-pe-br' ||
+        target.id === 'k-pe-ct' ||
+        target.id === 'k-pe-sat' ||
+        target.id === 'k-wm-rad' ||
+        target.closest?.('[data-live-control="true"]')
+      )
+    );
+    container.addEventListener('input', e => { if (!shouldPreserveOutputOnControl(e.target)) clearFileResult(); }, true);
+    container.addEventListener('change', e => { if (!shouldPreserveOutputOnControl(e.target)) clearFileResult(); }, true);
     const setFiles = (fileList) => {
       clearFileResult();
       window.kitActiveFiles = Array.from(fileList || []);
@@ -522,8 +532,9 @@
             <span>Processing in local browser RAM...</span>
           </div>`;
         await onFilesReady(window.kitActiveFiles, outputArea, container);
+        if (!container.isConnected) return;
       } catch (err) {
-        renderFileError(err);
+        if (container.isConnected) renderFileError(err);
       } finally {
         container.inert = false;
         runBtn.disabled = false;
@@ -598,7 +609,10 @@
       revokePreviewUrl(extra);
       extra.replaceChildren();
     };
-    container.addEventListener('input', invalidate, true);
+    container.addEventListener('input', e => {
+      if (e.target === out || extra.contains(e.target)) return;
+      invalidate();
+    }, true);
     invalidate();
     const run = async () => {
       invalidate();
@@ -671,7 +685,7 @@
       });
     }
     window.kitExecuteCurrent = run;
-    if (secondaryLabel !== 'Encryption Password') setTimeout(() => { if (revision === 1) run(); }, 10);
+    if (secondaryLabel !== 'Encryption Password') setTimeout(() => { if (revision === 1 && container.isConnected) run(); }, 10);
     return { run, inA, inB, out, extra };
   }
 

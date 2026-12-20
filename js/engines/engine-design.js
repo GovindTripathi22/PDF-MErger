@@ -361,10 +361,11 @@
           const css = `.flex-box {\n  display: flex;\n  justify-content: ${a || 'space-between'};\n  align-items: ${b || 'center'};\n  gap: 12px;\n}`;
           return { text: css, html: `<div style="display:flex;justify-content:${esc(a)};align-items:${esc(b)};padding:12px;border:2px solid #000;border-radius:10px;background:#111;"><span class="px-3 py-1 bg-brand-yellow text-black font-bold text-xs rounded">A</span><span class="px-3 py-1 bg-brand-pink text-white font-bold text-xs rounded">B</span><span class="px-3 py-1 bg-brand-cyan text-black font-bold text-xs rounded">C</span></div>` };
         }
+        const safeA = String(a || '').trim();
         const CSS_TEMPLATES = {
-          'gradient-generator': { css: `background: linear-gradient(${b || '135deg'}, ${a});`, style: `background:linear-gradient(${esc(b || '135deg')}, ${esc(a)});` },
-          'css-shadow': { css: `box-shadow: ${a};`, style: `background:var(--card-bg-alt);box-shadow:${esc(a)};` },
-          'border-radius': { css: `border-radius: ${a};`, style: `background:#f43f5e;border-radius:${esc(a)};` },
+          'gradient-generator': { css: `background: linear-gradient(${b || '135deg'}, ${safeA || '#f43f5e, #facc15'});`, style: `background:linear-gradient(${esc(b || '135deg')}, ${esc(safeA || '#f43f5e, #facc15')});` },
+          'css-shadow': { css: `box-shadow: ${safeA || 'none'};`, style: `background:var(--card-bg-alt);box-shadow:${esc(safeA || 'none')};` },
+          'border-radius': { css: `border-radius: ${safeA || '0'};`, style: `background:#f43f5e;border-radius:${esc(safeA || '0')};` },
           'glassmorphism-generator': { css: `background: ${a};\nbackdrop-filter: blur(${b || '14px'});\nborder: 1px solid rgba(255,255,255,0.22);\nborder-radius: 20px;`, style: `background:${esc(a)};backdrop-filter:blur(${esc(b || '14px')});border:1px solid rgba(255,255,255,0.3);` },
           'neumorphism-generator': { css: `background: ${a};\nborder-radius: 24px;\nbox-shadow: 10px 10px 20px #bebebe, -10px -10px 20px #ffffff;`, style: `background:${esc(a)};color:#111;border-radius:24px;box-shadow:6px 6px 14px #999,-6px -6px 14px #fff;` },
           'neo-brutalism-generator': { css: `background: ${a};\nborder: 3px solid ${b || '#000'};\nbox-shadow: 6px 6px 0px ${b || '#000'};\nborder-radius: 16px;`, style: `background:${esc(a)};color:#000;border:3px solid ${esc(b || '#000')};box-shadow:5px 5px 0 #000;` },

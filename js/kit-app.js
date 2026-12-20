@@ -114,7 +114,7 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
           favBtn.title = 'Toggle Favorite';
           favBtn.setAttribute('aria-label', `Favorite ${tObj?.name || tid}`);
           favBtn.setAttribute('data-fav-id', tid);
-          favBtn.className = `kit-fav-btn w-7 h-7 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}`;
+          favBtn.className = `kit-fav-btn w-9 h-9 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}`;
           favBtn.onclick = (e) => {
             e.stopPropagation();
             if (window.toggleFavoriteTool) window.toggleFavoriteTool(tid);
@@ -168,7 +168,7 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="event.stopPropagation(); window.toggleFavoriteTool('${t.id}')" title="Toggle Favorite" aria-label="Favorite ${esc(t.name)}"
-                  class="kit-fav-btn w-8 h-8 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}" data-fav-id="${t.id}">
+                  class="kit-fav-btn w-9 h-9 rounded-lg border border-black/40 bg-black/20 flex items-center justify-center text-xs ${isFav ? 'text-brand-yellow' : 'opacity-60 hover:opacity-100'}" data-fav-id="${t.id}">
                   ${svgIcon('star', 'w-3.5 h-3.5', { filled: isFav })}
                 </button>
                 <span class="sticker-badge px-2.5 py-0.5 rounded-md bg-black text-white text-[10px] font-black tracking-wider">
@@ -262,6 +262,7 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
 
     // Mobile / Tablet Drawer Controllers (<1024px)
     let prevFocusEl = null;
+    let drawerFocusTimer = null;
     window.openMobileDrawer = function () {
       const drawer = document.getElementById('mobile-cat-drawer');
       const backdrop = document.getElementById('mobile-drawer-backdrop');
@@ -270,18 +271,25 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
       prevFocusEl = document.activeElement;
       backdrop.classList.add('open');
       drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
       if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
       document.body.style.overflow = 'hidden';
       const closeBtn = document.getElementById('mobile-drawer-close');
-      if (closeBtn) setTimeout(() => closeBtn.focus(), 50);
+      clearTimeout(drawerFocusTimer);
+      if (closeBtn) drawerFocusTimer = setTimeout(() => { if (drawer.classList.contains('open')) closeBtn.focus(); }, 50);
     };
 
     window.closeMobileDrawer = function () {
       const drawer = document.getElementById('mobile-cat-drawer');
       const backdrop = document.getElementById('mobile-drawer-backdrop');
       const openBtn = document.getElementById('mobile-drawer-btn');
+      clearTimeout(drawerFocusTimer);
+      drawerFocusTimer = null;
       if (backdrop) backdrop.classList.remove('open');
-      if (drawer) drawer.classList.remove('open');
+      if (drawer) {
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+      }
       if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
       if (prevFocusEl && typeof prevFocusEl.focus === 'function' && prevFocusEl.isConnected) {
@@ -289,6 +297,83 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
       }
       prevFocusEl = null;
     };
+
+    // Keyboard & TV Remote / D-pad Ergonomics: Drawer focus trap/arrows + Bento Grid spatial arrows
+    if (!window.__pdfzenNavKeysBound) {
+      window.__pdfzenNavKeysBound = true;
+      document.addEventListener('keydown', (e) => {
+        const drawer = document.getElementById('mobile-cat-drawer');
+        if (drawer && drawer.classList.contains('open')) {
+          if (e.key === 'Tab' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+            const focusables = Array.from(drawer.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'))
+              .filter(el => el.offsetParent !== null);
+            if (!focusables.length) return;
+            const curIdx = focusables.indexOf(document.activeElement);
+            if (e.key === 'Tab') {
+              if (e.shiftKey && curIdx <= 0) {
+                e.preventDefault();
+                focusables[focusables.length - 1].focus();
+              } else if (!e.shiftKey && (curIdx === -1 || curIdx >= focusables.length - 1)) {
+                e.preventDefault();
+                focusables[0].focus();
+              }
+            } else {
+              e.preventDefault();
+              let nextIdx = curIdx;
+              if (e.key === 'ArrowDown') nextIdx = (curIdx + 1) % focusables.length;
+              else if (e.key === 'ArrowUp') nextIdx = curIdx <= 0 ? focusables.length - 1 : curIdx - 1;
+              else if (e.key === 'Home') nextIdx = 0;
+              else if (e.key === 'End') nextIdx = focusables.length - 1;
+              focusables[nextIdx].focus();
+            }
+          }
+          return;
+        }
+
+        const modal = document.getElementById('search-modal');
+        if (modal && !modal.classList.contains('hidden')) return;
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        const active = document.activeElement;
+        const toolsGrid = document.getElementById('tools-grid');
+        if (!active || !toolsGrid || !active.classList.contains('tool-item-card') || active.parentElement !== toolsGrid) return;
+
+        const visibleCards = Array.from(toolsGrid.querySelectorAll(':scope > .tool-item-card'))
+          .filter(c => c.style.display !== 'none' && c.offsetParent !== null);
+        const idx = visibleCards.indexOf(active);
+        if (idx === -1) return;
+
+        let targetCard = null;
+        if (e.key === 'ArrowRight') {
+          targetCard = visibleCards[Math.min(visibleCards.length - 1, idx + 1)];
+        } else if (e.key === 'ArrowLeft') {
+          targetCard = visibleCards[Math.max(0, idx - 1)];
+        } else {
+          const curRect = active.getBoundingClientRect();
+          const curCx = curRect.left + curRect.width / 2;
+          const curCy = curRect.top + curRect.height / 2;
+          const dir = e.key === 'ArrowDown' ? 1 : -1;
+          let bestScore = Infinity;
+          for (const cand of visibleCards) {
+            if (cand === active) continue;
+            const r = cand.getBoundingClientRect();
+            const dy = (r.top + r.height / 2) - curCy;
+            if (dir === 1 && dy <= curRect.height * 0.35) continue;
+            if (dir === -1 && dy >= -curRect.height * 0.35) continue;
+            const dx = Math.abs((r.left + r.width / 2) - curCx);
+            const score = Math.abs(dy) * 1.6 + dx;
+            if (score < bestScore) {
+              bestScore = score;
+              targetCard = cand;
+            }
+          }
+        }
+        if (targetCard && targetCard !== active) {
+          e.preventDefault();
+          targetCard.focus({ preventScroll: true });
+          targetCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      });
+    }
 
     window.toggleMobileDrawer = function () {
       const drawer = document.getElementById('mobile-cat-drawer');
@@ -574,7 +659,31 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
     };
     window.refreshFavoritesUI();
 
-    // 9. Upgrade Router to handle Core PDF Tools, Route Aliases & Extended 545 Tools!
+    // 9. Upgrade Router to handle Core PDF Tools, Route Aliases, Release Holds & Extended 545 Tools!
+    const cleanupKitStage = () => {
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      if (typeof window.kitCleanupCurrent === 'function') {
+        try { window.kitCleanupCurrent(); } catch (_) {}
+        window.kitCleanupCurrent = null;
+      }
+      const stage = document.getElementById('kit-tool-stage');
+      if (stage) {
+        stage.querySelectorAll('[id]').forEach(el => {
+          if (el._kitPreviewUrl) {
+            const oldUrl = el._kitPreviewUrl;
+            el._kitPreviewUrl = null;
+            setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
+          }
+        });
+        stage.innerHTML = '';
+      }
+      window.processedBlob = null;
+      window.kitLastBlob = null;
+      window.kitExecuteCurrent = null;
+    };
+
     const origNavigate = window.router.navigate.bind(window.router);
     window.router.navigate = function (rawTarget, updateHash = true) {
       if (window.closeMobileDrawer) window.closeMobileDrawer();
@@ -582,9 +691,53 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
       const target = aliases[cleaned] || cleaned || 'home';
       const kitView = document.getElementById('view-kit-tool');
       const extTool = extTools.find(t => t.id === target);
+      const favBtn = document.getElementById('kit-tool-fav-btn');
+      const relEl = document.getElementById('kit-related-tools');
+
+      // Enforce REVIEW HOLD gate uniformly for core tools, extended tools, and route aliases
+      if (Array.isArray(window.PDFZEN_HOLDS) && window.PDFZEN_HOLDS.includes(target) && typeof window.checkReleaseHold === 'function') {
+        cleanupKitStage();
+        window.currentRoute = target;
+        window.currentTool = null;
+        window.processedFilename = '';
+        if (window.updateDockActive) window.updateDockActive(target);
+        syncSidebarActive(extTool ? extTool.category : 'pdf');
+        if (updateHash) {
+          if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+            const holdUrl = `/${target}`;
+            if (window.location.pathname !== holdUrl || window.location.hash) {
+              history.pushState(null, '', holdUrl);
+            }
+          } else {
+            window.location.hash = `tool-${target}`;
+          }
+        }
+        if (favBtn) favBtn.classList.add('hidden');
+        if (relEl) {
+          relEl.innerHTML = '';
+          relEl.parentElement?.classList.add('hidden');
+        }
+        document.getElementById('seo-route-guide')?.remove();
+        const kitIconEl = document.getElementById('kit-tool-icon');
+        if (kitIconEl) {
+          if (window.KitIcons) window.KitIcons.set(kitIconEl, 'shield-alert', { className: 'w-8 h-8' });
+          else kitIconEl.innerText = 'shield';
+        }
+        if (window.checkReleaseHold(target)) {
+          updateSeoHead('home', null);
+          document.title = 'Temporarily Unavailable — PDFZen';
+          if (kitView) {
+            kitView.classList.remove('view-enter');
+            void kitView.offsetWidth;
+            kitView.classList.add('view-enter');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
 
       if (extTool && kitView) {
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        cleanupKitStage();
         window.currentRoute = target;
         window.currentTool = extTool;
         if (window.updateDockActive) window.updateDockActive(target);
@@ -612,7 +765,10 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
 
         document.getElementById('kit-tool-title').innerText = extTool.name;
         document.getElementById('kit-tool-desc').innerText = extTool.desc;
-        document.getElementById('kit-tool-badge').innerText = `${extTool.category.toUpperCase()} • ${extTool.badge}`;
+        const catLabel = String(extTool.category || '').toUpperCase();
+        const badgeLabel = String(extTool.badge || '').toUpperCase();
+        document.getElementById('kit-tool-badge').innerText = (!badgeLabel || catLabel === badgeLabel) ? catLabel : `${catLabel} • ${badgeLabel}`;
+        if (relEl) relEl.parentElement?.classList.remove('hidden');
         const kitIconEl = document.getElementById('kit-tool-icon');
         if (kitIconEl) {
           if (window.KitIcons) window.KitIcons.set(kitIconEl, extTool.icon, { toolId: extTool.id, category: extTool.category, className: 'w-8 h-8' });
@@ -620,10 +776,10 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
         }
 
         // Favorite toggle inside tool header
-        const favBtn = document.getElementById('kit-tool-fav-btn');
         const syncFavBtn = () => {
           const isFav = (window.getFavorites ? window.getFavorites() : []).includes(extTool.id);
           if (favBtn) {
+            favBtn.classList.remove('hidden');
             favBtn.setAttribute('aria-pressed', String(isFav));
             favBtn.innerHTML = `${svgIcon('star', `w-4 h-4 ${isFav ? 'text-brand-yellow' : ''}`, { filled: isFav })}<span>${isFav ? 'Favorited' : 'Favorite'}</span>`;
           }
@@ -633,34 +789,25 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
           favBtn.onclick = () => { if (window.toggleFavoriteTool) window.toggleFavoriteTool(extTool.id); syncFavBtn(); };
         }
 
-        // Clean up any previous tool timers/streams/preview URLs & mount tool engine dynamically
-        if (typeof window.kitCleanupCurrent === 'function') {
-          try { window.kitCleanupCurrent(); } catch (_) {}
-          window.kitCleanupCurrent = null;
-        }
+        // Mount tool engine dynamically with safe error boundary
         const stage = document.getElementById('kit-tool-stage');
-        stage.querySelectorAll('[id]').forEach(el => {
-          if (el._kitPreviewUrl) {
-            const oldUrl = el._kitPreviewUrl;
-            el._kitPreviewUrl = null;
-            setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
-          }
-        });
-        stage.innerHTML = '';
-        window.processedBlob = null;
         window.processedFilename = `${extTool.id}.txt`;
-        window.kitExecuteCurrent = null;
 
         const engineObj = window[extTool.engine];
         if (engineObj && typeof engineObj.mount === 'function') {
-          engineObj.mount(extTool, stage);
+          try {
+            engineObj.mount(extTool, stage);
+          } catch (mountErr) {
+            console.error(`Failed to mount tool ${extTool.id}:`, mountErr);
+            stage.innerHTML = `<div class="boxy-card p-6 text-red-400 font-mono text-xs" style="background:var(--card-bg)">Failed to initialize ${esc(extTool.name)}: ${esc(mountErr?.message || String(mountErr))}</div>`;
+          }
         } else {
           stage.innerHTML = `<div class="p-6 text-red-400 font-mono text-xs">Engine ${esc(extTool.engine)} unavailable.</div>`;
         }
 
-        // Related tools strip
-        const related = extTools.filter(t => t.category === extTool.category && t.id !== extTool.id).slice(0, 6);
-        const relEl = document.getElementById('kit-related-tools');
+        // Related tools strip (exclude tools currently under review hold)
+        const holdsSet = new Set(Array.isArray(window.PDFZEN_HOLDS) ? window.PDFZEN_HOLDS : []);
+        const related = extTools.filter(t => t.category === extTool.category && t.id !== extTool.id && !holdsSet.has(t.id)).slice(0, 6);
         if (relEl) {
           relEl.innerHTML = related.map(r => `
             <a href="/${esc(r.id)}" onclick="event.preventDefault(); router.navigate('${r.id}')" class="boxy-card nothing-corner-dots p-3 text-left hover:border-brand-yellow transition-colors flex items-center gap-3 min-w-0" style="background:var(--card-bg);color:var(--fg)">
@@ -677,21 +824,7 @@ window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","
         if (window.recordRecentTool) window.recordRecentTool(extTool.id);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        if (typeof window.kitCleanupCurrent === 'function') {
-          try { window.kitCleanupCurrent(); } catch (_) {}
-          window.kitCleanupCurrent = null;
-        }
-        const stage = document.getElementById('kit-tool-stage');
-        if (stage) {
-          stage.querySelectorAll('[id]').forEach(el => {
-            if (el._kitPreviewUrl) {
-              const oldUrl = el._kitPreviewUrl;
-              el._kitPreviewUrl = null;
-              setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 3000);
-            }
-          });
-          stage.innerHTML = '';
-        }
+        cleanupKitStage();
         if (kitView) kitView.classList.add('hidden');
         const isKnownCore = target === 'home' || target === 'universal' || target === 'word-to-pdf' || target === 'doc-to-pdf' || (Array.isArray(coreTools) && coreTools.some(t => t.id === target));
         const renderNotFoundBanner = (badSlug) => {

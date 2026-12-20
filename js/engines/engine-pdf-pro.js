@@ -31,16 +31,13 @@
       if (Array.isArray(res) && res.length) return res;
     }
     const set = new Set();
-    spec.split(',').forEach(part => {
-      const m = part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
-      if (m) {
-        const a = Math.max(1, parseInt(m[1], 10)), b = Math.min(total, parseInt(m[2], 10));
-        for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (i <= total) set.add(i - 1);
-      } else {
-        const n = parseInt(part.trim(), 10);
-        if (n >= 1 && n <= total) set.add(n - 1);
-      }
-    });
+    for (const part of spec.split(',')) {
+      const m = /^\s*([1-9]\d*)\s*(?:-\s*([1-9]\d*))?\s*$/.exec(part);
+      if (!m) throw new Error('Invalid page number or range.');
+      const a = Number(m[1]), b = Number(m[2] || m[1]);
+      if (b < a || b > total) throw new Error(`Choose ascending ranges within 1–${total}.`);
+      for (let i = a; i <= b; i++) set.add(i - 1);
+    }
     return Array.from(set);
   }
 

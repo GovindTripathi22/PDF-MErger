@@ -525,7 +525,7 @@
     .mobile-dock-btn.active-dock-pill::after {
       content: '';
       position: absolute;
-      bottom: -2px;
+      bottom: 1px;
       width: 16px;
       height: 3px;
       border-radius: 9999px;
@@ -588,9 +588,9 @@
     }
 
     /* Accessibility Focus */
-    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 3px solid #facc15 !important;
-      outline-offset: 4px;
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid var(--focus-ring, #facc15) !important;
+      outline-offset: 3px;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -763,7 +763,7 @@
       <span>•</span>
       <span class="font-dotmatrix">572+ FREE TOOLS</span>
       <span>•</span>
-      <span>NOTHING OS + BOXY COLORFUL</span>
+      <span>ZERO ADS • ZERO TRACKERS</span>
       <span>•</span>
       <span>100% FREE FOREVER</span>
       <span>•</span>
@@ -777,7 +777,7 @@
       <span>•</span>
       <span class="font-dotmatrix">572+ FREE TOOLS</span>
       <span>•</span>
-      <span>NOTHING OS + BOXY COLORFUL</span>
+      <span>ZERO ADS • ZERO TRACKERS</span>
     </div>
   </div>
 
@@ -860,14 +860,14 @@
                  style="color: var(--fg);"
                  oninput="filterToolsInModal(this.value)"/>
         </div>
-        <button type="button" id="modal-search-clear" onclick="clearModalSearch()" class="hidden w-9 h-9 rounded-lg border-2 border-black/30 hover:bg-brand-yellow hover:text-black items-center justify-center shrink-0" aria-label="Clear search query">
+        <button type="button" id="modal-search-clear" onclick="clearModalSearch()" class="hidden w-10 h-10 rounded-lg border-2 border-black/30 hover:bg-brand-yellow hover:text-black items-center justify-center shrink-0" aria-label="Clear search query">
           <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
         </button>
-        <button type="button" onclick="closeSearchModal()" class="w-9 h-9 rounded-lg bg-red-500 text-white border-2 border-black flex items-center justify-center hover:scale-105 shrink-0" aria-label="Close search">
+        <button type="button" onclick="closeSearchModal()" class="w-10 h-10 rounded-lg bg-red-500 text-white border-2 border-black flex items-center justify-center hover:scale-105 shrink-0" aria-label="Close search">
           <span class="kit-icon-slot font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
         </button>
       </div>
-      <div id="search-results" role="listbox" aria-label="Matching tools" class="mt-3 sm:mt-4 max-h-72 sm:max-h-80 overflow-y-auto space-y-2 pr-1">
+      <div id="search-results" role="listbox" aria-label="Matching tools" class="mt-3 sm:mt-4 flex-1 min-h-0 max-h-72 sm:max-h-80 overflow-y-auto space-y-2 pr-1">
         <!-- Populated via JS -->
       </div>
       <div class="mt-3 pt-2.5 border-t border-black/20 flex items-center justify-between text-[10px] font-mono opacity-75">
@@ -884,7 +884,7 @@
       <span class="text-xs font-black uppercase tracking-widest flex items-center gap-1.5 font-dotmatrix">
         <span class="nothing-dot-led"></span> KIT EXPLORER
       </span>
-      <button type="button" id="mobile-drawer-close" onclick="window.closeMobileDrawer && window.closeMobileDrawer()" aria-label="Close navigation drawer" class="w-8 h-8 rounded-xl border-2 border-black bg-red-500 text-white flex items-center justify-center">
+      <button type="button" id="mobile-drawer-close" onclick="window.closeMobileDrawer && window.closeMobileDrawer()" aria-label="Close navigation drawer" class="w-10 h-10 rounded-xl border-2 border-black bg-red-500 text-white flex items-center justify-center shrink-0">
         <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
       </button>
     </div>
@@ -1059,7 +1059,7 @@
               <input id="grid-search-input" type="text" oninput="filterGridByQuery()" placeholder="Filter 572+ tools instantly..."
                 class="w-full min-h-[40px] pl-9 pr-9 py-2 rounded-xl border-2 border-black bg-card-bg text-xs font-bold outline-none" style="background-color: var(--card-bg); color: var(--fg);"/>
               <button type="button" id="grid-search-clear" onclick="window.clearGridSearch && window.clearGridSearch()" aria-label="Clear tool filter"
-                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-black/20 hover:bg-brand-yellow hover:text-black flex items-center justify-center text-sm font-black">
+                class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-base font-black">
                 &times;
               </button>
             </div>
@@ -1094,7 +1094,7 @@
 
       <!-- BENTO BOX TOOL GRID -->
       <section id="tools" class="max-w-7xl mx-auto px-3.5 sm:px-6 pb-16 sm:pb-24 scroll-mt-24 sm:scroll-mt-28">
-        <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
 
         <!-- Merge PDF -->
         <div data-tool-id="merge" data-category="organize" class="tool-item-card boxy-card card-theme-lime p-6 sm:p-7 flex flex-col justify-between cursor-pointer group" role="button" tabindex="0" aria-label="Merge PDF: Combine multiple PDFs into a single unified document with drag-and-drop re-sequencing." onclick="router.navigate('merge')">
@@ -2265,12 +2265,12 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-bold text-neutral-400">
-        <a href="/#tools" onclick="router.navigate('home'); return false;" class="hover:text-brand-yellow transition-colors">All 572 Tools</a>
-        <a href="/universal" onclick="router.navigate('universal'); return false;" class="hover:text-brand-pink transition-colors">OmniConvert</a>
-        <a href="/sitemap.xml" class="hover:text-brand-cyan transition-colors">Sitemap</a>
-        <a href="/llms.txt" class="hover:text-brand-orange transition-colors">LLMs.txt</a>
-        <a href="#" onclick="showPrivacyModal(); return false;" class="hover:text-brand-cyan transition-colors">Zero-Log Guarantee</a>
-        <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener" class="hover:text-brand-lime transition-colors">pdf-lib &amp; PDF.js Powered</a>
+        <a href="/#tools" onclick="router.navigate('home'); return false;" class="inline-flex items-center min-h-[36px] hover:text-brand-yellow transition-colors">All 572 Tools</a>
+        <a href="/universal" onclick="router.navigate('universal'); return false;" class="inline-flex items-center min-h-[36px] hover:text-brand-pink transition-colors">OmniConvert</a>
+        <a href="/sitemap.xml" class="inline-flex items-center min-h-[36px] hover:text-brand-cyan transition-colors">Sitemap</a>
+        <a href="/llms.txt" class="inline-flex items-center min-h-[36px] hover:text-brand-orange transition-colors">LLMs.txt</a>
+        <a href="#" onclick="showPrivacyModal(); return false;" class="inline-flex items-center min-h-[36px] hover:text-brand-cyan transition-colors">Zero-Log Guarantee</a>
+        <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener" class="inline-flex items-center min-h-[36px] hover:text-brand-lime transition-colors">pdf-lib &amp; PDF.js Powered</a>
       </div>
 
       <p class="text-xs text-neutral-400 font-mono font-bold">
@@ -2779,6 +2779,15 @@
       if (homeView) homeView.classList.add('hidden');
       if (toolView) toolView.classList.add('hidden');
       if (univView) univView.classList.add('hidden');
+      const favBtn = document.getElementById('kit-tool-fav-btn');
+      if (favBtn) favBtn.classList.add('hidden');
+      const relEl = document.getElementById('kit-related-tools');
+      if (relEl) {
+        relEl.innerHTML = '';
+        if (relEl.parentElement) relEl.parentElement.classList.add('hidden');
+      }
+      const seoGuide = document.getElementById('seo-route-guide');
+      if (seoGuide) seoGuide.classList.add('hidden');
       if (kitView) {
         kitView.classList.remove('hidden');
         const titleEl = document.getElementById('kit-tool-title');
@@ -2797,6 +2806,12 @@
     const router = window.router = {
       navigate(target, updateHash = true) {
         if (window.PDFZEN_HOLDS && window.checkReleaseHold(target)) return;
+        const holdFavBtn = document.getElementById('kit-tool-fav-btn');
+        if (holdFavBtn) holdFavBtn.classList.remove('hidden');
+        const holdRelEl = document.getElementById('kit-related-tools');
+        if (holdRelEl && holdRelEl.parentElement) holdRelEl.parentElement.classList.remove('hidden');
+        const holdSeoGuide = document.getElementById('seo-route-guide');
+        if (holdSeoGuide) holdSeoGuide.classList.remove('hidden');
         if (window.speechSynthesis) {
           window.speechSynthesis.cancel();
         }

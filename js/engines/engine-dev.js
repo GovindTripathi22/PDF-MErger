@@ -545,7 +545,13 @@
           }
           case 'jwt-decoder': return JSON.stringify(await C.decodeAndVerifyJwt(a, b), null, 2);
           case 'jwt-generator': {
-            const payload = JSON.parse(a);
+            if (!String(a || '').trim()) throw new Error('Enter a JSON payload (e.g. {"sub":"123","name":"Alice"}) to sign.');
+            let payload;
+            try {
+              payload = JSON.parse(a);
+            } catch (_) {
+              throw new Error('Invalid JSON payload. Check quotes, commas, and braces.');
+            }
             const res = await C.signJwt(payload, b, 'HS256');
             return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
           }

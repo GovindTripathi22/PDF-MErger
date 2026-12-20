@@ -133,12 +133,31 @@ async function runBrowserAudit() {
 
     let sensitiveToolCount = 0;
     let unlimitedToolCount = 0;
+    let heldToolCount = 0;
+    const holdsList = await page.evaluate(() => Array.isArray(window.PDFZEN_HOLDS) ? window.PDFZEN_HOLDS : []);
+    const holdsSet = new Set(holdsList);
 
     for (let i = 0; i < tools.length; i++) {
       const t = tools[i];
       await page.evaluate((toolId) => {
         window.router.navigate(toolId, false);
       }, t.id);
+
+      if (holdsSet.has(t.id)) {
+        heldToolCount++;
+        const holdState = await page.evaluate(() => ({
+          kitVisible: !document.getElementById('view-kit-tool')?.classList.contains('hidden'),
+          toolHidden: document.getElementById('view-tool')?.classList.contains('hidden'),
+          badge: document.getElementById('kit-tool-badge')?.innerText?.trim(),
+          title: document.getElementById('kit-tool-title')?.innerText?.trim(),
+          hasFileInput: !!document.querySelector('#kit-tool-stage #kit-file-input'),
+          hasExec: typeof window.kitExecuteCurrent === 'function'
+        }));
+        if (!holdState.kitVisible || !holdState.toolHidden || holdState.badge !== 'REVIEW HOLD' || !/temporarily unavailable/i.test(holdState.title || '') || holdState.hasFileInput || holdState.hasExec) {
+          throw new Error(`Hold gate failed for ${t.id}: ${JSON.stringify(holdState)}`);
+        }
+        continue;
+      }
 
       // Verify tool workspace title
       const titleText = await page.$eval('#tool-title', el => el.innerText.trim());
@@ -169,9 +188,9 @@ async function runBrowserAudit() {
       }
     }
     const allExtCount = await page.evaluate(() => (window.ALL_TOOLS || []).length);
-    console.log(`  Total Unified Tools in ALL_TOOLS: ${allExtCount}`);
+    console.log(`  Total Unified Tools in ALL_TOOLS: ${allExtCount} (${holdsSet.size} in REVIEW HOLD)`);
     if (allExtCount !== 572) throw new Error(`Expected 572 total tools, found ${allExtCount}`);
-    console.log(`  ✓ All 27 core PDF tools + ${allExtCount - 27} extended PDFZen tools rendered flawlessly (${sensitiveToolCount} sensitive with 5GB cap, ${unlimitedToolCount} with unlimited cap)`);
+    console.log(`  ✓ All 27 core PDF tools checked (${sensitiveToolCount} sensitive 5GB, ${unlimitedToolCount} unlimited, ${heldToolCount} REVIEW HOLD gated) + ${allExtCount - 27} extended tools`);
 
     // ----------------------------------------------------
     // PHASE 6: Testing OmniConvert ("Universal Tab")
