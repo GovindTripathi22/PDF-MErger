@@ -1,5 +1,5 @@
 /**
- * Complete Client-Side Image Suite Engine (All 87 Jellykit Image Tools)
+ * Complete Client-Side Image Suite Engine (87 PDFZen Image Tools)
  * Layered Live Photo Editor, Screenshot Studio & Mockups, Pixel Inpainting Watermark Remover,
  * Chroma-Key Green Screen, Signature Extractor, Background Removal, 21 Filters/Effects,
  * Batch Transforms (Resize/Convert/Compress/Rotate/Crop), GIF Maker, Multi-Size ICO & App Icons,
@@ -1157,7 +1157,9 @@
           const previews = [];
           for (const f of files) {
             const res = await processOne(f);
-            zip.file(res.name, new Uint8Array(await res.blob.arrayBuffer()));
+            let filename = res.name.replace(/[\\/]/g, '_');
+            for (let n=2; zip.file(filename); n++) filename = `${n}_${res.name.replace(/[\\/]/g, '_')}`;
+            zip.file(filename, new Uint8Array(await res.blob.arrayBuffer()));
             if (previews.length < 6) previews.push(res.canvas.toDataURL('image/png'));
           }
           outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${previews.map((u, idx) => `<img src="${u}" alt="Processed ${idx + 1}" class="h-24 rounded border-2 border-black"/>`).join('')}</div>`;

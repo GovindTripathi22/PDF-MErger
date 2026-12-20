@@ -1,5 +1,5 @@
 /**
- * Developer Tools Engine (All 97 Jellykit Developer Tools + Live Code-to-Image Studio)
+ * Developer Tools Engine (97 PDFZen Developer Tools + Live Code-to-Image Studio)
  */
 (function () {
   const UI = typeof window !== 'undefined' ? (window.KitUI || {}) : {};
@@ -440,7 +440,7 @@
 
     // 5. All Remaining Text/Transform-Based Developer Tools
     const DEFAULTS = {
-      'regex-tester': ['Hello user@pdfzen.dev and admin@jellykit.site!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
+      'regex-tester': ['Hello user@pdfzen.dev and support@pdfzen.org!', '[\\w.-]+@[\\w.-]+\\.\\w+'],
       'regex-library': ['Email', ''],
       'base64-decode': ['SGVsbG8gUERGWmVuISAxMDAlIExvY2FsICYgUHJpdmF0ZS4=', ''],
       'url-decoder': ['https%3A%2F%2Fpdfzen.local%2F%3Ftool%3Dmerge%26fast%3Dtrue', ''],
@@ -460,8 +460,8 @@
       'utm-builder': ['https://pdfzen.local/', ''],
       'github-url-parser': ['https://github.com/GovindTripathi22/PDF-MErger', ''],
       'diff-checker': ['line one\nline two\nline three', 'line one\nline TWO updated\nline four'],
-      'jwt-decoder': ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlBERlplbiBVc2VyIiwiaWF0IjoxNzAwMDAwMDAwfQ.dummy', 'my-secret-key'],
-      'jwt-generator': ['{"sub":"user_123","role":"admin","exp":1900000000}', 'super-secret-256'],
+      'jwt-decoder': ['', ''],
+      'jwt-generator': ['', ''],
       'json-diff': ['{"a":1,"b":[2,3],"c":"old"}', '{"b":[2,3],"a":1,"c":"new","d":4}'],
       'json-path': ['{"store":{"book":[{"title":"PDFZen","price":0},{"title":"Nothing","price":29}]}}', '$.store.book[*].title'],
       'yaml-formatter': ['name: pdfzen\nversion: 3.0\nfeatures:\n  - nothing-os\n  - offline-wasm', ''],
@@ -545,8 +545,8 @@
           }
           case 'jwt-decoder': return JSON.stringify(await C.decodeAndVerifyJwt(a, b), null, 2);
           case 'jwt-generator': {
-            const payload = JSON.parse(a || '{"sub":"123"}');
-            const res = await C.signJwt(payload, b || 'secret', 'HS256');
+            const payload = JSON.parse(a);
+            const res = await C.signJwt(payload, b, 'HS256');
             return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
           }
           case 'base64': return C.bytesToBase64(new TextEncoder().encode(a));

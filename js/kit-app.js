@@ -1,5 +1,6 @@
+window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","redact-pdf","image-redact","text-redactor","pdf-remove-metadata","remove-metadata","exif-remover","video-trim","video-crop","video-compress","video-resize","video-rotate","video-speed","video-converter","mute-video","html-to-pdf","html-playground","css-playground","javascript-playground","http-client"];
 /**
- * PDFZen × JellyKit Unified Application Controller (572+ Unique Tools + Nothing/Colorful Themes)
+ * PDFZen Unified Application Controller (572+ Unique Tools + Nothing/Colorful Themes)
  * Hydrates extended grid cards, collapsible desktop sidebar, responsive mobile/tablet drawer,
  * grid clear/sort/empty-state controls, favorites, recent history, dual router dispatch,
  * and keyboard-navigable Ctrl+K search across all 572+ client-side tools.
@@ -573,7 +574,7 @@
     };
     window.refreshFavoritesUI();
 
-    // 9. Upgrade Router to handle Core PDF Tools, Jellykit Aliases & Extended 545 Tools!
+    // 9. Upgrade Router to handle Core PDF Tools, Route Aliases & Extended 545 Tools!
     const origNavigate = window.router.navigate.bind(window.router);
     window.router.navigate = function (rawTarget, updateHash = true) {
       if (window.closeMobileDrawer) window.closeMobileDrawer();

@@ -282,13 +282,14 @@
   }
 
   // Sign & Decode JWT
-  async function signJwt(payloadObj, secretOrKey = 'my-secret-key', alg = 'HS256') {
+  async function signJwt(payloadObj, secretOrKey, alg = 'HS256') {
     const header = { alg, typ: 'JWT' };
     const hB64 = bytesToBase64Url(ENC.encode(JSON.stringify(header)));
     const pB64 = bytesToBase64Url(ENC.encode(JSON.stringify(payloadObj)));
     const signingInput = `${hB64}.${pB64}`;
 
     if (alg.startsWith('HS')) {
+      if (!secretOrKey) throw new Error('Enter a signing secret.');
       const hashName = 'SHA-' + alg.slice(2);
       const sig = await hmacData(hashName, secretOrKey, signingInput);
       return `${signingInput}.${bytesToBase64Url(sig)}`;

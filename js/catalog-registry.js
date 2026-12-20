@@ -1,6 +1,6 @@
 /**
  * Master Extended Tool Registry
- * Combines all 551 Jellykit tools + 27 Core PDFZen tools + 17 Bonus Pro tools.
+ * Combines 551 PDFZen tools + 27 Core PDFZen tools + 17 Bonus Pro tools.
  */
 (function () {
   const TOOL_ALIASES = {
@@ -1066,13 +1066,13 @@
   },
   {
     "id": "pdf-watermark-remover",
-    "name": "Remove PDF Watermark",
+    "name": "Remove Watermark Annotations",
     "category": "pdf",
     "icon": "pen-tool",
     "theme": "card-theme-orange",
     "accentBg": "bg-brand-orange",
     "badge": "PDF",
-    "desc": "Find and remove watermarks, stamps and overlays added to PDF pages",
+    "desc": "Remove Watermark annotations only, not stamps or baked-in content. Not sanitization.",
     "engine": "KitPdfProEngine"
   },
   {
@@ -5450,7 +5450,7 @@
     "theme": "card-theme-lime",
     "accentBg": "bg-brand-lime",
     "badge": "MEDIA",
-    "desc": "Save frames at any time or interval as images",
+    "desc": "Save selected timestamps or four evenly spaced frames as PNG files",
     "engine": "KitMediaEngine"
   },
   {

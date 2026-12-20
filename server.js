@@ -126,6 +126,12 @@ function handleRequest(req, res) {
 
     const cleanSlug = pathname.replace(/^\/+|\/+$/g, '').replace(/^tools?\//, '').toLowerCase();
     const relPath = pathname.replace(/^[/\\]+/, '');
+    const publicAsset = /^(?:(?:assets|css|vendor|js(?:\/(?:engines|utils))?)\/[\w.-]+\.(?:js|css|svg|png|json)|index\.html|robots\.txt|llms\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\.txt|favicon\.ico|manifest\.webmanifest|docx-preview\.min\.js|sitemap\.xml)$/.test(relPath);
+    if ((!publicAsset && !/^[a-z0-9-]+$/.test(cleanSlug)) || relPath.includes('pdf-security.js')) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not found');
+      return;
+    }
     let filePath = path.resolve(ROOT_DIR, relPath);
     if (filePath !== ROOT_DIR && !filePath.startsWith(ROOT_DIR + path.sep)) {
       res.writeHead(403, { 'Content-Type': 'text/plain' });
@@ -216,7 +222,7 @@ function startServer(port, attemptsLeft = MAX_PORT_ATTEMPTS, callback) {
     }
   });
 
-  server.listen(port, '0.0.0.0', () => {
+  server.listen(port, () => {
     console.log(`\n=================================================`);
     console.log(`🚀 PDFZen Server Running!`);
     console.log(`👉 Local:   http://localhost:${port}`);

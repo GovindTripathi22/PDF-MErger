@@ -1,5 +1,5 @@
 /**
- * Privacy & Security Engine (All 21 Jellykit Security Tools + Password Entropy Auditor)
+ * Privacy & Security Engine (21 PDFZen Security Tools + Password Entropy Auditor)
  * AES-256-GCM File/Text Encryption, Ed25519/RSA/ECDSA/SSH Keys, RFC 6238 TOTP 2FA + QR,
  * Multi-Hash File Checksums, Lossless EXIF Inspector/Remover, PII Text Redactor.
  */
@@ -22,7 +22,7 @@
     if (['exif-viewer', 'exif-remover', 'file-hash', 'encrypt-file', 'decrypt-file'].includes(id)) {
       let controlsHtml = '';
       if (id === 'encrypt-file' || id === 'decrypt-file') {
-        controlsHtml = `<div class="text-xs font-bold"><label>AES-256-GCM Password: <input id="k-sec-pw" type="password" value="PDFZenSecret2026" class="px-3 py-1.5 rounded border-2 border-black bg-black/15 ml-2"/></label></div>`;
+        controlsHtml = `<div class="text-xs font-bold"><label>AES-256-GCM Password: <input id="k-sec-pw" type="password" autocomplete="off" class="px-3 py-1.5 rounded border-2 border-black bg-black/15 ml-2"/></label></div>`;
       } else if (id === 'file-hash') {
         controlsHtml = `<div class="text-xs font-bold"><label>Verify Expected Hash (optional): <input id="k-sec-exp" placeholder="Paste SHA-256 hex to verify..." class="w-full mt-1 px-3 py-1.5 rounded border-2 border-black bg-black/15 font-mono"/></label></div>`;
       }
@@ -85,15 +85,15 @@
       'pin-generator': ['6', ''],
       'random-hex': ['64', ''],
       'random-base64': ['32', ''],
-      'encrypt-text': ['Top Secret Message: Launch codes 1234', 'MyStrongPassword!'],
-      'decrypt-text': ['', 'MyStrongPassword!'],
+      'encrypt-text': ['', ''],
+      'decrypt-text': ['', ''],
       'text-redactor': ['Contact Jane Doe (jane@acme.com) at +1 415-555-0199 or SSN 123-45-6789 card 4532-1122-3344-5566.', 'Jane Doe'],
       'jwt-inspect': ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlBERlplbiIsImV4cCI6MTkwMDAwMDAwMH0.sig', ''],
-      'totp-generator': ['JBSWY3DPEHPK3PXP', 'PDFZen:user@local'],
+      'totp-generator': ['', ''],
       'key-pair-generator': ['Ed25519', 'user@pdfzen.local'],
       'ssh-key-generator': ['Ed25519', 'github-deploy@pdfzen'],
       'rsa-key-generator': ['2048', 'rsa@pdfzen'],
-      'password-strength-audit': ['P@ssw0rd!Nothing2026#', '']
+      'password-strength-audit': ['', '']
     };
     const [defA, defB] = DEFAULTS[id] || ['32', ''];
     const needsB = ['encrypt-text', 'decrypt-text', 'text-redactor', 'totp-generator', 'key-pair-generator', 'ssh-key-generator', 'rsa-key-generator'].includes(id);
@@ -151,13 +151,10 @@
               html: `<div class="space-y-1 mt-1"><div class="flex justify-between text-xs font-mono"><span>${rating}</span><span>${ent.toFixed(1)} bits</span></div><div class="w-full h-2.5 rounded-full bg-black/30 overflow-hidden"><div style="width:${barPct}%;height:100%;background:${barCol}"></div></div></div>`
             };
           }
-          case 'encrypt-text': return await C.aesEncryptText(a, b || 'password');
+          case 'encrypt-text':
           case 'decrypt-text': {
-            if (!a.trim()) {
-              const sample = await C.aesEncryptText('Verified AES-256-GCM Payload', b || 'password');
-              return await C.aesDecryptText(sample, b || 'password');
-            }
-            return await C.aesDecryptText(a.trim(), b || 'password');
+            if (!a || !b) throw new Error('Enter both text and a password.');
+            return id==='encrypt-text' ? C.aesEncryptText(a,b) : C.aesDecryptText(a.trim(),b);
           }
           case 'text-redactor': {
             let out = String(a || '')
@@ -170,18 +167,20 @@
           }
           case 'jwt-inspect': {
             const dec = await C.decodeAndVerifyJwt(a);
-            const exp = dec.payload.exp ? new Date(dec.payload.exp * 1000).toISOString() : 'None';
-            const expired = dec.payload.exp ? (Date.now() > dec.payload.exp * 1000 ? 'EXPIRED ✕' : 'VALID ✓') : 'No exp claim';
-            return `Status: ${expired} (Expires: ${exp})\n\nHeader:\n${JSON.stringify(dec.header, null, 2)}\n\nPayload:\n${JSON.stringify(dec.payload, null, 2)}`;
+            const exp = Number.isFinite(dec.payload.exp) ? new Date(dec.payload.exp * 1000).toISOString() : 'None';
+            const expired = Number.isFinite(dec.payload.exp) ? (Date.now() >= dec.payload.exp * 1000 ? 'EXPIRED ✕' : 'Not expired') : 'No exp claim';
+            return `Signature not verified. Expiration: ${expired} (Expires: ${exp})\n\nHeader:\n${JSON.stringify(dec.header, null, 2)}\n\nPayload:\n${JSON.stringify(dec.payload, null, 2)}`;
           }
           case 'totp-generator': {
-            let secret = (a || '').trim() || 'JBSWY3DPEHPK3PXP';
+            let secret = (a || '').trim();
             if (secret.startsWith('otpauth://')) {
               try {
                 const u = new URL(secret);
-                secret = u.searchParams.get('secret') || 'JBSWY3DPEHPK3PXP';
-              } catch (e) { secret = 'JBSWY3DPEHPK3PXP'; }
+                secret = u.searchParams.get('secret') || '';
+                if (u.hostname!=='totp' || ['algorithm','digits','period'].some(k=>u.searchParams.has(k))) throw Error();
+              } catch (e) { throw Error('Use a Base32 secret for SHA-1, 6 digits and 30 seconds.'); }
             }
+            if (!/^[A-Z2-7]{16,}={0,6}$/i.test(secret)) throw Error('Enter a Base32 secret of at least 16 characters.');
             const res = await C.generateTotp(secret);
             const uri = `otpauth://totp/${encodeURIComponent(b || 'PDFZen')}?secret=${encodeURIComponent(secret)}&issuer=PDFZen`;
             const svg = QR.qrToSvg(uri, { sizePx: 180 });

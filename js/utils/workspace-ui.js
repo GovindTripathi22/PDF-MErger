@@ -162,9 +162,18 @@
 
   function canvasToBlob(canvas, mime = 'image/png', quality = 0.92) {
     return new Promise((resolve, reject) => {
-      canvas.toBlob(b => {
-        if (b) resolve(b);
-        else reject(new Error('Failed to encode canvas image'));
+      canvas.toBlob(async b => {
+        try {
+          if (!b || !b.size || b.type !== mime) throw new Error(`Browser cannot encode ${mime}. Choose another format.`);
+          const header = new Uint8Array(await b.slice(0,12).arrayBuffer());
+          const ascii = String.fromCharCode(...header);
+          const ok = mime === 'image/png' ? [137,80,78,71,13,10,26,10].every((v,i)=>header[i]===v)
+            : mime === 'image/jpeg' ? header[0]===255 && header[1]===216 && header[2]===255
+            : mime === 'image/webp' ? ascii.startsWith('RIFF') && ascii.endsWith('WEBP')
+            : mime === 'image/avif' && ascii.slice(4,12)==='ftypavif';
+          if (!ok) throw new Error('Image format verification failed.');
+          resolve(b);
+        } catch (error) { reject(error); }
       }, mime, quality);
     });
   }
@@ -389,7 +398,15 @@
     const outputArea = container.querySelector('#kit-output-area');
 
     window.kitActiveFiles = [];
+    const clearFileResult = () => {
+      window.kitLastBlob = window.processedBlob = null;
+      revokePreviewUrl(outputArea);
+      outputArea.querySelectorAll('*').forEach(node => { if(node._kitPreviewUrl) revokePreviewUrl(node); });
+      outputArea.replaceChildren();
+    };
+    container.addEventListener('input', e => { if (!outputArea.contains(e.target)) clearFileResult(); }, true);
     const setFiles = (fileList) => {
+      clearFileResult();
       window.kitActiveFiles = Array.from(fileList || []);
       if (window.kitActiveFiles.length) {
         chosen.innerText = window.kitActiveFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(' • ');
@@ -432,6 +449,7 @@
     };
     input.onchange = () => {
       setFiles(input.files);
+      input.value = "";
       triggerFileChange();
     };
     ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
@@ -493,7 +511,10 @@
         return;
       }
       try {
+        if (runBtn.disabled) return;
         runBtn.disabled = true;
+        container.inert = true;
+        window.kitLastBlob = window.processedBlob = null;
         revokePreviewUrl(outputArea);
         outputArea.innerHTML = `
           <div class="boxy-card p-4 text-xs font-mono font-bold flex items-center gap-3" style="background:var(--card-bg)">
@@ -504,6 +525,7 @@
       } catch (err) {
         renderFileError(err);
       } finally {
+        container.inert = false;
         runBtn.disabled = false;
       }
     };
@@ -566,10 +588,24 @@
     const extra = container.querySelector('#kit-extra-out');
     const runBtn = container.querySelector('#kit-run-btn');
 
+    let revision = 0, result = null;
+    const download = container.querySelector('#kit-dl-out');
+    const invalidate = () => {
+      revision++;
+      download.disabled = true;
+      result = window.kitLastBlob = window.processedBlob = null;
+      out.value = '';
+      revokePreviewUrl(extra);
+      extra.replaceChildren();
+    };
+    container.addEventListener('input', invalidate, true);
+    invalidate();
     const run = async () => {
+      invalidate();
+      const token = revision;
       try {
-        revokePreviewUrl(extra);
         const res = await transformFn(inA.value, inB ? inB.value : '', container, extra);
+        if (revision !== token) return;
         if (typeof res === 'string') {
           out.value = res;
           const blob = new Blob([res], { type: 'text/plain;charset=utf-8' });
@@ -596,7 +632,13 @@
             }
           }
         }
+        if (window.kitLastBlob?.size) {
+          result = {blob:window.kitLastBlob, name:window.kitLastFilename};
+          download.disabled = false;
+        }
       } catch (e) {
+        if (revision !== token) return;
+        invalidate();
         out.value = `Error: ${e.message}`;
         extra.innerHTML = `
           <div class="kit-error-card p-3 rounded-xl bg-red-500/15 border-2 border-red-500 flex flex-wrap items-center justify-between gap-2">
@@ -618,8 +660,7 @@
     container.querySelector('#kit-clear-in').onclick = () => { inA.value = ''; if (inB) inB.value = ''; run(); };
     container.querySelector('#kit-copy-out').onclick = () => copyText(out.value);
     container.querySelector('#kit-dl-out').onclick = () => {
-      const b = window.kitLastBlob || new Blob([out.value], { type: 'text/plain;charset=utf-8' });
-      downloadBlob(b, window.kitLastFilename || outputFilename);
+      if (result) downloadBlob(result.blob, result.name);
     };
     if (live) {
       inA.addEventListener('input', run);
@@ -630,7 +671,7 @@
       });
     }
     window.kitExecuteCurrent = run;
-    setTimeout(run, 10);
+    if (secondaryLabel !== 'Encryption Password') setTimeout(() => { if (revision === 1) run(); }, 10);
     return { run, inA, inB, out, extra };
   }
 

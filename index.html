@@ -2213,7 +2213,7 @@
       </div>
     </div>
 
-    <!-- VIEW: EXTENDED JELLYKIT × PDFZEN WORKSPACE (545+ Tools) -->
+    <!-- VIEW: EXTENDED PDFZEN STUDIO WORKSPACE (545+ Tools) -->
     <div id="view-kit-tool" class="view-panel hidden max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-10">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-6">
         <button onclick="router.navigate('home')" class="btn-boxy px-4 sm:px-5 py-2 sm:py-2.5 min-h-[40px] bg-card-bg text-xs sm:text-sm font-bold flex items-center gap-2 group" style="background-color: var(--card-bg);">
@@ -2770,8 +2770,33 @@
       }
     }
 
+    window.checkReleaseHold = (id) => {
+      if (!Array.isArray(window.PDFZEN_HOLDS) || !window.PDFZEN_HOLDS.includes(id)) return false;
+      const homeView = document.getElementById('view-home');
+      const toolView = document.getElementById('view-tool');
+      const univView = document.getElementById('view-universal');
+      const kitView = document.getElementById('view-kit-tool');
+      if (homeView) homeView.classList.add('hidden');
+      if (toolView) toolView.classList.add('hidden');
+      if (univView) univView.classList.add('hidden');
+      if (kitView) {
+        kitView.classList.remove('hidden');
+        const titleEl = document.getElementById('kit-tool-title');
+        const descEl = document.getElementById('kit-tool-desc');
+        const badgeEl = document.getElementById('kit-tool-badge');
+        const stageEl = document.getElementById('kit-tool-stage');
+        if (titleEl) titleEl.textContent = 'Temporarily Unavailable';
+        if (descEl) descEl.textContent = 'This tool is paused under a safety and accuracy review hold.';
+        if (badgeEl) badgeEl.textContent = 'REVIEW HOLD';
+        if (stageEl) {
+          stageEl.innerHTML = '<div class="boxy-card p-6 sm:p-8 text-center space-y-4" style="background:var(--card-bg)"><p class="text-sm font-bold opacity-90">To protect your files and prevent misleading results, <code>' + escapeXml(id) + '</code> is temporarily disabled until independent verification completes.</p><button type="button" onclick="router.navigate(\'home\')" class="btn-boxy px-6 py-2.5 bg-brand-yellow text-black text-xs font-black">Return to PDFZen Tools</button></div>';
+        }
+      }
+      return true;
+    };
     const router = window.router = {
       navigate(target, updateHash = true) {
+        if (window.PDFZEN_HOLDS && window.checkReleaseHold(target)) return;
         if (window.speechSynthesis) {
           window.speechSynthesis.cancel();
         }
@@ -3024,6 +3049,9 @@
     async function handleSelectedFiles(files) {
       if (!files || files.length === 0) return;
 
+      if (files.some(file => !file.size)) { showToast('Empty files cannot be processed.', 'error'); return; }
+      const selectedCount = files.length;
+
       if (currentTool.id === 'jpg-to-pdf') {
         files = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(f.name));
         if (files.length === 0) {
@@ -3038,6 +3066,9 @@
         }
       }
 
+      if (files.length !== selectedCount || (!currentTool.allowMultiple && files.length > 1)) {
+        showToast('Choose only supported files in the requested quantity.', 'error'); return;
+      }
       // 5 GB Memory Limit for Sensitive Tools (security, encryption, redaction, signatures)
       const isSensitiveTool = currentTool && (currentTool.category === 'secure' || currentTool.id === 'sign' || currentTool.id === 'protect' || currentTool.id === 'unlock' || currentTool.id === 'redact-pdf');
       const MAX_SENSITIVE_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
@@ -3068,7 +3099,7 @@
 
         if (currentTool.id !== 'jpg-to-pdf') {
           try {
-            const pdfDoc = await PDFLib.PDFDocument.load(item.bytes, { ignoreEncryption: true });
+            const pdfDoc = await PDFLib.PDFDocument.load(item.bytes, { ignoreEncryption: false });
             item.doc = pdfDoc;
             item.numPages = pdfDoc.getPageCount();
           } catch (err) {
@@ -3102,7 +3133,7 @@
       
       let summaryText = "";
       if (loadedFiles.length === 1) {
-        summaryText = `<strong class="uppercase">${loadedFiles[0].name}</strong> (${formatBytes(loadedFiles[0].size)}${loadedFiles[0].numPages ? ` • ${loadedFiles[0].numPages} pages` : ''})`;
+        summaryText = `<strong class="uppercase">${escapeXml(loadedFiles[0].name)}</strong> (${formatBytes(loadedFiles[0].size)}${loadedFiles[0].numPages ? ` • ${loadedFiles[0].numPages} pages` : ''})`;
       } else {
         const totalSize = loadedFiles.reduce((acc, cur) => acc + cur.size, 0);
         summaryText = `<strong class="uppercase">${loadedFiles.length} files loaded</strong> (${formatBytes(totalSize)} total)`;
@@ -3217,7 +3248,7 @@
               <div class="flex items-center gap-3">
                 <span class="material-symbols-outlined font-black">drag_indicator</span>
                 <span class="w-7 h-7 rounded-lg bg-black text-white text-xs font-mono font-black flex items-center justify-center">${idx + 1}</span>
-                <span class="text-sm font-black uppercase truncate max-w-xs sm:max-w-md">${file.name}</span>
+                <span class="text-sm font-black uppercase truncate max-w-xs sm:max-w-md">${escapeXml(file.name)}</span>
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-xs font-mono font-black">${file.numPages || '?'} PGS</span>
@@ -3469,7 +3500,7 @@
               <input type="radio" name="compress-level" value="extreme" class="text-black focus:ring-black"/>
             </div>
             <strong class="block font-black uppercase text-base">High Compression</strong>
-            <p class="text-xs font-bold mt-1 opacity-90">Smallest possible file size. Ideal for email limits and fast sharing.</p>
+            <p class="text-xs font-bold mt-1 opacity-90">May rasterize whole pages to JPEG at ~61 dpi. Text, links and forms are lost if rasterized.</p>
           </label>
 
           <label class="boxy-card p-5 cursor-pointer bg-brand-pink text-white flex flex-col justify-between transition-colors">
@@ -3478,7 +3509,7 @@
               <input type="radio" name="compress-level" value="recommended" checked class="text-black focus:ring-black"/>
             </div>
             <strong class="block font-black uppercase text-base">Balanced Quality</strong>
-            <p class="text-xs font-bold mt-1 opacity-90">Optimal ratio between crisp visual clarity and significant size drop.</p>
+            <p class="text-xs font-bold mt-1 opacity-90">May rasterize whole pages to JPEG at ~83 dpi. Text, links and forms are lost if rasterized.</p>
           </label>
 
           <label class="boxy-card p-5 cursor-pointer hover:bg-brand-cyan hover:text-black flex flex-col justify-between transition-colors" style="background-color: var(--card-bg)">
@@ -3487,7 +3518,7 @@
               <input type="radio" name="compress-level" value="low" class="text-black focus:ring-black"/>
             </div>
             <strong class="block font-black uppercase text-base">Light Compression</strong>
-            <p class="text-xs font-bold mt-1 opacity-90">Maximum image quality preservation with structural optimization.</p>
+            <p class="text-xs font-bold mt-1 opacity-90">Repack PDF objects without rendering pages. A smaller output is not guaranteed.</p>
           </label>
         </div>
       `;
@@ -3568,9 +3599,9 @@
           <div class="space-y-2">
             <label class="text-sm font-black uppercase">Render Resolution / DPI</label>
             <select id="pdf2jpg-scale" class="w-full bg-black/10 border-3 border-black rounded-xl p-3 text-sm font-black outline-none" style="color: var(--fg)">
-              <option value="1.5" class="bg-neutral-900 text-white">Standard (150 DPI)</option>
-              <option value="2.0" selected class="bg-neutral-900 text-white">High Definition (200 DPI)</option>
-              <option value="3.0" class="bg-neutral-900 text-white">Ultra Print Quality (300 DPI)</option>
+              <option value="150" class="bg-neutral-900 text-white">Standard (150 DPI)</option>
+              <option value="200" selected class="bg-neutral-900 text-white">High Definition (200 DPI)</option>
+              <option value="300" class="bg-neutral-900 text-white">Ultra Print Quality (300 DPI)</option>
             </select>
           </div>
         </div>
@@ -4535,7 +4566,7 @@
           let pDoc = null;
           let numPages = 1;
           try {
-            pDoc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+            pDoc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: false });
             numPages = pDoc.getPageCount();
           } catch(err){}
           loadedFiles[1] = { file, name: file.name, size: file.size, bytes, doc: pDoc, numPages };
@@ -4817,7 +4848,7 @@
 
         <div class="p-3.5 rounded-xl bg-brand-yellow/15 border-2 border-black text-xs font-mono font-bold flex items-center gap-2">
           <span class="material-symbols-outlined text-brand-yellow font-black">aspect_ratio</span>
-          <span>Lossless vector operation: page elements remain sharp vector text, MediaBox and CropBox are adjusted.</span>
+          <span>Only visible page boundaries change. Hidden content remains recoverable. This is not redaction.</span>
         </div>
       `;
       container.appendChild(wrapper);
@@ -4933,7 +4964,7 @@
 
       let title = '', author = '', subject = '', keywords = '', producer = '', creator = '';
       try {
-        const doc = (loadedFiles[0] && loadedFiles[0].doc) || (loadedFiles[0] ? await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true }) : null);
+        const doc = (loadedFiles[0] && loadedFiles[0].doc) || (loadedFiles[0] ? await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: false }) : null);
         if (doc) {
           title = doc.getTitle() || '';
           author = doc.getAuthor() || '';
@@ -5172,6 +5203,10 @@
     // ==========================================
     async function executeCurrentTool() {
     window.executeCurrentTool = executeCurrentTool;
+      processedBlob = window.processedBlob = null;
+      const oldDownload = document.getElementById('main-download-btn');
+      if (oldDownload && oldDownload.href && oldDownload.href.startsWith('blob:')) URL.revokeObjectURL(oldDownload.href);
+      if (oldDownload) oldDownload.removeAttribute('href');
       const errBanner = document.getElementById('tool-error-banner');
       if (errBanner) { errBanner.classList.add('hidden'); errBanner.innerHTML = ''; }
       document.getElementById('config-step').classList.add('hidden');
@@ -5225,8 +5260,9 @@
           if (p) p.innerText = err.message || 'Unexpected error';
           errBanner.classList.remove('hidden');
         }
+        processedBlob = window.processedBlob = null;
         window.lastExecutionError = err;
-        throw err;
+        return;
       }
     }
 
@@ -5499,7 +5535,7 @@
       let methodLabel = 'Original Kept (Already Optimal)';
 
       try {
-        const cleanDoc = await PDFLib.PDFDocument.load(origBytes, { ignoreEncryption: true, updateMetadata: false });
+        const cleanDoc = await PDFLib.PDFDocument.load(origBytes, { ignoreEncryption: false, updateMetadata: false });
         const losslessBytes = await cleanDoc.save({ useObjectStreams: true });
         if (losslessBytes.length < bestBytes.length) {
           bestBytes = losslessBytes;
@@ -5548,13 +5584,13 @@
       }
 
       updateProgress(92, "Comparing smallest valid output...");
+      if (methodLabel === 'Original Kept (Already Optimal)' || bestBytes.length >= origSize) throw new Error('No smaller PDF was produced. Keep your original file.');
+      const verified = await PDFLib.PDFDocument.load(bestBytes);
+      if (verified.getPageCount() !== loadedFiles[0].numPages) throw new Error('Output page count mismatch.');
       processedBlob = new Blob([bestBytes], { type: 'application/pdf' });
       processedFilename = `compressed_${loadedFiles[0].name}`;
-
-      const savedPercent = Math.max(0, Math.round((1 - (processedBlob.size / origSize)) * 100));
-      const badgeText = savedPercent > 0
-        ? `REDUCED BY ${savedPercent}% (${methodLabel})`
-        : `ALREADY OPTIMAL (0% CHANGE — ${methodLabel})`;
+      const savedPercent = ((1 - processedBlob.size / origSize) * 100).toFixed(2);
+      const badgeText = `REDUCED BY ${savedPercent}% (${methodLabel})`;
       document.getElementById('download-info').innerHTML = `
         <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-xs sm:text-sm font-black inline-block mb-2">${badgeText}</span><br/>
         Original: ${formatBytes(origSize)} &rarr; Output: ${formatBytes(processedBlob.size)}
@@ -5569,7 +5605,7 @@
 
       try {
         doc = await PDFLib.PDFDocument.load(raw, {
-          ignoreEncryption: true,
+          ignoreEncryption: false,
           updateMetadata: false
         });
       } catch (primaryErr) {
@@ -5599,7 +5635,7 @@
           const endSlice = eofIdx > hdrIdx ? eofIdx + 5 : raw.length;
           const trimmed = raw.slice(hdrIdx, endSlice);
           try {
-            doc = await PDFLib.PDFDocument.load(trimmed, { ignoreEncryption: true, updateMetadata: false });
+            doc = await PDFLib.PDFDocument.load(trimmed, { ignoreEncryption: false, updateMetadata: false });
           } catch (trimErr) {
             doc = null;
           }
@@ -5712,7 +5748,7 @@
     // 9. PDF TO JPG
     async function runPdfToJpg() {
       const format = document.getElementById('pdf2jpg-format').value;
-      const scale = parseFloat(document.getElementById('pdf2jpg-scale').value);
+      const scale = Number(document.getElementById('pdf2jpg-scale').value) / 72;
       const isPng = format === 'image/png';
       const ext = isPng ? 'png' : 'jpg';
 
@@ -5865,19 +5901,23 @@
       const pdf = await pdfjsLib.getDocument({ data: safePdfData(loadedFiles[0].bytes) }).promise;
       let fullText = "";
 
+      const blankPages = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         updateProgress(40 + Math.floor((i / pdf.numPages) * 50), `Extracting text from page ${i}...`);
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
         const pageText = textContent.items.map(item => item.str).join(' ');
+        if (!pageText.trim()) blankPages.push(i);
         fullText += `--- PAGE ${i} ---\n\n${pageText}\n\n`;
       }
-
+      const total = pdf.numPages;
+      await pdf.destroy();
+      if (blankPages.length === total) throw new Error('No selectable text found. Scanned pages need OCR.');
       currentOcrText = fullText;
       processedBlob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
       processedFilename = `extracted_text_${Date.now()}.txt`;
       document.getElementById('download-info').innerHTML = `
-        <span class="block mb-2 font-black uppercase">Extracted ${fullText.length} characters</span>
+        <span class="block mb-2 font-black uppercase">Text layer only. ${blankPages.length ? `No text on pages ${blankPages.join(', ')}` : `Read ${total} pages`}</span>
         <button type="button" aria-label="Copy extracted text to clipboard" onclick="copyOcrText()" class="btn-boxy px-4 py-2 bg-brand-yellow text-black text-xs font-black">
           Copy Text to Clipboard
         </button>
@@ -6390,7 +6430,7 @@ ${rowsXml}  </sheetData>
       if (!window.PdfSecurity) throw new Error("PDF encryption module is not loaded yet.");
 
       updateProgress(35, "Sanitizing tracking metadata & author tags...");
-      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true });
+      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: false });
 
       doc.setTitle('');
       doc.setAuthor('');
@@ -6481,7 +6521,7 @@ ${rowsXml}  </sheetData>
       } else {
         // Document is not encrypted: save directly with PDF-Lib to preserve 100% vector fidelity
         updateProgress(75, "Sanitizing permissions & re-saving unencrypted vector document...");
-        const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true });
+        const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: false });
         const bytes = await doc.save();
         processedBlob = new Blob([bytes], { type: 'application/pdf' });
         processedFilename = `unlocked_${loadedFiles[0].name}`;
@@ -7078,7 +7118,7 @@ ${rowsXml}  </sheetData>
     // 24. CROP PDF
     async function runCrop() {
       updateProgress(30, "Re-computing page viewport coordinates in pdf-lib...");
-      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true });
+      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: false });
 
       let topPct = Math.max(0, (parseFloat(document.getElementById('crop-top')?.value || '0') || 0) / 100);
       let bottomPct = Math.max(0, (parseFloat(document.getElementById('crop-bottom')?.value || '0') || 0) / 100);
@@ -7128,7 +7168,7 @@ ${rowsXml}  </sheetData>
       const formula = document.getElementById('grayscale-formula')?.value || 'bt601';
       const dpi = parseInt(document.getElementById('grayscale-dpi')?.value || '150');
       const isInvert = document.getElementById('grayscale-invert')?.checked === true;
-      const scale = dpi === 300 ? 2.5 : (dpi === 96 ? 1.0 : 1.5);
+      const scale = dpi / 72;
 
       for (let p = 1; p <= pdf.numPages; p++) {
         updateProgress(20 + Math.floor((p / pdf.numPages) * 70), `Applying monochrome filter to page ${p} of ${pdf.numPages}...`);
@@ -7187,7 +7227,7 @@ ${rowsXml}  </sheetData>
     // 26. METADATA EDITOR
     async function runMetadata() {
       updateProgress(35, "Reading document dictionary and info tags...");
-      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true });
+      const doc = await PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: false });
 
       const title = document.getElementById('meta-title')?.value || '';
       const author = document.getElementById('meta-author')?.value || '';
@@ -7253,26 +7293,15 @@ ${rowsXml}  </sheetData>
     // ==========================================
     function parsePageRanges(str, maxPages) {
       const indices = [];
-      const parts = str.split(',');
-
-      parts.forEach(part => {
-        part = part.trim();
-        if (part.includes('-')) {
-          const [startStr, endStr] = part.split('-');
-          const start = Math.max(1, parseInt(startStr));
-          const end = Math.min(maxPages, parseInt(endStr));
-          for (let i = start; i <= end; i++) {
-            indices.push(i - 1);
-          }
-        } else {
-          const p = parseInt(part);
-          if (p >= 1 && p <= maxPages) {
-            indices.push(p - 1);
-          }
-        }
-      });
-
-      return Array.from(new Set(indices)).sort((a, b) => a - b);
+      for (const part of str.split(',')) {
+        const match = /^\s*([1-9]\d*)\s*(?:-\s*([1-9]\d*))?\s*$/.exec(part);
+        if (!match) throw new Error('Invalid page number or range.');
+        const start = Number(match[1]), end = Number(match[2] || match[1]);
+        if (end < start || end > maxPages) throw new Error(`Choose ascending ranges within 1–${maxPages}.`);
+        if (indices.length + end - start + 1 > 10000) throw new Error('Too many page selections (maximum 10,000).');
+        for (let i = start; i <= end; i++) indices.push(i - 1);
+      }
+      return indices;
     }
 
     function formatBytes(bytes, decimals = 1) {
@@ -7834,6 +7863,11 @@ ${rowsXml}  </sheetData>
 
     async function handleUniversalFileInput(file) {
       if (!file) return;
+      if (!file.size || !/\.(pdf|docx|pptx|xlsx|csv|txt|md|markdown|html?|jpe?g|png|webp|svg|json|bmp|gif|doc|xls|ppt)$/i.test(file.name)) {
+        resetUniversalWorkspace();
+        showToast('Empty or unsupported file. Choose a listed format.', 'error');
+        return;
+      }
       if (file.size > 150 * 1024 * 1024) {
         showToast(`Loading large file (${formatBytes(file.size)}) into local RAM... hardware acceleration active`, "info");
       }
@@ -7996,7 +8030,7 @@ ${rowsXml}  </sheetData>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="space-y-1.5">
               <label class="text-xs font-black uppercase">Document Title</label>
-              <input type="text" id="univ-opt-doc-title" value="${docDefaultTitle}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
+              <input type="text" id="univ-opt-doc-title" value="${escapeXml(docDefaultTitle)}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
             </div>
             <div class="space-y-1.5">
               <label class="text-xs font-black uppercase">Font Family</label>
@@ -8076,7 +8110,7 @@ ${rowsXml}  </sheetData>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="space-y-1.5">
               <label class="text-xs font-black uppercase">Document Title</label>
-              <input type="text" id="univ-opt-doc-title" value="${docDefaultTitle}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
+              <input type="text" id="univ-opt-doc-title" value="${escapeXml(docDefaultTitle)}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
             </div>
             <div class="space-y-1.5">
               <label class="text-xs font-black uppercase">Font Family</label>
@@ -8156,7 +8190,7 @@ ${rowsXml}  </sheetData>
             </div>
             <div class="space-y-1.5">
               <label class="text-xs font-black uppercase">Document Title</label>
-              <input type="text" id="univ-opt-doc-title" value="${docDefaultTitle}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
+              <input type="text" id="univ-opt-doc-title" value="${escapeXml(docDefaultTitle)}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
             </div>
           </div>
         `;
@@ -8300,6 +8334,7 @@ ${rowsXml}  </sheetData>
           throw new Error(`Format ${src} conversion pipeline not recognized.`);
         }
 
+        if (!univState.convertedBlob?.size) throw new Error('No output was produced.');
         updateUnivProgress(100, "Done!", "Conversion successful!");
         if (univState.downloadTimer) clearTimeout(univState.downloadTimer);
         univState.downloadTimer = setTimeout(() => {
@@ -8308,7 +8343,7 @@ ${rowsXml}  </sheetData>
         }, 300);
 
       } catch (err) {
-        console.error("Universal conversion error:", err);
+        univState.convertedBlob = null;
         showToast(`Conversion failed: ${err.message}`, "error");
         document.getElementById('univ-progress-step').classList.add('hidden');
         document.getElementById('univ-config-step').classList.remove('hidden');
@@ -9728,9 +9763,25 @@ ${rowsXml}  </sheetData>
     }
 
     // Text / Markdown to Word (.docx)
+    function readConversionText(src) {
+      let text = new TextDecoder('utf-8', { fatal: true }).decode(univState.bytes);
+      if (text.includes('\0')) throw new Error('Expected a UTF-8 text file.');
+      if (src === 'html') {
+        const template = document.createElement('template');
+        template.innerHTML = text;
+        const tree = template.content;
+        tree.querySelectorAll('head,title,style,script,template,noscript,iframe,object,svg,[hidden]').forEach(n => n.remove());
+        tree.querySelectorAll('br,p,li,div,tr,h1,h2,h3,h4,h5,h6,section,article').forEach(n => n.after('\n'));
+        tree.querySelectorAll('td,th').forEach(n => n.after('\t'));
+        text = tree.textContent.trim();
+      }
+      if (!text.trim()) throw new Error('No readable text found.');
+      return text;
+    }
+
     async function runUnivTextToDocx(srcFormat, baseName) {
       updateUnivProgress(40, "Packaging text paragraphs into Word (.docx)...");
-      const text = new TextDecoder().decode(univState.bytes);
+      const text = readConversionText(srcFormat);
       const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
 
       const font = document.getElementById('univ-opt-doc-font')?.value || 'Calibri';
@@ -9808,7 +9859,7 @@ ${rowsXml}  </sheetData>
 
     // Text to Text
     async function runUnivTextToTxt(srcFormat, baseName) {
-      univState.convertedBlob = new Blob([univState.bytes], { type: 'text/plain;charset=utf-8' });
+      univState.convertedBlob = new Blob([readConversionText(srcFormat)], { type: 'text/plain;charset=utf-8' });
       univState.convertedFilename = `${baseName}.txt`;
     }
 
@@ -10416,7 +10467,6 @@ ${rowsXml}  </sheetData>
   <script defer src="/js/utils/icons.js"></script>
   <script defer src="/js/utils/theme-engine.js"></script>
   <script defer src="/js/utils/crypto-codec.js"></script>
-  <script defer src="/js/utils/pdf-security.js"></script>
   <script defer src="/js/utils/media-codecs.js"></script>
   <script defer src="/js/utils/barcode-qr.js"></script>
   <script defer src="/js/utils/parsers.js"></script>

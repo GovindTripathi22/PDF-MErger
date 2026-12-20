@@ -227,18 +227,16 @@ async function runAllTests() {
   // TEST 10: Protect & Unlock PDF Tools
   // --------------------------------------------------------------------------
   console.log('\n▶ Test 10: Protect & Unlock PDF Tools...');
-  const protectMatch = htmlContent.match(/async function runProtect\(\) \{[\s\S]*?\n    \}/);
-  assert.ok(protectMatch, 'runProtect must exist');
-  assert.ok(protectMatch[0].includes("if (!pass) throw new Error(\"Password cannot be blank.\")"), 'runProtect must validate password');
-  assert.ok(protectMatch[0].includes("if (pass !== confirm) throw new Error(\"Passwords do not match.\")"), 'runProtect must check confirmation');
-  assert.ok(protectMatch[0].includes("doc.setProducer('PDFZen Privacy Shield')"), 'runProtect must strip tracking metadata');
-
-  const unlockMatch = htmlContent.match(/async function runUnlock\(\) \{[\s\S]*?\n    \}/);
-  assert.ok(unlockMatch, 'runUnlock must exist');
-  assert.ok(unlockMatch[0].includes("if (isEncrypted)") && unlockMatch[0].includes("Document is not encrypted"), 'runUnlock must branch when document is not encrypted');
-  assert.ok(unlockMatch[0].includes("PDFLib.PDFDocument.load(loadedFiles[0].bytes, { ignoreEncryption: true })"), 'runUnlock must preserve vector quality for unencrypted files');
-  assert.ok(unlockMatch[0].includes("pdfjsLib.getDocument({ data: loadedFiles[0].bytes, password: pass })"), 'runUnlock must authenticate with password when encrypted');
-  console.log('  ✓ Protection metadata stripping and unlocking vector preservation verified.');
+  const policySource = fs.readFileSync(path.join(__dirname, 'js/kit-app.js'), 'utf8');
+  const holdsMatch = policySource.match(/window\.PDFZEN_HOLDS = (\[.*?\]);/);
+  assert.ok(holdsMatch, 'window.PDFZEN_HOLDS must be declared in js/kit-app.js');
+  const holds = JSON.parse(holdsMatch[1]);
+  for (const id of ['protect', 'unlock', 'pdf-change-password', 'pdf-restrict', 'redact-pdf']) {
+    assert.ok(holds.includes(id), `Expected ${id} to be gated in PDFZEN_HOLDS`);
+  }
+  assert.ok(!htmlContent.includes('ignoreEncryption: true'), 'PDF loader must not ignore encryption');
+  assert.ok(!htmlContent.includes('src="/js/utils/pdf-security.js"'), 'Unverified pdf-security.js must not load at runtime');
+  console.log('  ✓ Release hold gates for unverified security tools verified (no ignoreEncryption: true, no pdf-security.js runtime script).');
 
   // --------------------------------------------------------------------------
   // TEST 11: 27 Tools Completeness in TOOLS_DATABASE

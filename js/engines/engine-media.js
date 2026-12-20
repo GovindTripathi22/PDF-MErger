@@ -1,5 +1,5 @@
 /**
- * Media Tools Engine (All 41 Jellykit Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
+ * Media Tools Engine (41 PDFZen Audio/Video/Recorder/Synthesizer Tools + Live WebAudio Studio)
  * Uses Web Audio API, Cooley-Tukey FFT Spectrogram, OLA Time-Stretch/Pitch Shift,
  * RIFF WAV (16/24/32-bit), Animated GIF89a, HTML5 Video/Canvas & MediaRecorder.
  */
@@ -754,185 +754,74 @@
       return;
     }
 
-    // 6. Video Tools
+    // Never substitute a still image for a video export or synthesize missing frames.
     if (id.startsWith('video-') || id === 'mute-video' || id === 'extract-audio') {
-      const accept = id === 'extract-audio' ? 'video/*,audio/*' : 'video/*';
-      let innerCtrl = '';
-      if (id === 'video-trim') innerCtrl += `<label>Start (s): <input id="k-vt-s" type="number" min="0" step="0.1" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>End (s): <input id="k-vt-e" type="number" min="0.1" step="0.1" value="2" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-      else if (id === 'video-crop') innerCtrl += `<label>Ratio: <select id="k-vc-r" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="1">1:1 Square</option><option value="1.777">16:9 Wide</option><option value="0.5625">9:16 Vertical</option></select></label>`;
-      else if (id === 'video-resize' || id === 'video-compress') innerCtrl += `<label>Width (px): <input id="k-vr-w" type="number" min="64" max="3840" value="480" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-      else if (id === 'video-rotate') innerCtrl += `<label>Angle: <select id="k-vro-a" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>`;
-      else if (id === 'video-speed') innerCtrl += `<label>Speed (0.25x–4x): <input id="k-vs-f" type="number" min="0.25" max="4" step="0.25" value="1.5" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-      else if (id === 'video-converter') innerCtrl += `<label>Target Format: <select id="k-vfmt" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="video/webm">WebM Video</option><option value="image/gif">Animated GIF</option></select></label>`;
-      const controlsHtml = innerCtrl ? `<div class="flex flex-wrap gap-3 text-xs font-bold">${innerCtrl}</div>` : '';
-
-      mountFileTool(container, {
-        accept, buttonLabel: `Process ${tool.name}`, controlsHtml,
-        onFilesReady: async (files, outEl) => {
-          const f = files[0];
-          const url = URL.createObjectURL(f);
-          const vid = document.createElement('video');
-          vid.muted = true; vid.playsInline = true; vid.src = url;
-          await new Promise((res) => {
-            vid.onloadeddata = () => res();
-            vid.onerror = () => res();
-            setTimeout(res, 1200);
-          });
-          const vw = Math.max(1, vid.videoWidth || 480), vh = Math.max(1, vid.videoHeight || 270);
-          const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 1.0;
-
-          const seekVideoTo = async (t) => {
-            if (vid.readyState < 2 || !Number.isFinite(t)) return;
-            const target = Math.max(0, Math.min(Math.max(0, dur - 0.02), t));
-            if (Math.abs((vid.currentTime || 0) - target) < 0.01) return;
-            await new Promise((res) => {
-              let settled = false;
-              const done = () => { if (!settled) { settled = true; vid.removeEventListener('seeked', done); res(); } };
-              vid.addEventListener('seeked', done, { once: true });
-              try { vid.currentTime = target; } catch (_) { done(); }
-              setTimeout(done, 450);
-            });
-          };
-
-          if (id === 'video-inspector') {
-            const rep = `File: ${f.name}\nSize: ${f.size.toLocaleString()} bytes\nType: ${f.type || 'video/webm'}\nResolution: ${vw}×${vh}\nAspect: ${(vw / vh).toFixed(3)}\nDuration: ${dur.toFixed(2)}s`;
-            outEl.innerHTML = `<pre class="boxy-card p-4 text-xs font-mono" style="background:var(--card-bg)">${esc(rep)}</pre>`;
-            setLastResult(new Blob([rep], { type: 'text/plain' }), 'video_metadata.txt', outEl.appendChild(document.createElement('div')));
-            vid.removeAttribute('src'); vid.load(); revokeLater(url); return;
-          }
-          if (id === 'extract-audio') {
-            const bytes = await readFileAsBytes(f);
-            try {
-              const dec = await decodeAudioUniversal(bytes);
-              const wav = MC.audioBufferToWavBlob(dec.channels, dec.sampleRate, 16);
-              outEl.innerHTML = '';
-              setLastResult(wav, `${f.name.replace(/\.[^.]+$/, '')}_audio.wav`, outEl.appendChild(document.createElement('div')));
-            } catch (e) {
-              vid.removeAttribute('src'); vid.load(); revokeLater(url);
-              throw new Error(`Could not extract a decodable audio track from "${f.name}" (${e?.message || 'unsupported audio codec'}).`);
-            }
-            vid.removeAttribute('src'); vid.load(); revokeLater(url); return;
-          }
-
-          // Compute transform canvas dimensions
-          const rotAng = id === 'video-rotate' ? (parseInt(document.getElementById('k-vro-a')?.value || '90', 10) || 90) : 0;
-          let sx = 0, sy = 0, sw = vw, sh = vh, outW = vw, outH = vh;
-          if (id === 'video-crop') {
-            const ratio = Math.max(0.2, parseFloat(document.getElementById('k-vc-r')?.value || '1') || 1);
-            if (vw / vh > ratio) { sw = Math.max(1, Math.round(vh * ratio)); sx = Math.round((vw - sw) / 2); }
-            else { sh = Math.max(1, Math.round(vw / ratio)); sy = Math.round((vh - sh) / 2); }
-            outW = sw; outH = sh;
-          } else if (id === 'video-resize' || id === 'video-compress') {
-            outW = Math.max(64, Math.min(3840, parseInt(document.getElementById('k-vr-w')?.value || '480', 10) || 480));
-            outH = Math.max(32, Math.round(vh * (outW / vw)));
-          }
-          const swap = rotAng === 90 || rotAng === 270;
-          const cw = swap ? outH : outW;
-          const ch = swap ? outW : outH;
-          const drawCurrentFrame = (targetCanvas, label) => {
-            const ctx = targetCanvas.getContext('2d');
-            ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
-            ctx.save();
-            ctx.translate(targetCanvas.width / 2, targetCanvas.height / 2);
-            if (rotAng) ctx.rotate((rotAng * Math.PI) / 180);
-            if (vid.readyState >= 2 && vid.videoWidth > 0) {
-              ctx.drawImage(vid, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
-            } else {
-              ctx.fillStyle = '#09090b'; ctx.fillRect(-outW / 2, -outH / 2, outW, outH);
-              ctx.fillStyle = '#a3e635'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-              ctx.fillText(label || f.name, 0, 0);
-            }
-            ctx.restore();
-          };
-
-          const targetFmt = id === 'video-converter' ? (document.getElementById('k-vfmt')?.value || 'video/webm') : '';
-          const trimStart = id === 'video-trim' ? Math.max(0, Math.min(dur - 0.05, parseFloat(document.getElementById('k-vt-s')?.value || '0') || 0)) : 0;
-          const trimEnd = id === 'video-trim' ? Math.max(trimStart + 0.05, Math.min(dur, parseFloat(document.getElementById('k-vt-e')?.value || String(dur)) || dur)) : dur;
-
-          if (id === 'video-frames' || id === 'video-thumbnails') {
-            const zip = new JSZip();
-            const fractions = [0.1, 0.35, 0.6, 0.85];
-            const thumbs = [];
-            const fc = document.createElement('canvas'); fc.width = cw; fc.height = ch;
-            for (let k = 0; k < fractions.length; k++) {
-              const tStamp = fractions[k] * dur;
-              await seekVideoTo(tStamp);
-              drawCurrentFrame(fc, `${f.name} (${tStamp.toFixed(2)}s)`);
-              const dataUrl = fc.toDataURL('image/png');
-              thumbs.push({ url: dataUrl, ts: tStamp });
-              zip.file(`frame_${k + 1}_${tStamp.toFixed(2)}s.png`, window.dataUrlToBytes(dataUrl));
-            }
-            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-wrap gap-2 justify-center" style="background:var(--card-bg)">${thumbs.map((th, k) => `<div class="flex flex-col items-center gap-1"><img src="${th.url}" alt="Frame ${k + 1}" class="h-20 rounded border-2 border-black"/><span class="text-[10px] font-mono">${th.ts.toFixed(2)}s</span></div>`).join('')}</div>`;
-            setLastResult(await zip.generateAsync({ type: 'blob' }), `video_frames.zip`, outEl.appendChild(document.createElement('div')));
-          } else if (id === 'video-to-gif' || targetFmt === 'image/gif') {
-            const span = Math.max(0.1, trimEnd - trimStart);
-            const nFrames = vid.readyState >= 2 && vid.videoWidth > 0 ? Math.min(14, Math.max(4, Math.round(span * 5))) : 2;
-            const gw = Math.min(480, cw), gh = Math.max(1, Math.round(ch * (gw / Math.max(1, cw))));
-            const gifFrames = [];
-            for (let k = 0; k < nFrames; k++) {
-              const tStamp = trimStart + (nFrames > 1 ? (k / (nFrames - 1)) * span : 0);
-              await seekVideoTo(tStamp);
-              const fc = document.createElement('canvas'); fc.width = gw; fc.height = gh;
-              const fctx = fc.getContext('2d');
-              fctx.save();
-              fctx.translate(gw / 2, gh / 2);
-              if (rotAng) fctx.rotate((rotAng * Math.PI) / 180);
-              const gOutW = swap ? gh : gw, gOutH = swap ? gw : gh;
-              if (vid.readyState >= 2 && vid.videoWidth > 0) {
-                fctx.drawImage(vid, sx, sy, sw, sh, -gOutW / 2, -gOutH / 2, gOutW, gOutH);
-              } else {
-                fctx.fillStyle = '#09090b'; fctx.fillRect(-gOutW / 2, -gOutH / 2, gOutW, gOutH);
-                fctx.fillStyle = '#a3e635'; fctx.font = 'bold 14px monospace'; fctx.textAlign = 'center';
-                fctx.fillText(`${f.name} #${k + 1}`, 0, 0);
-              }
-              fctx.restore();
-              gifFrames.push(fc);
-            }
-            const delayMs = Math.max(60, Math.round((span * 1000) / Math.max(1, gifFrames.length)));
-            const gifBlob = MC.encodeAnimatedGif(gifFrames, delayMs);
-            if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
-            const gUrl = URL.createObjectURL(gifBlob);
-            outEl._kitPreviewUrl = gUrl;
-            outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gUrl}" alt="GIF preview" class="max-h-56 rounded border-2 border-black"/><div class="text-xs font-mono opacity-75">${gifFrames.length} frames • ${gw}×${gh}px • ${delayMs}ms/frame</div></div>`;
-            setLastResult(gifBlob, 'clip.gif', outEl.appendChild(document.createElement('div')));
-          } else if (typeof document.createElement('canvas').captureStream === 'function' && typeof MediaRecorder !== 'undefined') {
-            const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-            const speed = id === 'video-speed' ? Math.max(0.25, parseFloat(document.getElementById('k-vs-f')?.value || '1.5')) : 1;
-            const span = Math.max(0.2, Math.min(4.0, trimEnd - trimStart));
-            const nSteps = vid.readyState >= 2 && vid.videoWidth > 0 ? Math.min(20, Math.max(4, Math.round(span * 8))) : 4;
-            const stream = c.captureStream(Math.min(30, Math.max(8, Math.round(12 * speed))));
-            const rec = new MediaRecorder(stream);
-            const chunks = [];
-            rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-            const done = new Promise(r => { rec.onstop = () => r(); });
-            await seekVideoTo(trimStart);
-            drawCurrentFrame(c, f.name);
-            rec.start();
-            const stepDelay = Math.max(25, Math.min(120, Math.round((span * 1000) / (nSteps * speed))));
-            for (let k = 1; k < nSteps; k++) {
-              const tStamp = trimStart + (k / (nSteps - 1)) * span;
-              await seekVideoTo(tStamp);
-              drawCurrentFrame(c, f.name);
-              await new Promise(r => setTimeout(r, stepDelay));
-            }
-            if (rec.state !== 'inactive') rec.stop();
-            await done;
-            const hasVideo = chunks.length > 0;
-            const outBlob = new Blob(hasVideo ? chunks : [await canvasToBlob(c, 'image/png')], { type: hasVideo ? 'video/webm' : 'image/png' });
-            const outExt = hasVideo ? 'webm' : 'png';
-            outEl.innerHTML = `<div class="text-xs font-mono opacity-75 px-1">${c.width}×${c.height}px • ${nSteps} captured frames • ${id}${id === 'video-speed' ? ` (${speed}x)` : ''}${id === 'video-trim' ? ` (${trimStart.toFixed(1)}s–${trimEnd.toFixed(1)}s)` : ''}${hasVideo ? '' : ' (PNG snapshot fallback)'}</div>`;
-            setLastResult(outBlob, `${f.name.replace(/\.[^.]+$/, '')}_${id}.${outExt}`, outEl.appendChild(document.createElement('div')));
-          } else {
-            const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-            await seekVideoTo(trimStart);
-            drawCurrentFrame(c, f.name);
-            const png = await canvasToBlob(c, 'image/png');
-            outEl.innerHTML = `<div class="boxy-card p-3 flex justify-center" style="background:var(--card-bg)"><img src="${c.toDataURL('image/png')}" class="max-h-56 rounded border-2 border-black"/></div>`;
-            setLastResult(png, `video_frame.png`, outEl.appendChild(document.createElement('div')));
-          }
-          vid.removeAttribute('src'); vid.load(); revokeLater(url);
+      if (!['video-inspector','video-frames','video-thumbnails','video-to-gif','extract-audio'].includes(id)) {
+        container.textContent = 'Temporarily unavailable: full video and audio timeline export is not supported.';
+        return;
+      }
+      const gif = id==='video-to-gif';
+      const controlsHtml = gif ? 'Full clip, 0.5–10 seconds only. Up to 40 samples, 480 px longest side. GIF has no audio.' :
+        id==='video-frames' ? '<label>Frame times in seconds (comma-separated; blank samples four evenly spaced frames) <input class="border p-2" id="frame-times" placeholder="0.2, 0.5, 1.2"></label>' :
+        id==='video-thumbnails' ? 'Four evenly spaced frames in a 2 × 2 PNG contact sheet.' : '';
+      mountFileTool(container,{accept:'video/*',controlsHtml,buttonLabel:`Process ${tool.name}`,onFilesReady:async(files,out)=>{
+        if(files.length!==1 || !files[0].size) throw Error('Select one non-empty video.');
+        if (id==='extract-audio') {
+          const dec=await decodeAudioUniversal(await readFileAsBytes(files[0]));
+          if (!dec.channels[0]?.length) throw Error('No decodable audio samples.');
+          out.replaceChildren();setLastResult(MC.audioBufferToWavBlob(dec.channels,dec.sampleRate,16),'audio.wav',out);return;
         }
-      });
+        const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='auto';
+        const url=URL.createObjectURL(files[0]);
+        const waitFor=(event,start)=>new Promise((resolve,reject)=>{
+          const done=()=>{clearTimeout(timer);video.removeEventListener(event,success);video.removeEventListener('error',fail)};
+          const success=()=>{done();resolve()};
+          const fail=()=>{done();reject(Error('Could not decode the video or seek to the requested frame.'))};
+          const timer=setTimeout(fail,8000);
+          video.addEventListener(event,success);video.addEventListener('error',fail);
+          try{start()}catch{fail()}
+        });
+        const frames=[];
+        try {
+          await waitFor('loadeddata',()=>video.src=url);
+          const {duration,videoWidth:w,videoHeight:h}=video;
+          if (!w||!h||!Number.isFinite(duration)||duration<=0) throw Error('This file has no finite, seekable video timeline.');
+          if (gif && (duration<0.5 || duration>10)) throw Error('Select a clip lasting 0.5 to 10 seconds.');
+          const count=gif?Math.min(40,Math.ceil(duration*6)):id==='video-inspector'?1:4;
+          const custom=container.querySelector('#frame-times')?.value.trim();
+          const times=custom?custom.split(',').map(x=>/^\d+(\.\d+)?$/.test(x.trim())?Number(x):NaN):Array.from({length:count},(_,i)=>duration*(i+0.5)/count);
+          if(times.length>24 && custom || times.some(t=>!Number.isFinite(t)||t<0||t>=duration))throw Error(`Choose up to 24 timestamps from 0 to less than ${duration} seconds.`);
+          if(id==='video-frames' && w*h*times.length>48000000)throw Error('Select fewer frames (48 megapixels total).');
+          const scale=id==='video-frames'?1:Math.min(1,480/Math.max(w,h));
+          const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+          const zip=new JSZip();
+          for(const [i,t] of times.entries()){
+            if(video.currentTime!==t)await waitFor('seeked',()=>video.currentTime=t);
+            if(video.readyState<2 || Math.abs(video.currentTime-t)>0.05) throw Error('Requested frame unavailable.');
+            const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+            canvas.getContext('2d').drawImage(video,0,0,width,height);
+            if(id==='video-frames'){
+              const blob=await canvasToBlob(canvas,'image/png');
+              zip.file(`frame_${i+1}_${t.toFixed(3)}s.png`,await blob.arrayBuffer());canvas.width=0;
+            }else frames.push(canvas);
+          }
+          out.replaceChildren();
+          if (gif) setLastResult(MC.encodeAnimatedGif(frames,duration*1000/count),'clip.gif',out);
+          else if(id==='video-frames')setLastResult(await zip.generateAsync({type:'blob'}),'frames.zip',out);
+          else if(id==='video-thumbnails'){
+            const grid=document.createElement('canvas');grid.width=2*width;grid.height=2*height;
+            frames.forEach((frame,i)=>grid.getContext('2d').drawImage(frame,i%2*width,Math.floor(i/2)*height));
+            setLastResult(await canvasToBlob(grid,'image/png'),'thumbnails.png',out);
+          }else{
+            const info=`Resolution: ${w}×${h}\nDuration: ${duration.toFixed(3)} s\nSize: ${files[0].size} bytes`;
+            const preview=document.createElement('img');preview.src=frames[0].toDataURL();preview.alt='Middle frame';
+            out.append(preview);
+            setLastResult(new Blob([info],{type:'text/plain'}),'video-info.txt',out.appendChild(document.createElement('div')));
+          }
+        } finally {
+          video.removeAttribute('src');video.load();URL.revokeObjectURL(url);frames.forEach(c=>c.width=0);
+        }
+      }});
       return;
     }
 

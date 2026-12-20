@@ -331,7 +331,7 @@
     } else if (id === 'pdf-duplicate') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-4"><label>Pages to Duplicate (e.g. 1,1,2): <input id="k-dup-spec" value="1" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Copies Each: <input id="k-dup-cnt" type="number" value="2" min="2" max="20" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-delete-blank') {
-      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-4"><label>Explicit Pages Range (leave empty for auto-blank check, e.g. 2-4, 9): <input id="k-del-range" placeholder="auto or 2-3" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
+      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-4"><label>Explicit Pages Range (leave empty for auto-blank check, e.g. 2-4, 9): <input id="k-del-range" placeholder="2-3" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-extract-odd-even') {
       controlsHtml = `<div class="text-xs font-bold flex gap-4"><label><input type="radio" name="k-oe" value="odd" checked/> Odd Pages Only</label><label><input type="radio" name="k-oe" value="even"/> Even Pages Only</label><label><input type="radio" name="k-oe" value="both"/> Both into ZIP</label></div>`;
     } else if (id === 'pdf-n-up') {
@@ -562,7 +562,9 @@
               if (nonWhite < 5) delSet.add(p - 1);
             }
           }
-          if (delSet.size >= total) delSet.delete(0);
+          if (!delSet.size) throw Error('No blank pages found.');
+          if (delSet.size >= total) throw Error('Keep at least one page.');
+          if (!spec && !confirm('Review potential blank pages. Faint content may be missed. Remove pages '+[...delSet].map(n=>n+1).join(', ')+'?')) throw Error('Removal cancelled.');
           const keep = [];
           for (let i = 0; i < total; i++) if (!delSet.has(i)) keep.push(i);
           const out = await PDFLib.PDFDocument.create();
@@ -585,13 +587,14 @@
           const total = doc.getPageCount();
           const odds = [], evens = [];
           for (let i = 0; i < total; i++) ((i + 1) % 2 === 1 ? odds : evens).push(i);
+          if (mode !== 'odd' && !evens.length) throw Error('This PDF has no even pages.');
           if (mode === 'both') {
             const zip = new JSZip();
             if (odds.length) { const d = await PDFLib.PDFDocument.create(); (await d.copyPages(doc, odds)).forEach(p => d.addPage(p)); zip.file(`${base}_odd.pdf`, await d.save()); }
             if (evens.length) { const d = await PDFLib.PDFDocument.create(); (await d.copyPages(doc, evens)).forEach(p => d.addPage(p)); zip.file(`${base}_even.pdf`, await d.save()); }
             setLastResult(await zip.generateAsync({ type: 'blob' }), `${base}_odd_even.zip`, outEl);
           } else {
-            const pick = mode === 'even' && evens.length ? evens : odds;
+            const pick = mode === 'even' ? evens : odds;
             const d = await PDFLib.PDFDocument.create();
             (await d.copyPages(doc, pick)).forEach(p => d.addPage(p));
             setLastResult(new Blob([await d.save()], { type: 'application/pdf' }), `${base}_${mode}.pdf`, outEl);
@@ -712,27 +715,31 @@
 
         if (id === 'pdf-flatten') {
           const doc = await PDFLib.PDFDocument.load(rawBytes);
-          try { doc.getForm().flatten(); } catch (e) {}
+          const form = doc.getForm(), fields = form.getFields();
+          if (!fields.length) throw Error('No interactive form fields found.');
+          if (fields.some(f=>f instanceof PDFLib.PDFSignature)) throw Error('Signed forms are unsupported.');
+          form.flatten();
+          if (form.getFields().length) throw Error('Not all fields could be flattened.');
           setLastResult(new Blob([await doc.save()], { type: 'application/pdf' }), `${base}_flattened.pdf`, outEl);
           return;
         }
 
         if (id === 'pdf-watermark-remover') {
           const doc = await PDFLib.PDFDocument.load(rawBytes);
-          doc.getPages().forEach(p => {
-            try {
-              const annots = p.node.Annots();
-              if (annots && typeof annots.size === 'function') {
-                for (let k = annots.size() - 1; k >= 0; k--) {
-                  const ref = annots.get(k);
-                  const dict = doc.context.lookup(ref);
-                  const sub = dict?.get?.(PDFLib.PDFName.of('Subtype'))?.toString?.();
-                  if (sub === '/Watermark' || sub === '/Stamp') annots.remove(k);
-                }
+          let removed=0;
+          for (const page of doc.getPages()) {
+            const annots = page.node.Annots();
+            if (!annots) continue;
+            for (let k=annots.size()-1;k>=0;k--) {
+              const dict=doc.context.lookup(annots.get(k));
+              if (dict.get(PDFLib.PDFName.of('Subtype'))?.toString()==='/Watermark') {
+                annots.remove(k); removed++;
               }
-            } catch (e) {}
-          });
-          setLastResult(new Blob([await doc.save()], { type: 'application/pdf' }), `${base}_unwatermarked.pdf`, outEl);
+            }
+          }
+          if (!removed) throw Error('No Watermark annotations found. Stamps and page content were not changed.');
+          outEl.textContent=`Removed ${removed} Watermark annotations. Not a permanent sanitization operation.`;
+          setLastResult(new Blob([await doc.save()], { type: 'application/pdf' }), `${base}_annotations.pdf`, outEl.appendChild(document.createElement('div')));
           return;
         }
 
@@ -741,7 +748,7 @@
           const noCopy = document.getElementById('k-no-copy')?.checked === true;
           if (!pw) throw new Error('Please enter a non-empty password to encrypt the PDF.');
           if (!window.PdfSecurity) throw new Error('PDF security engine not loaded.');
-          const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: true, updateMetadata: false });
+          const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: false, updateMetadata: false });
           if (doc.isEncrypted || /\/Encrypt\b/.test(new TextDecoder('latin1').decode(rawBytes.subarray(0, Math.min(rawBytes.length, 65536))))) {
             throw new Error('This PDF is already encrypted. Unlock it first using the Unlock PDF tool before setting a new password or restrictions.');
           }
@@ -845,7 +852,7 @@
           const headerText = new TextDecoder('latin1').decode(rawBytes.subarray(0, Math.min(rawBytes.length, 65536)));
           const fullSample = new TextDecoder('latin1').decode(rawBytes);
           const verMatch = headerText.match(/%PDF-(\d\.\d)/);
-          const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: true });
+          const doc = await PDFLib.PDFDocument.load(rawBytes, { ignoreEncryption: false });
           const pdf = await pdfjsLib.getDocument({ data: SAFE_DATA(rawBytes) }).promise;
           const pages = doc.getPages();
 
