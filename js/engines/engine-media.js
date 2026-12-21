@@ -25,7 +25,7 @@
       }
     }
     // Pure-JS RIFF WAVE chunk-scanning parser fallback (8/16/24/32-bit PCM & IEEE Float)
-    if (bytes.length >= 44 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF') {
+    if (bytes.length >= 44 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.subarray(8, 12)) === 'WAVE') {
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       let pos = 12, audioFmt = 1, nCh = 1, sr = 22050, bits = 16, dataOff = 44, dataLen = bytes.length - 44;
       while (pos + 8 <= bytes.length) {
@@ -559,14 +559,19 @@
             ${dtmfPadHtml}
           </div>`,
         transformFn: async (inp) => {
-          const sr = 22050;
+          const sr = 48000;
+          const nyquist = sr / 2;
           let channels, metaLabel = '';
           if (id === 'tone-generator') {
             const [freqStr='440', waveRaw='sine', durStr='1.5'] = inp.split(',').map(s => s.trim());
-            const f = Math.min(18000, Math.max(20, parseFloat(freqStr) || 440));
+            const parsedFreq = Number(freqStr);
+            if (!Number.isFinite(parsedFreq) || parsedFreq < 20 || parsedFreq >= nyquist) {
+              throw new Error(`Frequency must be between 20 Hz and ${nyquist - 1} Hz (Nyquist limit at ${sr} Hz sample rate).`);
+            }
+            const f = parsedFreq;
             const wave = ['sine', 'square', 'saw', 'sawtooth', 'triangle'].includes(waveRaw.toLowerCase()) ? waveRaw.toLowerCase() : 'sine';
             const dur = Math.min(10, Math.max(0.2, parseFloat(durStr) || 1.5));
-            metaLabel = `${f} Hz • ${wave} • ${dur.toFixed(1)}s`;
+            metaLabel = `${f} Hz • ${wave} • ${dur.toFixed(1)}s @ ${sr} Hz`;
             channels = synthesizeWaveSamples(sr, dur, (t) => {
               const p = (t * f) % 1;
               const v = wave === 'square' ? (p < 0.5 ? 0.5 : -0.5)
@@ -589,10 +594,10 @@
             });
           } else if (id === 'frequency-sweep') {
             const parts = inp.split(',').map(Number);
-            const f0 = Math.min(18000, Math.max(20, parts[0] || 100));
-            const f1 = Math.min(18000, Math.max(20, parts[1] || 2000));
+            const f0 = Math.min(nyquist - 1, Math.max(20, parts[0] || 100));
+            const f1 = Math.min(nyquist - 1, Math.max(20, parts[1] || 2000));
             const dur = Math.min(10, Math.max(0.2, parts[2] || 2.0));
-            metaLabel = `SWEEP ${f0} Hz → ${f1} Hz • ${dur.toFixed(1)}s`;
+            metaLabel = `SWEEP ${f0} Hz → ${f1} Hz • ${dur.toFixed(1)}s @ ${sr} Hz`;
             let phase = 0;
             channels = synthesizeWaveSamples(sr, dur, (t, i, n) => {
               const curF = f0 + ((f1 - f0) * i) / Math.max(1, n);
@@ -646,7 +651,7 @@
         try {
           await studio.run();
           const ch = container._lastSynthChannels;
-          const sr = container._lastSynthSr || 22050;
+          const sr = container._lastSynthSr || 48000;
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC || !ch) return;
           activeCtx = new AC();

@@ -40,6 +40,24 @@
     return lines;
   }
 
+  function buildSafeZoneOverlayHtml(id, showSafe) {
+    if (!showSafe) return '';
+    // Percentage-based preview-only CSS overlays matching platform crop/UI zones; NEVER rendered into exported PNG
+    const zones = {
+      'instagram-story-image': { top: '14%', bottom: '18%', left: '6%', right: '6%', label: 'IG Story UI-Safe Zone (14% top / 18% bottom)' },
+      'x-header-image': { top: '12%', bottom: '18%', left: '16%', right: '6%', label: 'X Header Avatar-Safe Zone' },
+      'linkedin-banner-image': { top: '10%', bottom: '14%', left: '22%', right: '6%', label: 'LinkedIn Banner Safe Zone' },
+      'youtube-banner-image': { top: '29%', bottom: '29%', left: '20%', right: '20%', label: 'YouTube TV/Desktop/Mobile Safe Area (1546×423)' }
+    };
+    const z = zones[id];
+    if (!z) return '';
+    return `<div data-safe-guide-overlay="true" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;border-radius:0.75rem;overflow:hidden;">
+      <div style="position:absolute;top:${z.top};bottom:${z.bottom};left:${z.left};right:${z.right};border:2px dashed #facc15;box-shadow:0 0 0 9999px rgba(0,0,0,0.32);">
+        <span style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,0.78);color:#facc15;font:700 9px/1.2 monospace;padding:2px 5px;border-radius:3px;">${esc(z.label)}</span>
+      </div>
+    </div>`;
+  }
+
   function mountSocialTool(tool, container) {
     const id = tool.id;
     const spec = PLATFORMS[id];
@@ -80,7 +98,7 @@
               <input id="k-soc-file" type="file" accept="image/*" class="hidden"/>
             </label>
           </div>`,
-        transformFn: async (inp) => {
+        transformFn: async (inp, _secondary, _container, outEl) => {
           let w = baseW, h = baseH, label = baseLabel;
           const dimVal = document.getElementById('k-soc-dim')?.value;
           if (dimVal && dimVal.includes('x')) {
@@ -141,9 +159,11 @@
             ctx.fillRect(Math.round(w * 0.06), Math.round(h * 0.16), Math.max(12, Math.round(w * 0.012)), Math.round(h * 0.68));
           }
 
-          // Safe-area guide is rendered only on preview overlay, NEVER baked into exported PNG
-          if (showSafe && (id === 'x-header-image' || id === 'linkedin-banner-image' || id === 'youtube-banner-image' || id === 'instagram-story-image')) {
-            outEl.dataset.safeGuideOverlay = 'true';
+          // Safe-area guide is rendered ONLY as a CSS overlay in preview DOM, NEVER baked into exported PNG
+          const hasSafeZone = Boolean(showSafe && (id === 'x-header-image' || id === 'linkedin-banner-image' || id === 'youtube-banner-image' || id === 'instagram-story-image'));
+          if (outEl) {
+            if (hasSafeZone) outEl.dataset.safeGuideOverlay = 'true';
+            else delete outEl.dataset.safeGuideOverlay;
           }
 
           const isAvatar = id === 'profile-picture-maker';
@@ -170,11 +190,15 @@
 
           const blob = await canvasToBlob(c, 'image/png');
           const previewUrl = c.toDataURL('image/png');
+          const safeOverlayHtml = buildSafeZoneOverlayHtml(id, hasSafeZone);
           return {
-            text: `Rendered ${label} (${w}×${h}px, ${blob.size.toLocaleString()} bytes PNG).`,
+            text: `Rendered ${label} (${w}×${h}px, ${blob.size.toLocaleString()} bytes PNG).${hasSafeZone ? ' Safe-area guide is preview-only and excluded from exported PNG.' : ''}`,
             html: `
               <div class="boxy-card p-3 flex flex-col items-center gap-2 mt-2" style="background:var(--card-bg-alt)">
-                <img src="${previewUrl}" alt="${esc(label)} preview" class="max-h-72 w-auto rounded-xl border-2 border-black shadow"/>
+                <div class="relative inline-block max-w-full">
+                  <img src="${previewUrl}" alt="${esc(label)} preview" class="max-h-72 w-auto rounded-xl border-2 border-black shadow block"/>
+                  ${safeOverlayHtml}
+                </div>
                 <div class="text-[11px] font-mono opacity-80">${esc(label)} • ${w}×${h} px • PNG (${blob.size.toLocaleString()} B)</div>
               </div>`,
             blob,

@@ -32,9 +32,10 @@ else
   git -C "$APP_DIR" pull --ff-only
 fi
 
-echo "==> Building static SEO dist (572+ pre-rendered tool pages + sitemap.xml)..."
+echo "==> Installing dependencies and building CSS + static SEO dist..."
 cd "$APP_DIR"
-SITE_URL="https://${DOMAIN}" node scripts/build-seo.js --dist
+npm ci
+SITE_URL="https://${DOMAIN}" npm run build
 
 cat > /etc/caddy/Caddyfile <<EOF
 ${DOMAIN}, www.${DOMAIN} {
@@ -48,7 +49,12 @@ ${DOMAIN}, www.${DOMAIN} {
 	@static path /assets/* /css/* /js/* /vendor/* /docx-preview.min.js /favicon.ico
 	header @static Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 	file_server
-	try_files {path} {path}.html {path}/index.html /index.html
+	try_files {path} {path}.html {path}/index.html
+	handle_errors {
+		@404 expression {err.status_code} == 404
+		rewrite @404 /404.html
+		file_server
+	}
 }
 EOF
 

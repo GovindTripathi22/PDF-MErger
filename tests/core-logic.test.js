@@ -365,4 +365,85 @@ test('Parsers.evaluateJsonPath honors <= and >= equality bounds', () => {
   assert.deepEqual(Parsers.evaluateJsonPath(data, '$.items[?(@.price <= 100)]').map(x => x.name), ['a', 'b']);
 });
 
+// ---------------------------------------------------------------------------
+// 8. Regression Tests for 5f02ae3 Technical Audit Remediation
+// ---------------------------------------------------------------------------
+test('OperationManager clears current on complete/fail so next start does not cancel a terminal op', () => {
+  const { OperationManager, OP_STATE } = require('../js/utils/operation-manager.js');
+  const mgr = new OperationManager();
+  let cleanupCalled = false;
+  const op1 = mgr.start('merge');
+  mgr.registerCleanup(op1, () => { cleanupCalled = true; });
+  assert.equal(mgr.complete(op1), true);
+  assert.equal(mgr.state, OP_STATE.SUCCESS);
+  assert.equal(mgr.current, null);
+  const op2 = mgr.start('split');
+  assert.equal(cleanupCalled, false, 'Completed op must not be cancelled/cleaned up when a new op starts');
+  assert.equal(mgr.isCurrent(op2), true);
+  assert.equal(mgr.fail(op2), true);
+  assert.equal(mgr.current, null);
+  assert.equal(mgr.state, OP_STATE.ERROR);
+});
+
+test('Parsers.parseCsv rejects unclosed quotes, serializeCsv quotes standalone CR, and inferJsonSchema merges array items', () => {
+  assert.throws(() => Parsers.parseCsv('a,"unclosed'), /unclosed quoted field/i);
+  assert.equal(Parsers.serializeCsv([['a', 'b\rc']]), 'a,"b\rc"');
+  const schema = Parsers.inferJsonSchema([{ id: 1, name: 'x' }, { id: 2, active: true }]);
+  assert.equal(schema.items.type, 'object');
+  assert.deepEqual(schema.items.required, ['id']);
+  assert.ok(schema.items.properties.name && schema.items.properties.active);
+});
+
+test('Parsers.evaluateJsonPath handles recursive descent ($..price)', () => {
+  const nested = { store: { book: [{ price: 8 }, { price: 12 }], bicycle: { price: 19 } } };
+  assert.deepEqual(Parsers.evaluateJsonPath(nested, '$..price').sort((a, b) => a - b), [8, 12, 19]);
+});
+
+test('BarcodeQR rejects empty QR payloads and unsupported Code 39 / Code 128B characters', () => {
+  assert.throws(() => BarcodeQR.generateQrMatrix(''), /cannot be empty/i);
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('', 'code39'), /cannot be empty/i);
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('BAD_CHAR!', 'code39'), /does not support/i);
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('', 'code128'), /cannot be empty/i);
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('Hi\nThere', 'code128'), /printable ASCII/i);
+  const longSvg = BarcodeQR.barcodeToSvg('A'.repeat(40), 'code128');
+  const widthM = longSvg.match(/width="(\d+)"/);
+  assert.ok(widthM && Number(widthM[1]) > 420, 'Long Code 128 SVG should widen dynamically');
+});
+
+test('UtilHelpers fixes gcd(0,0), strict factorial validation, and unknown unit errors', () => {
+  assert.equal(UtilHelpers.gcd(0, 0), 0);
+  assert.throws(() => UtilHelpers.bigFactorial(-1), /non-negative integer/i);
+  assert.throws(() => UtilHelpers.bigFactorial(2001), /maximum supported value/i);
+  assert.throws(() => UtilHelpers.convertUnitValue(5, 'xyz', 'm', 'length'), /Unknown source unit/i);
+  assert.throws(() => UtilHelpers.convertUnitValue(5, 'm', 'xyz', 'length'), /Unknown target unit/i);
+  assert.throws(() => UtilHelpers.convertUnitValue('abc', 'm', 'km', 'length'), /Invalid numeric/i);
+});
+
+test('MediaCodecs.olaTimeStretch preserves tail samples cleanly without NaN', () => {
+  const input = new Float32Array(2500);
+  for (let i = 0; i < input.length; i++) input[i] = Math.sin(i * 0.1);
+  const stretched = MediaCodecs.olaTimeStretch(input, 1.25);
+  assert.ok(stretched.length > 0);
+  for (let i = 0; i < stretched.length; i++) {
+    assert.ok(Number.isFinite(stretched[i]), `Sample ${i} must be finite`);
+  }
+  assert.ok(Math.abs(stretched[stretched.length - 20]) > 0.01 || Math.abs(stretched[stretched.length - 10]) > 0.01);
+});
+
+test('Static guards: no fake utility default return, no undeclared outEl in social engine, no implicit event in setRotateAngle', () => {
+  const fs = require('node:fs');
+  const utilSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'engines', 'engine-utilities.js'), 'utf8');
+  assert.ok(!utilSrc.includes('Computed ${tool.name}'), 'Fake utility default success string must stay removed');
+  const socSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'engines', 'engine-social.js'), 'utf8');
+  assert.ok(/transformFn:\s*async\s*\(\s*inp,\s*_secondary,\s*_container,\s*outEl\s*\)/.test(socSrc), 'Social engine must declare outEl parameter');
+  const coreSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'app-core.js'), 'utf8');
+  assert.ok(!/event\.currentTarget\.classList\.add\('bg-brand-yellow'/.test(coreSrc), 'setRotateAngle must not use implicit global event');
+  assert.ok(!coreSrc.includes('100% Fidelity'), 'DOCX->PDF must not claim 100% Fidelity');
+  assert.ok(!coreSrc.includes("'(Empty sheet)'"), 'parseXlsxSheets must not fabricate (Empty sheet) rows');
+  const test572 = fs.readFileSync(path.join(__dirname, '..', 'test_all_572_tools_e2e.js'), 'utf8');
+  assert.ok(!test572.includes('passedCount - heldCount'), 'E2E summary must not double-subtract heldCount');
+  assert.ok(!test572.includes('window.__TEST_WEBM = window.__TEST_PNG'), 'E2E fixture must not substitute PNG for failed WebM');
+});
+
+
 

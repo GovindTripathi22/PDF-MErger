@@ -294,11 +294,15 @@
     for (let i = 0; i < winSize; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (winSize - 1)));
 
     let inPos = 0, outPos = 0;
-    while (inPos + winSize <= input.length && outPos + winSize <= outLen) {
-      for (let i = 0; i < winSize; i++) {
-        out[outPos + i] += input[inPos + i] * hann[i];
-        norm[outPos + i] += hann[i];
+    while (inPos < input.length && outPos < outLen) {
+      const copyLen = Math.min(winSize, input.length - inPos, outLen - outPos);
+      if (copyLen < 2) break;
+      for (let i = 0; i < copyLen; i++) {
+        const w = copyLen === winSize ? hann[i] : 0.5 * (1 - Math.cos((2 * Math.PI * i) / (copyLen - 1)));
+        out[outPos + i] += input[inPos + i] * w;
+        norm[outPos + i] += w;
       }
+      if (inPos + winSize > input.length || outPos + winSize > outLen) break;
       inPos += hopIn;
       outPos += hopOut;
     }

@@ -4,10 +4,17 @@
 (function () {
   const { esc, mountTextTransformTool, setLastResult, canvasToBlob, readFileAsBytes, mountFileTool, loadImageFromFile } = window.KitUI;
 
-  function hexToRgb(hex) {
-    const clean = (hex || '#f43f5e').replace('#', '').replace(/[^0-9a-fA-F]/g, '');
-    const full = clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean.padEnd(6, '0').slice(0, 6);
-    const n = parseInt(full, 16) || 0;
+  function hexToRgb(hex, strict = false) {
+    const raw = String(hex ?? '').trim();
+    if (strict && !/^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw)) {
+      throw new Error(`Invalid hex color "${hex}". Use #RGB or #RRGGBB.`);
+    }
+    const clean = raw.replace(/^#/, '');
+    if (!/^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(clean)) {
+      throw new Error(`Invalid hex color "${hex}". Use #RGB or #RRGGBB.`);
+    }
+    const full = clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean;
+    const n = parseInt(full, 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
   function rgbToHsl(r, g, b) {
@@ -32,7 +39,7 @@
     return `#${f(0)}${f(8)}${f(4)}`;
   }
   function relLum([r, g, b]) {
-    const fn = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const fn = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * fn(r) + 0.7152 * fn(g) + 0.0722 * fn(b);
   }
   function contrastRatio(h1, h2) {
@@ -238,7 +245,7 @@
       'flexbox-playground': ['space-between', 'center']
     };
     const [defA, defB] = DEFAULTS[id] || ['#a3e635', ''];
-    const needsB = ['gradient-generator','contrast-checker','text-shadow-generator','glassmorphism-generator','neo-brutalism-generator','css-button-generator','clamp-generator','responsive-font-calculator','px-to-rem','viewport-calculator','grid-calculator','css-grid-generator','flexbox-playground','type-scale'].includes(id);
+    const needsB = ['gradient-generator','contrast-checker','text-shadow-generator','glassmorphism-generator','neo-brutalism-generator','css-button-generator','clamp-generator','responsive-font-calculator','px-to-rem','viewport-calculator','grid-calculator','css-grid-generator','flexbox-playground','type-scale','pattern-generator','css-pattern-generator'].includes(id);
 
     mountTextTransformTool(container, {
       inputLabel: 'Design Parameters / Value',

@@ -23,6 +23,9 @@
         else cell += ch;
       }
     }
+    if (inQuotes) {
+      throw new Error('Malformed CSV: unclosed quoted field.');
+    }
     if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
     return rows.filter(r => r.some(c => c !== '') || r.length > 1);
   }
@@ -30,7 +33,7 @@
   function serializeCsv(rows, delimiter = ',') {
     return rows.map(r => r.map(cell => {
       const s = String(cell ?? '');
-      if (s.includes(delimiter) || s.includes('"') || s.includes('\n')) {
+      if (s.includes(delimiter) || s.includes('"') || s.includes('\n') || s.includes('\r')) {
         return `"${s.replace(/"/g, '""')}"`;
       }
       return s;
@@ -276,12 +279,16 @@
     if (expr === '$' || expr === '') return [data];
     if (expr.startsWith('$')) expr = expr.slice(1);
     const tokens = [];
-    const re = /\.\.|(\.([a-zA-Z0-9_$*]+))|\[(\d+|\*|\d*:\d*|'[^']*'|"[^"]*"|\?\([^\]]+\))\]/g;
+    const re = /\.\.|(\.?([a-zA-Z0-9_$*]+))|\[(\d+|\*|\d*:\d*|'[^']*'|"[^"]*"|\?\([^\]]+\))\]/g;
     let m;
     while ((m = re.exec(expr)) !== null) {
-      if (m[0] === '..') tokens.push({ type: 'rec' });
-      else if (m[2]) tokens.push({ type: 'prop', val: m[2] });
-      else if (m[3] !== undefined) tokens.push({ type: 'bracket', val: m[3] });
+      if (m[0] === '..') {
+        tokens.push({ type: 'rec' });
+      } else if (m[2]) {
+        tokens.push({ type: 'prop', val: m[2] });
+      } else if (m[3] !== undefined) {
+        tokens.push({ type: 'bracket', val: m[3] });
+      }
     }
 
     let current = [data];
@@ -380,7 +387,26 @@
   function inferJsonSchema(val) {
     if (val === null) return { type: 'null' };
     if (Array.isArray(val)) {
-      return { type: 'array', items: val.length > 0 ? inferJsonSchema(val[0]) : {} };
+      if (!val.length) return { type: 'array', items: {} };
+      const schemas = val.map(inferJsonSchema);
+      const uniqueTypes = Array.from(new Set(schemas.map(s => s.type).filter(Boolean)));
+      if (uniqueTypes.length === 1 && uniqueTypes[0] === 'object') {
+        const mergedProps = {};
+        const keyCounts = new Map();
+        schemas.forEach(sc => {
+          Object.entries(sc.properties || {}).forEach(([k, propSchema]) => {
+            keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+            if (!mergedProps[k]) mergedProps[k] = propSchema;
+            else if (mergedProps[k].type && propSchema.type && mergedProps[k].type !== propSchema.type) {
+              mergedProps[k] = { type: Array.from(new Set([].concat(mergedProps[k].type, propSchema.type))) };
+            }
+          });
+        });
+        const required = Array.from(keyCounts.entries()).filter(([, c]) => c === schemas.length).map(([k]) => k);
+        return { type: 'array', items: { type: 'object', properties: mergedProps, required } };
+      }
+      if (uniqueTypes.length === 1) return { type: 'array', items: schemas[0] };
+      return { type: 'array', items: { type: uniqueTypes } };
     }
     if (typeof val === 'object') {
       const props = {};

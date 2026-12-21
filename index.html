@@ -378,7 +378,7 @@
           </span>
           <span class="sticker-badge px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-brand-lime text-black text-[11px] sm:text-xs rotate-1 hover-wiggle cursor-default inline-flex items-center gap-1.5">
             <span class="kit-icon-slot text-sm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="badge-check" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/><path d="m16 9-5.5 5.5L8 12"/></svg></span>
-            <span>NO FILE SIZE LIMITS</span>
+            <span>NO SERVER UPLOAD LIMITS</span>
           </span>
           <span class="sticker-badge px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-brand-cyan text-black text-[11px] sm:text-xs -rotate-1 hover-wiggle cursor-default inline-flex items-center gap-1.5">
             <span class="kit-icon-slot text-sm" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></span>
@@ -777,22 +777,22 @@
           </div>
         </div>
 
-        <!-- OCR & Extract Text -->
-        <div data-tool-id="ocr-pdf" data-category="convert" class="tool-item-card boxy-card card-theme-purple p-6 sm:p-7 flex flex-col justify-between cursor-pointer group" role="button" tabindex="0" aria-label="OCR & Extract Text: Extract embedded text layers, copy text directly, or download as raw .txt." onclick="router.navigate('ocr-pdf')">
+        <!-- Extract PDF Text -->
+        <div data-tool-id="ocr-pdf" data-category="convert" class="tool-item-card boxy-card card-theme-purple p-6 sm:p-7 flex flex-col justify-between cursor-pointer group" role="button" tabindex="0" aria-label="Extract PDF Text: Extract embedded selectable text layers, copy text directly, or download as raw .txt (scanned-image OCR not yet bundled)." onclick="router.navigate('ocr-pdf')">
           <div>
             <div class="flex items-center justify-between mb-5">
               <div class="w-14 h-14 rounded-2xl bg-brand-purple text-black border-3 border-black boxy-shadow flex items-center justify-center text-3xl font-black group-hover:rotate-6 transition-transform">
                 <span class="kit-icon-slot text-3xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="scan-text" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/></svg></span>
               </div>
               <span class="sticker-badge px-3 py-1 rounded-md bg-black text-white text-[11px] font-black tracking-wider -rotate-2">
-                INSTANT TEXT
+                TEXT LAYER
               </span>
             </div>
             <h3 class="text-2xl font-black uppercase mb-2 flex items-center justify-between group-hover:text-brand-yellow transition-colors">
-              <span>OCR & Extract Text</span>
+              <span>Extract PDF Text</span>
               <span class="kit-icon-slot font-black group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-up-right" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
             </h3>
-            <p class="text-sm font-bold opacity-90 leading-relaxed mb-6">Extract embedded text layers, copy text directly, or download as raw .txt.</p>
+            <p class="text-sm font-bold opacity-90 leading-relaxed mb-6">Extract embedded selectable text layers to .txt (scanned-image OCR is not yet bundled).</p>
           </div>
           <div class="pt-4 border-t-2 border-black/30 flex items-center justify-between text-xs font-mono font-black">
             <span class="flex items-center gap-1.5 uppercase">
@@ -1297,7 +1297,7 @@
               <span class="kit-icon-slot text-2xl font-black group-open:rotate-180 transition-transform" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
             </summary>
             <p class="text-neutral-300 text-sm mt-4 font-medium leading-relaxed">
-              No! General PDF tools (Merge, Split, Compress, Convert, Edit, etc.) have 100% unlimited file capacity with zero server caps. You can process documents of any size — 100 MB, 500 MB, 1 GB, or multi-gigabyte files in local RAM. Sensitive security tools (Protect, Unlock, Sign, Redact) feature a generous 5 GB memory protection limit to ensure cryptographic stability and client RAM protection.
+              No server-imposed upload limits apply because supported tools process files locally in browser RAM. Actual capacity depends on your browser, available device memory, file complexity, and selected tool (for example, image exports are guarded at 16 megapixels and sensitive operations have a 5 GB guard).
             </p>
           </details>
 
@@ -1359,7 +1359,7 @@
         <!-- STEP 1: UNIVERSAL FILE UPLOAD ZONE -->
         <div id="univ-upload-step" class="space-y-4 sm:space-y-6">
           <div id="univ-drop-zone" class="drop-zone-boxy p-5 sm:p-14 text-center cursor-pointer flex flex-col items-center justify-center bg-black/5 hover:bg-black/10">
-            <input type="file" id="univ-file-input" class="hidden" accept=".pdf,.docx,.doc,.xlsx,.csv,.txt,.md,.html,.htm,.jpg,.jpeg,.png,.webp,.svg,.json,.bmp,.gif"/>
+            <input type="file" id="univ-file-input" class="hidden" accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls,.csv,.txt,.md,.html,.htm,.jpg,.jpeg,.png,.webp,.svg,.json,.bmp,.gif"/>
             <div class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-brand-pink border-3 border-black boxy-shadow flex items-center justify-center text-white mb-3.5 sm:mb-6 hover-wiggle">
               <span class="kit-icon-slot text-4xl sm:text-5xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="upload-cloud" aria-hidden="true"><path d="M12 13v8"/><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"/><path d="m9 16 3-3 3 3"/></svg></span>
             </div>
@@ -1546,7 +1546,7 @@
               <span class="kit-icon-slot text-xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="folder-open" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></span>
               <span>Choose Files</span>
             </button>
-            <p id="upload-limit-notice" class="text-[11px] sm:text-xs text-neutral-400 font-mono mt-3.5 sm:mt-4 font-bold">⚡ 100% Unlimited File Size • In-Memory Processing • Zero Server Caps</p>
+            <p id="upload-limit-notice" class="text-[11px] sm:text-xs text-neutral-400 font-mono mt-3.5 sm:mt-4 font-bold">No server-imposed upload limits • Capacity depends on browser RAM and file complexity</p>
           </div>
         </div>
 

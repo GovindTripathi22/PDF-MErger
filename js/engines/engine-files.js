@@ -112,7 +112,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <input id="k-zip-q" type="text" placeholder="Filter filenames..." class="px-2.5 py-1 rounded border-2 border-black bg-black/15 text-xs"/>
                 <button type="button" id="k-zip-sel-all" class="btn-boxy px-2.5 py-1 bg-card-bg text-[11px]">Toggle All</button>
-                <button type="button" id="k-zip-dl-sel" class="btn-boxy px-3 py-1 bg-brand-lime text-black text-[11px] font-black">Download Selected (.zip)</button>
+                <button type="button" id="k-zip-dl-sel" class="btn-boxy px-3 py-1 bg-brand-lime text-black text-[11px] font-black">Download Selected</button>
               </div>
             </div>
             <div id="k-zip-list" class="max-h-72 overflow-auto divide-y divide-black/15"></div>`;
@@ -246,9 +246,11 @@
           const b = await readFileAsBytes(f);
           totalSize += b.length;
           const relName = f.webkitRelativePath || f.name;
+          const sizeOnly = (id === 'file-size-analyzer' || id === 'folder-inspector');
           rows.push({
             name: f.name, relName, size: b.length, magic: detectMagic(b, f.name),
-            sha256: await C.hashData('SHA-256', b), hex: formatHexDump(b, 512),
+            sha256: sizeOnly ? '' : await C.hashData('SHA-256', b),
+            hex: id === 'hex-viewer' ? formatHexDump(b, 4096) : formatHexDump(b, 256),
             isImg: /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name) || /^image\//.test(f.type)
           });
         }

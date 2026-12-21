@@ -2,13 +2,21 @@ const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const path = require('path');
 
+const CHROME_PATH = process.env.CHROME_PATH || [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser'
+].find(p => fs.existsSync(p)) || undefined;
+const BASE_URL = process.env.PDFZEN_TEST_URL || 'http://127.0.0.1:3000';
+
 (async () => {
   console.log('==================================================================');
   console.log('🧪 E2E AUDIT: TESTING ALL 572+ TOOLS + ALIASES + THEMES IN CHROME');
   console.log('==================================================================\n');
 
   const browser = await puppeteer.launch({
-    executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    executablePath: CHROME_PATH,
     headless: 'new',
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage']
   });
@@ -33,7 +41,7 @@ const path = require('path');
   });
   page.on('pageerror', err => pageErrors.push(err.message));
 
-  await page.goto('http://localhost:3000', { waitUntil: 'networkidle2', timeout: 30000 });
+  await page.goto(BASE_URL, { waitUntil: 'networkidle2', timeout: 30000 });
   await page.waitForSelector('#tools-grid');
 
   // 1. Test All 5 Themes (Nothing × Colorful, Nothing Dark, Nothing Light, Boxy Dark, Boxy Light)
@@ -139,8 +147,9 @@ const path = require('path');
       window.__TEST_WEBM = await recordWebm(11, 95);
       window.__TEST_SHORT_WEBM = await recordWebm(2, 80);
     } catch (e) {
-      window.__TEST_WEBM = window.__TEST_PNG;
-      window.__TEST_SHORT_WEBM = window.__TEST_PNG;
+      window.__TEST_WEBM = null;
+      window.__TEST_SHORT_WEBM = null;
+      window.__TEST_WEBM_ERR = String(e?.message || e);
     }
   });
 
@@ -168,6 +177,7 @@ const path = require('path');
   const failed = [];
   let passedCount = 0;
   let heldCount = 0;
+  let hwPendingCount = 0;
 
   for (let idx = 0; idx < extList.length; idx++) {
     const t = extList[idx];
@@ -297,11 +307,11 @@ const path = require('path');
           if (inB) inB.value = 'user@pdfzen.org';
         }
 
-        // Hardware capture studios cannot record in headless Chrome without real devices; verify studio UI mounts cleanly
+        // Hardware capture studios cannot record in headless Chrome without real devices; count separately as HARDWARE_PENDING
         if (['screen-recorder', 'webcam-recorder', 'voice-recorder', 'webcam-photo'].includes(tool.id)) {
           const previewEl = document.getElementById('k-rec-prev');
           const hasStudioUi = !!previewEl && /studio/i.test(document.getElementById('kit-tool-stage').textContent || '');
-          return hasStudioUi ? { ok: true, size: 1 } : { ok: false, err: 'Capture studio UI did not mount' };
+          return hasStudioUi ? { ok: true, hardwarePending: true, size: 1 } : { ok: false, err: 'Capture studio UI did not mount' };
         }
 
         if (typeof window.kitExecuteCurrent === 'function') {
@@ -333,13 +343,14 @@ const path = require('path');
 
     if (res.ok) {
       if (res.held) heldCount++;
+      else if (res.hardwarePending) hwPendingCount++;
       else passedCount++;
     } else {
       failed.push({ id: t.id, category: t.category, err: res.err });
       console.log(`  ❌ [${t.category}/${t.id}] FAILED: ${res.err}`);
     }
     if ((idx + 1) % 50 === 0 || idx === extList.length - 1) {
-      console.log(`Progress: ${idx + 1}/${extList.length} extended tools checked (${passedCount} active passed, ${heldCount} REVIEW HOLD verified, ${failed.length} failed)`);
+      console.log(`Progress: ${idx + 1}/${extList.length} extended tools checked (${passedCount} active executed, ${hwPendingCount} hardware-pending, ${heldCount} REVIEW HOLD, ${failed.length} failed)`);
     }
   }
 
@@ -481,7 +492,7 @@ const path = require('path');
 
   console.log('\n==================================================================');
   console.log(`SUMMARY:`);
-  console.log(`  Extended Tools Passed : ${passedCount}/${extList.length} (${passedCount - heldCount} active, ${heldCount} REVIEW HOLD verified)`);
+  console.log(`  Extended Tools Total  : ${passedCount + hwPendingCount + heldCount}/${extList.length} (${passedCount} active executed, ${hwPendingCount} HARDWARE_PENDING, ${heldCount} REVIEW_HOLD, ${failed.length} failed)`);
   console.log(`  PDF Aliases Passed    : ${aliasOk}/${aliasKeys.length} (${aliasHeld} REVIEW HOLD gated)`);
   console.log(`  Honest Rejections     : ${negOk}/${negativeCases.length}`);
   console.log(`  Console Errors        : ${consoleErrors.length}`);

@@ -77,7 +77,11 @@
   ];
 
   function generateQrMatrix(text) {
-    const utf8 = new TextEncoder().encode(text || ' ');
+    const rawStr = String(text ?? '');
+    if (!rawStr.length) {
+      throw new Error('QR payload cannot be empty.');
+    }
+    const utf8 = new TextEncoder().encode(rawStr);
     let spec = null;
     for (let v = 1; v < QR_VERSIONS_M.length; v++) {
       const s = QR_VERSIONS_M[v];
@@ -431,20 +435,30 @@
       return { bits, label: digits.join('') };
     }
     if (fmt === 'code39' || fmt === 'code-39') {
-      const txt = ('*' + (value || 'PDFZEN').toUpperCase().replace(/[^0-9A-Z\-. $/+%]/g, '') + '*');
+      const raw = String(value ?? '');
+      if (!raw.length) throw new Error('Code 39 barcode value cannot be empty.');
+      const upper = raw.toUpperCase();
+      if (/[^0-9A-Z\-. $/+%]/.test(upper)) {
+        const bad = Array.from(new Set(upper.match(/[^0-9A-Z\-. $/+%]/g) || [])).join(', ');
+        throw new Error(`Code 39 does not support character(s): ${bad}`);
+      }
+      const txt = '*' + upper + '*';
       let bits = '';
       for (let i = 0; i < txt.length; i++) {
-        bits += (CODE39_MAP[txt[i]] || CODE39_MAP[' ']) + '0';
+        bits += CODE39_MAP[txt[i]] + '0';
       }
-      return { bits, label: txt.slice(1, -1) };
+      return { bits, label: upper };
     }
     // Default: Code 128B
-    const str = String(value || 'PDFZEN-128');
+    const str = String(value ?? '');
+    if (!str.length) throw new Error('Code 128B barcode value cannot be empty.');
     const codes = [104]; // Start B
     for (let i = 0; i < str.length; i++) {
       const c = str.charCodeAt(i);
-      const v = (c >= 32 && c <= 126) ? c - 32 : 0;
-      codes.push(v);
+      if (c < 32 || c > 126) {
+        throw new Error(`Code 128B supports printable ASCII (32–126) only; invalid char at position ${i + 1}.`);
+      }
+      codes.push(c - 32);
     }
     let checksum = codes[0];
     for (let i = 1; i < codes.length; i++) checksum += codes[i] * i;
@@ -460,11 +474,13 @@
 
   function renderBarcodeToCanvas(canvas, value, format = 'code128', { width = 420, height = 140, fg = '#000000', bg = '#ffffff' } = {}) {
     const { bits, label } = encodeBarcodeBits(value, format);
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, width, height);
     const padX = 24;
-    const drawW = width - padX * 2;
+    const minW = bits.length * 2 + padX * 2;
+    const outW = Math.max(width, minW);
+    canvas.width = outW; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, outW, height);
+    const drawW = outW - padX * 2;
     const barW = drawW / bits.length;
     ctx.fillStyle = fg;
     for (let i = 0; i < bits.length; i++) {
@@ -476,14 +492,15 @@
     }
     ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(label, width / 2, height - 10);
-    return { bits, label };
+    ctx.fillText(label, outW / 2, height - 10);
+    return { bits, label, width: outW };
   }
 
   function barcodeToSvg(value, format = 'code128', { width = 420, height = 140, fg = '#000000', bg = '#ffffff' } = {}) {
     const { bits, label } = encodeBarcodeBits(value, format);
     const padX = 24;
-    const barW = (width - padX * 2) / bits.length;
+    const outW = Math.max(width, bits.length * 2 + padX * 2);
+    const barW = (outW - padX * 2) / bits.length;
     let bars = '';
     for (let i = 0; i < bits.length; i++) {
       if (bits[i] === '1') {
@@ -497,7 +514,7 @@
     const safeFg = safeColor(fg, '#000000');
     const safeBg = safeColor(bg, '#ffffff');
     const safeLabel = String(label || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${safeBg}"/><g fill="${safeFg}">${bars}</g><text x="${width / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${safeFg}">${safeLabel}</text></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${height}" viewBox="0 0 ${outW} ${height}"><rect width="${outW}" height="${height}" fill="${safeBg}"/><g fill="${safeFg}">${bars}</g><text x="${outW / 2}" y="${height - 10}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="${safeFg}">${safeLabel}</text></svg>`;
   }
 
   const api = {

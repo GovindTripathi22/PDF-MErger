@@ -14,6 +14,22 @@
     'proforma-invoice', 'credit-note'
   ]);
 
+  function parseNumericFields(raw, labels) {
+    const parts = String(raw ?? '').split(',').map(s => s.trim());
+    if (parts.length !== labels.length) {
+      throw new Error(`Expected ${labels.length} comma-separated values (${labels.join(', ')}), got ${parts.filter(Boolean).length}.`);
+    }
+    return parts.map((field, idx) => {
+      if (!field) throw new Error(`${labels[idx]} (value ${idx + 1}) is required.`);
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(field)) {
+        throw new Error(`${labels[idx]} (value ${idx + 1}) must be a valid finite number (got "${field}").`);
+      }
+      const n = Number(field);
+      if (!Number.isFinite(n)) throw new Error(`${labels[idx]} (value ${idx + 1}) is out of range.`);
+      return n;
+    });
+  }
+
   function mountBusinessTool(tool, container) {
     const id = tool.id;
 
@@ -45,10 +61,14 @@
             <label for="k-bz-cur">Currency: <select id="k-bz-cur" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="$">$ USD</option><option value="€">€ EUR</option><option value="£">£ GBP</option><option value="₹">₹ INR</option></select></label>
           </div>`,
         transformFn: async (itemsRaw) => {
-          const fromRaw = document.getElementById('k-bz-from')?.value || 'Sender';
-          const toRaw = document.getElementById('k-bz-to')?.value || 'Client';
-          const numRaw = document.getElementById('k-bz-num')?.value || 'DOC-001';
-          const taxPct = parseFloat(document.getElementById('k-bz-tax')?.value ?? '0');
+          const fromRaw = (document.getElementById('k-bz-from')?.value || '').trim();
+          const toRaw = (document.getElementById('k-bz-to')?.value || '').trim();
+          const numRaw = (document.getElementById('k-bz-num')?.value || '').trim();
+          if (!fromRaw) throw new Error('From Business name is required.');
+          if (!toRaw) throw new Error('Bill To / Client name is required.');
+          if (!numRaw) throw new Error('Document reference number (Doc #) is required.');
+          const taxRaw = String(document.getElementById('k-bz-tax')?.value ?? '').trim();
+          const taxPct = taxRaw === '' ? NaN : Number(taxRaw);
           if (!Number.isFinite(taxPct) || taxPct < 0 || taxPct > 100) {
             throw new Error('Tax percentage must be a valid number between 0 and 100.');
           }
@@ -73,12 +93,15 @@
             const q = Number(qtyStr);
             let r = 0;
             if (id !== 'packing-slip') {
-              if (!rateStr || !Number.isFinite(Number(rateStr))) {
+              if (!rateStr || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(rateStr) || !Number.isFinite(Number(rateStr))) {
                 throw new Error(`Row ${rowNum}: Invalid rate "${rateStr}". Enter a valid number.`);
               }
               r = Number(rateStr);
+              if (id !== 'credit-note' && r < 0) {
+                throw new Error(`Row ${rowNum}: Rate cannot be negative on ${titles[id]}. Use Credit Note for negative adjustments.`);
+              }
             }
-            const totalCents = Math.round(q * Math.round(r * 100));
+            const totalCents = Math.round(q * r * 100);
             return { rawName: name, name: SAFE(name), q, r, total: totalCents / 100, totalCents };
           });
           const subCents = items.reduce((s, x) => s + x.totalCents, 0);
@@ -268,75 +291,80 @@
       actionLabel: `Compute ${tool.name}`,
       outputFilename: `${id}.txt`,
       transformFn: async (txt) => {
-        const nums = String(txt || '').split(/[\s,;]+/).filter(Boolean).map(Number).filter(n => Number.isFinite(n));
         switch (id) {
           case 'profit-margin': {
-            const cost = nums[0] ?? 45, price = nums[1] ?? 100;
+            const [cost, price] = parseNumericFields(txt, ['Cost', 'Selling Price']);
             const prof = price - cost;
             return `Gross Profit: $${prof.toFixed(2)}\nGross Margin: ${pct(prof, price)}\nMarkup: ${pct(prof, cost)}`;
           }
           case 'markup-calculator': {
-            const cost = nums[0] ?? 60, mPct = nums[1] ?? 40;
+            const [cost, mPct] = parseNumericFields(txt, ['Cost', 'Markup %']);
             const price = cost * (1 + mPct / 100);
             return `Selling Price: $${price.toFixed(2)}\nProfit: $${(price - cost).toFixed(2)}\nMargin: ${pct(price - cost, price)}`;
           }
           case 'break-even-calculator': {
-            const fixed = Math.max(0, nums[0] ?? 25000), varC = nums[1] ?? 15, price = nums[2] ?? 45;
+            const [fixed, varC, price] = parseNumericFields(txt, ['Fixed Costs', 'Variable Cost/Unit', 'Price/Unit']);
+            if (fixed < 0) throw new Error('Fixed Costs cannot be negative.');
             const contrib = price - varC;
             if (contrib <= 0) return `Contribution Margin: $${contrib.toFixed(2)}/unit\nPrice must exceed variable cost to break even.`;
             const units = Math.ceil(fixed / contrib);
             return `Break-Even Units: ${units.toLocaleString()}\nBreak-Even Revenue: $${(units * price).toFixed(2)}\nContribution Margin: $${contrib.toFixed(2)}/unit`;
           }
           case 'revenue-calculator': {
-            const cur = nums[0] ?? 10000, gPct = Math.max(-99.9, nums[1] ?? 12), mos = Math.min(360, Math.max(0, nums[2] ?? 12));
+            const [cur, gPct, mos] = parseNumericFields(txt, ['Current Monthly Revenue', 'Monthly Growth %', 'Months']);
+            if (gPct <= -100) throw new Error('Monthly Growth % must be greater than -100.');
+            if (mos < 0 || mos > 360) throw new Error('Months must be between 0 and 360.');
             const proj = cur * Math.pow(1 + gPct / 100, mos);
             return `Current Monthly: $${cur.toFixed(2)}\nProjected after ${mos} mo (@${gPct}%): $${proj.toFixed(2)}`;
           }
           case 'commission-calculator': {
-            const sales = nums[0] ?? 85000, rate = nums[1] ?? 8, base = nums[2] ?? 2500;
+            const [sales, rate, base] = parseNumericFields(txt, ['Sales', 'Commission Rate %', 'Base Pay']);
             const comm = (sales * rate) / 100;
             return `Commission: $${comm.toFixed(2)}\nTotal Pay: $${(base + comm).toFixed(2)}`;
           }
           case 'salary-calculator': {
-            const hr = nums[0] ?? 45, hrsWk = Math.max(0, nums[1] ?? 40);
+            const [hr, hrsWk] = parseNumericFields(txt, ['Hourly Rate', 'Hours/Week']);
+            if (hrsWk < 0) throw new Error('Hours/Week cannot be negative.');
             const wk = hr * hrsWk;
             return `Hourly: $${hr.toFixed(2)}\nWeekly: $${wk.toFixed(2)}\nMonthly (~4.33w): $${(wk * 4.3333).toFixed(2)}\nAnnual (52w): $${(wk * 52).toFixed(2)}`;
           }
           case 'roi-calculator': {
-            const inv = nums[0] ?? 5000, ret = nums[1] ?? 8750, yrs = Math.max(0.01, nums[2] ?? 2);
+            const [inv, ret, yrs] = parseNumericFields(txt, ['Investment', 'Final Value', 'Years']);
+            if (yrs <= 0) throw new Error('Years must be greater than 0.');
             const net = ret - inv;
             const ratio = inv > 0 && ret > 0 ? ret / inv : 0;
             const ann = ratio > 0 ? ((Math.pow(ratio, 1 / yrs) - 1) * 100).toFixed(2) : 'N/A';
             return `Net Profit: $${net.toFixed(2)}\nTotal ROI: ${pct(net, inv)}\nAnnualized ROI: ${ann}%`;
           }
           case 'roas-calculator': {
-            const spend = nums[0] ?? 2500, rev = nums[1] ?? 11250;
+            const [spend, rev] = parseNumericFields(txt, ['Ad Spend', 'Revenue']);
             const roas = divSafe(rev, spend);
             if (roas === null) return `ROAS: Undefined (ad spend is 0)\nNet Above Ad Spend: $${(rev - spend).toFixed(2)}`;
             return `ROAS: ${roas.toFixed(2)}x (${(roas * 100).toFixed(0)}%)\nNet Above Ad Spend: $${(rev - spend).toFixed(2)}`;
           }
           case 'conversion-rate': {
-            const conv = nums[0] ?? 340, vis = nums[1] ?? 12500;
+            const [conv, vis] = parseNumericFields(txt, ['Conversions', 'Visitors']);
             const cr = divSafe(conv, vis);
             return `Conversion Rate: ${cr === null ? 'Undefined (visitors is 0)' : `${(cr * 100).toFixed(3)}%`}`;
           }
           case 'ctr-calculator': {
-            const clk = nums[0] ?? 820, imp = nums[1] ?? 40000;
+            const [clk, imp] = parseNumericFields(txt, ['Clicks', 'Impressions']);
             const ctr = divSafe(clk, imp);
             return `Click-Through Rate (CTR): ${ctr === null ? 'Undefined (impressions is 0)' : `${(ctr * 100).toFixed(3)}%`}`;
           }
           case 'cpm-calculator': {
-            const spend = nums[0] ?? 650, imp = nums[1] ?? 125000;
+            const [spend, imp] = parseNumericFields(txt, ['Spend', 'Impressions']);
             const cpm = divSafe(spend, imp);
             return `CPM (Cost per 1,000 impressions): ${cpm === null ? 'Undefined (impressions is 0)' : `$${(cpm * 1000).toFixed(2)}`}`;
           }
           case 'cpc-calculator': {
-            const spend = nums[0] ?? 1200, clk = nums[1] ?? 950;
+            const [spend, clk] = parseNumericFields(txt, ['Spend', 'Clicks']);
             const cpc = divSafe(spend, clk);
             return `CPC (Cost per Click): ${cpc === null ? 'Undefined (clicks is 0)' : `$${cpc.toFixed(3)}`}`;
           }
           case 'freelance-rate-calculator': {
-            const goal = nums[0] ?? 90000, exp = nums[1] ?? 12000, tax = Math.min(95, Math.max(0, nums[2] ?? 25));
+            const [goal, exp, tax] = parseNumericFields(txt, ['Target Income', 'Annual Expenses', 'Tax Rate %']);
+            if (tax < 0 || tax >= 100) throw new Error('Tax Rate % must be >= 0 and < 100.');
             const grossNeeded = (goal + exp) / (1 - tax / 100);
             return `Target Gross Billing: $${grossNeeded.toFixed(2)}/yr\nHourly Rate (1500 billable hrs): $${(grossNeeded / 1500).toFixed(2)}/hr\nDay Rate (8 hrs): $${((grossNeeded / 1500) * 8).toFixed(2)}/day`;
           }

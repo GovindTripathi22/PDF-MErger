@@ -175,17 +175,36 @@
           return { text: P.serializeCsv(sorted), html: renderCsvTableAndChart(sorted), filename: 'sorted.csv' };
         }
         if (id === 'csv-to-json') {
-          const hdr = rows[0] || [];
+          const seen = new Map();
+          const hdr = (rows[0] || []).map((raw, i) => {
+            const base = String(raw ?? '').trim() || `col_${i + 1}`;
+            const cnt = (seen.get(base) || 0) + 1;
+            seen.set(base, cnt);
+            return cnt === 1 ? base : `${base}_${cnt}`;
+          });
           const objs = rows.slice(1).map(r => Object.fromEntries(hdr.map((k, i) => [k, r[i] ?? ''])));
           return { text: JSON.stringify(objs, null, 2), filename: 'converted.json' };
         }
         if (id === 'csv-to-tsv') return { text: P.serializeCsv(rows, '\t'), filename: 'converted.tsv' };
         if (id === 'tsv-to-csv') return { text: P.serializeCsv(rows, ','), filename: 'converted.csv' };
-        if (id === 'csv-delimiter-converter') return P.serializeCsv(rows, ';');
+        if (id === 'csv-delimiter-converter') {
+          const targetDelim = b === '\\t' ? '\t' : (b && b.length ? b[0] : ';');
+          return { text: P.serializeCsv(rows, targetDelim), filename: 'delimiter_converted.csv' };
+        }
         if (id === 'csv-validator') {
-          const expected = (rows[0] || []).length;
-          const bad = rows.map((r, i) => r.length !== expected ? `Row ${i + 1}: expected ${expected} cols, found ${r.length}` : null).filter(Boolean);
-          const report = bad.length ? bad.join('\n') : `VALID CSV ✓ ${rows.length} uniform rows × ${expected} columns`;
+          const hdr = rows[0] || [];
+          const expected = hdr.length;
+          const issues = [];
+          const seenHdr = new Map();
+          hdr.forEach((h, i) => {
+            const key = String(h ?? '').trim();
+            if (seenHdr.has(key)) issues.push(`Duplicate header "${key}" at column ${i + 1} (also column ${seenHdr.get(key) + 1})`);
+            else seenHdr.set(key, i);
+          });
+          rows.forEach((r, i) => {
+            if (r.length !== expected) issues.push(`Row ${i + 1}: expected ${expected} cols, found ${r.length}`);
+          });
+          const report = issues.length ? issues.join('\n') : `VALID CSV ✓ ${rows.length} uniform rows × ${expected} unique headers`;
           return { text: report, filename: 'csv-validation-report.txt', mime: 'text/plain;charset=utf-8' };
         }
         return P.serializeCsv(rows);

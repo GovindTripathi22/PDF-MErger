@@ -449,9 +449,30 @@
         renderFileError(new Error(`Unsupported file type. Expected: ${accept}`));
         return false;
       }
-      window.kitActiveFiles = multiple ? accepted : accepted.slice(0, 1);
+      if (!multiple && accepted.length > 1) {
+        renderFileError(new Error(`This tool accepts only 1 file at a time (received ${accepted.length}). Select a single file.`));
+        window.kitActiveFiles = [];
+        chosen.innerText = '';
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('inline-flex');
+        return false;
+      }
+      const emptyFiles = accepted.filter(f => f && f.size === 0);
+      const nonEmpty = accepted.filter(f => !f || f.size > 0);
+      if (emptyFiles.length > 0 && nonEmpty.length === 0) {
+        window.kitActiveFiles = [];
+        chosen.innerText = '';
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('inline-flex');
+        renderFileError(new Error(`Selected file "${emptyFiles[0].name}" is empty (0 bytes).`));
+        return false;
+      }
+      window.kitActiveFiles = multiple ? nonEmpty : nonEmpty.slice(0, 1);
       if (window.kitActiveFiles.length) {
-        const suffix = rejected > 0 ? ` (${rejected} unsupported skipped)` : '';
+        const notes = [];
+        if (rejected > 0) notes.push(`${rejected} unsupported skipped`);
+        if (emptyFiles.length > 0) notes.push(`${emptyFiles.length} empty skipped`);
+        const suffix = notes.length ? ` (${notes.join(', ')})` : '';
         chosen.innerText = window.kitActiveFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(' • ') + suffix;
         clearBtn.classList.remove('hidden');
         clearBtn.classList.add('inline-flex');
@@ -566,12 +587,14 @@
             <span>Processing in local browser RAM...</span>
           </div>`;
         await onFilesReady(window.kitActiveFiles, outputArea, container);
-        if (!container.isConnected) return;
+        if (!container.isConnected || container._kitMountToken !== mountOpToken) return;
       } catch (err) {
-        if (container.isConnected) renderFileError(err);
+        if (container.isConnected && container._kitMountToken === mountOpToken) renderFileError(err);
       } finally {
-        container.inert = false;
-        runBtn.disabled = false;
+        if (container._kitMountToken === mountOpToken) {
+          container.inert = false;
+          runBtn.disabled = false;
+        }
       }
     };
     runBtn.onclick = execute;
@@ -587,8 +610,9 @@
       inputLabel = 'Input', outputLabel = 'Output',
       defaultInput = '', secondaryLabel = null, defaultSecondary = '',
       controlsHtml = '', actionLabel = 'Transform', live = true,
-      outputFilename = 'output.txt', transformFn
+      runOnMount = live, outputFilename = 'output.txt', transformFn
     } = opts;
+    const isPasswordSecondary = /password|secret/i.test(String(secondaryLabel || ''));
 
     const showTextControls = hasMeaningfulControls(controlsHtml);
 
@@ -604,7 +628,9 @@
             <textarea id="kit-in-a" rows="6" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none sm:min-h-[210px]" style="color:var(--fg)">${esc(defaultInput)}</textarea>
             ${secondaryLabel !== null ? `
               <label class="text-xs font-black uppercase font-dotmatrix block pt-1">${esc(secondaryLabel)}</label>
-              <textarea id="kit-in-b" rows="4" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)">${esc(defaultSecondary)}</textarea>
+              ${isPasswordSecondary
+                ? `<input id="kit-in-b" type="password" autocomplete="off" value="${esc(defaultSecondary)}" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)"/>`
+                : `<textarea id="kit-in-b" rows="4" class="w-full p-3 rounded-xl border-2 border-black bg-black/15 font-mono text-xs sm:text-sm outline-none" style="color:var(--fg)">${esc(defaultSecondary)}</textarea>`}
             ` : ''}
           </div>
           <div class="boxy-card p-3.5 sm:p-4 space-y-2" style="background:var(--card-bg)">
@@ -713,22 +739,35 @@
       }
     };
 
+    let debounceTimer = null;
+    const scheduleLiveRun = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        if (container.isConnected && container._kitMountToken === mountOpToken) run();
+      }, 120);
+    };
     runBtn.onclick = run;
-    container.querySelector('#kit-clear-in').onclick = () => { inA.value = ''; if (inB) inB.value = ''; run(); };
+    container.querySelector('#kit-clear-in').onclick = () => {
+      clearTimeout(debounceTimer);
+      inA.value = '';
+      if (inB) inB.value = '';
+      invalidate();
+    };
     container.querySelector('#kit-copy-out').onclick = () => copyText(out.value);
     container.querySelector('#kit-dl-out').onclick = () => {
       if (result) downloadBlob(result.blob, result.name);
     };
     if (live) {
-      inA.addEventListener('input', run);
-      if (inB) inB.addEventListener('input', run);
+      inA.addEventListener('input', scheduleLiveRun);
+      if (inB) inB.addEventListener('input', scheduleLiveRun);
       container.querySelectorAll('#kit-text-controls input, #kit-text-controls select').forEach(el => {
-        el.addEventListener('input', run);
-        el.addEventListener('change', run);
+        el.addEventListener('input', scheduleLiveRun);
+        el.addEventListener('change', scheduleLiveRun);
       });
     }
+    mountAbort.signal.addEventListener('abort', () => clearTimeout(debounceTimer));
     window.kitExecuteCurrent = run;
-    if (secondaryLabel !== 'Encryption Password') setTimeout(() => { if (revision === 1 && container.isConnected) run(); }, 10);
+    if (runOnMount && !isPasswordSecondary) setTimeout(() => { if (revision === 1 && container.isConnected && container._kitMountToken === mountOpToken) run(); }, 10);
     return { run, inA, inB, out, extra };
   }
 

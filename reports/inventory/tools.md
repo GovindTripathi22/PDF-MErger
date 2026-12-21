@@ -7,6 +7,19 @@
 - REVIEW_HOLD tools: **23**
 - Total routes (incl. home + universal + non-self aliases): **595**
 
+## Honest 7-Status Verification Reconciliation
+
+| Status | Count |
+|---|---:|
+| `VERIFIED_PASS` | 0 |
+| `PARTIAL` | 5 |
+| `FAILED` | 0 |
+| `HARDWARE_PENDING` | 5 |
+| `REVIEW_HOLD` | 23 |
+| `UNSUPPORTED` | 0 |
+| `UNTESTED` | 539 |
+| **TOTAL** | **572** |
+
 | Engine | Count | Source File |
 |---|---:|---|
 | `KitCorePdf` | 27 | `js/core/app-core.js` |

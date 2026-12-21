@@ -1,6 +1,6 @@
 # 🚀 PDFZen — Boxy Gen Z Multi-Color PDF Suite & OmniConvert
 
-A **100% client-side, in-browser PDF power suite** featuring **27 dedicated tools** and an **OmniConvert** universal converter. Built with a vibrant Gen Z boxy neo-brutalist multi-color design, zero server uploads (complete privacy), **unlimited file capacity** for general tools, and a **5 GB memory protection limit** for sensitive security operations.
+A **privacy-first browser tools suite (Public Beta)** featuring **27 core PDF tools**, **545 extended tools** (572 registered; **549 active** and **23 under review hold**), and **OmniConvert**. Supported workflows run locally in browser memory with no server uploads; actual processing capacity depends on your browser, available RAM, and file complexity.
 
 ![PDFZen Preview](https://img.shields.io/badge/Privacy-100%25%20Client--Side-brightgreen?style=for-the-badge)
 ![Tools](https://img.shields.io/badge/Tools-27%20Power%20Tools-blueviolet?style=for-the-badge)
@@ -16,10 +16,10 @@ A **100% client-side, in-browser PDF power suite** featuring **27 dedicated tool
 - **Zero Data Leakage**: Your sensitive documents, financial reports, legal contracts, and personal IDs never leave your device.
 - **Offline Capable**: Works completely offline without needing cloud backends or external APIs.
 
-### 📦 2. Unlimited File Capacity & Multi-GB Protection
-- **Unlimited General Tools**: Merge, Split, Compress, Convert, Edit, and Annotate have **100% unlimited file size capacity** with zero arbitrary caps.
-- **5 GB Sensitive Safeguard**: Security tools (Protect, Unlock, Sign, Redact) feature a generous **5 GB memory protection ceiling** to guarantee cryptographic stability in browser memory.
-- **Aggressive RAM Cleanup**: Active buffer deallocation and garbage collection release memory immediately upon workspace reset.
+### 📦 2. Browser Memory Limits & Local Processing
+- **No Server Upload Caps**: Supported tools process files locally in browser RAM rather than uploading to a backend server. Actual capacity depends on your browser, available memory, and file complexity.
+- **Safety Guards**: Image exports are guarded at 16 megapixels, and sensitive operations enforce a 5 GB memory guard.
+- **Workspace Cleanup**: Active buffer references and preview object URLs are released on workspace reset.
 
 ### 🎨 3. Neo-Brutalist Boxy Gen Z Multi-Color UI
 - **Distinctive Aesthetics**: Bold 3px solid black borders, high-contrast candy colors (Cyber Lime, Electric Yellow, Hot Pink, Digital Cyan, Coral Orange), and hard drop shadows (`4px 4px 0px #000`).
@@ -38,9 +38,9 @@ A **100% client-side, in-browser PDF power suite** featuring **27 dedicated tool
 |---|---|---|
 | **📁 Organize** | **Merge PDF**, **Split PDF**, **Organize PDF**, **Remove Pages**, **Extract Pages**, **Compare PDF Diff** | Resequencing, custom page ranges, visual diffing, and revision overlay delta analysis. |
 | **⚡ Optimize** | **Compress PDF**, **Repair PDF**, **Grayscale / B&W**, **Text-to-Speech Reader** | Lossless downsampling, xref table recovery, ITU-R grayscale conversion, Web Speech narrator. |
-| **🔄 Convert** | **JPG to PDF**, **PDF to JPG**, **HTML to PDF**, **OCR & Extract Text**, **PDF to Word (.docx)**, **PDF to PowerPoint (.pptx)**, **PDF to Excel (.xlsx)** | Genuine OpenXML PresentationML, SpreadsheetML, WordprocessingML, WebP transcoding, and Tesseract OCR. |
-| **✏️ Edit** | **Rotate PDF**, **Page Numbers**, **Watermark PDF**, **Edit PDF Annotator**, **Crop PDF Viewport**, **PDF Metadata Editor** | Lossless vector box cropping, document info metadata editing, freehand touch drawing, text stamps. |
-| **🛡️ Security** | **Protect PDF**, **Unlock PDF**, **Sign PDF**, **Redact & Sanitize** | AES encryption, restriction stripping, digital signature stamping, and permanent vector text blackout burn. |
+| **🔄 Convert** | **JPG to PDF**, **PDF to JPG**, **HTML to PDF** *(held)*, **Extract PDF Text**, **PDF to Word (.docx)**, **PDF to PowerPoint (.pptx)**, **PDF to Excel (.xlsx)** | OpenXML packaging for DOCX/XLSX/PPTX visual slides and existing PDF text-layer extraction (scanned-image OCR not yet bundled). |
+| **✏️ Edit** | **Rotate PDF**, **Page Numbers**, **Watermark PDF**, **Edit PDF Annotator**, **Crop PDF Viewport**, **PDF Metadata Editor** | Page rotation/cropping, standard Info dictionary metadata updates, freehand drawing, text stamps. |
+| **🛡️ Security** | **Protect PDF** *(held)*, **Unlock PDF** *(held)*, **Sign PDF**, **Redact & Sanitize** *(held)* | Visual signature image placement (not certificate-based cryptographic signing); encryption/unlock/redaction remain under review hold. |
 
 ---
 
@@ -61,7 +61,7 @@ OmniConvert allows bidirectional conversion between virtually any document, tabl
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v16 or higher)
+- [Node.js](https://nodejs.org/) (v22 or higher)
 
 ### Installation & Launch
 
@@ -109,7 +109,6 @@ node test_universal_page.js
 - **[PDF-Lib](https://pdf-lib.js.org/)** — Client-side PDF generation, merging, splitting, drawing, and vector manipulation
 - **[PDF.js](https://mozilla.github.io/pdf.js/)** — In-browser PDF rendering, text extraction, coordinate extraction, and page rasterization
 - **[JSZip](https://stuk.github.io/jszip/)** — OpenXML packaging for DOCX, PPTX, and XLSX archives
-- **[Tesseract.js](https://tesseract.projectnaptha.com/)** — In-browser Optical Character Recognition (OCR)
 - **[Tailwind CSS](https://tailwindcss.com/)** — Rapid neobrutalist styling and design system
 - **Google Material Symbols & Fonts** — Space Grotesk typographic hierarchy
 

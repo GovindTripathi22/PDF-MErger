@@ -17,14 +17,14 @@
 - [Repair PDF](https://pdfzen.org/repair): Reconstruct broken xref index tables and recover damaged PDF files.
 - [JPG to PDF](https://pdfzen.org/jpg-to-pdf): Convert JPG, PNG, or WebP images into a beautifully formatted PDF book.
 - [PDF to JPG](https://pdfzen.org/pdf-to-jpg): Convert every PDF page into crystal-clear JPG/PNG images bundled in a ZIP.
-- [OCR & Extract Text](https://pdfzen.org/ocr-pdf): Extract embedded text layers, copy text directly, or download as raw .txt.
+- [Extract PDF Text](https://pdfzen.org/ocr-pdf): Extract existing selectable text layers from PDFs to .txt (scanned-image OCR is not yet bundled).
 - [PDF to Word (.docx)](https://pdfzen.org/pdf-to-word): Extract text and layout blocks into an editable formatted Word document.
 - [Rotate PDF](https://pdfzen.org/rotate): Rotate all pages or specific orientation mismatches permanently.
 - [Page Numbers](https://pdfzen.org/page-numbers): Stamp customizable page numbers with dynamic positioning, prefixes, and fonts.
 - [Watermark PDF](https://pdfzen.org/watermark): Add semi-transparent text stamps e.g. "CONFIDENTIAL" with custom rotation.
 - [Edit PDF Annotator](https://pdfzen.org/edit): Add custom text, highlights, shapes, and freehand doodles on top of your PDF.
-- [Sign PDF](https://pdfzen.org/sign): Draw or type your signature and stamp it anywhere on the document.
-- [PDF to PowerPoint (.pptx)](https://pdfzen.org/pdf-to-powerpoint): Convert PDF pages into editable PowerPoint (.pptx) slides with OpenXML presentation package.
+- [Sign PDF](https://pdfzen.org/sign): Draw or type a visual signature image and place it on the document (visual stamp only; not a certificate-based cryptographic signature).
+- [PDF to PowerPoint (.pptx)](https://pdfzen.org/pdf-to-powerpoint): Export PDF pages into PowerPoint (.pptx) visual image slides with optional hidden text layer (not native editable shapes).
 - [PDF to Excel (.xlsx)](https://pdfzen.org/pdf-to-excel): Extract structured tables, spreadsheet data, and financial grids from PDF into CSV and Excel.
 - [Compare PDF Diff](https://pdfzen.org/compare-pdf): Upload two versions of a document to inspect side-by-side visual diffs and text revision changes.
 - [Crop PDF Viewport](https://pdfzen.org/crop-pdf): Trim unnecessary page margins, headers, or footers with interactive crop presets and bounding boxes.

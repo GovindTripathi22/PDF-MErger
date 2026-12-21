@@ -196,7 +196,7 @@
             const sents = a.split(/[.!?]+/).filter(x => x.trim()).length;
             const paras = a.split(/\n\s*\n/).filter(x => x.trim()).length;
             const bytes = new TextEncoder().encode(a).length;
-            return `Words            : ${w}\nChars (total)    : ${Array.from(a).length}\nChars (no space) : ${Array.from(a.replace(/\s/g, '')).length}\nUTF-8 Bytes      : ${bytes}\nLines            : ${lines.length} (blank: ${lines.filter(l => !l.trim()).length})\nParagraphs       : ${paras}\nSentences        : ${sents}\nReading Time     : ~${Math.max(1, Math.ceil(w / 220))} min\nSpeaking Time    : ~${Math.max(1, Math.ceil(w / 140))} min`;
+            return `Words            : ${w}\nChars (total)    : ${Array.from(a).length}\nChars (no space) : ${Array.from(a.replace(/\s/g, '')).length}\nUTF-8 Bytes      : ${bytes}\nLines            : ${lines.length} (blank: ${lines.filter(l => !l.trim()).length})\nParagraphs       : ${paras}\nSentences        : ${sents}\nReading Time     : ~${w === 0 ? 0 : Math.max(1, Math.ceil(w / 220))} min\nSpeaking Time    : ~${w === 0 ? 0 : Math.max(1, Math.ceil(w / 140))} min`;
           }
           case 'remove-duplicate-lines': return Array.from(new Set(lines)).join('\n');
           case 'sort-lines': return [...lines].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })).join('\n');
@@ -286,8 +286,21 @@
             return { text: out.join('\n'), html: `<div class="p-3 rounded-xl border-2 border-black bg-black/40 font-mono text-xs max-h-48 overflow-auto">${htmlLines.join('')}</div>` };
           }
           case 'find-replace': {
-            const [find, rep = ''] = (b || '').split('=>').map(s => s.trim());
-            return find ? a.split(find).join(rep) : a;
+            const spec = String(b ?? '');
+            const sepIdx = spec.indexOf('=>');
+            const find = sepIdx >= 0 ? spec.slice(0, sepIdx).trimEnd() : spec;
+            const rep = sepIdx >= 0 ? spec.slice(sepIdx + 2) : '';
+            if (!find) return a;
+            if (find.startsWith('/') && find.lastIndexOf('/') > 0) {
+              const lastSlash = find.lastIndexOf('/');
+              const pattern = find.slice(1, lastSlash);
+              const flags = find.slice(lastSlash + 1);
+              if (/^[gimsuy]*$/.test(flags)) {
+                const re = new RegExp(pattern, flags.includes('g') ? flags : flags + 'g');
+                return a.replace(re, rep);
+              }
+            }
+            return a.split(find).join(rep.startsWith(' ') ? rep.slice(1) : rep);
           }
           case 'line-numbers': return lines.map((l, i) => `${String(i + 1).padStart(3, ' ')} | ${l}`).join('\n');
           case 'whitespace-visualizer': return a.replace(/ /g, '·').replace(/\t/g, '→   ').replace(/\u00A0/g, '[NBSP]').replace(/\n/g, '↵\n');

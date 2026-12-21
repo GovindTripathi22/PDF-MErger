@@ -76,6 +76,57 @@ for (const [eng, rel] of Object.entries(ENGINE_FILE_MAP)) {
 
 const HARDWARE_ONLY = new Set(['tts-reader', 'screen-recorder', 'webcam-recorder', 'voice-recorder', 'webcam-photo']);
 
+// Honest 7-status verification taxonomy (never auto-certify unverified tools)
+const VALID_STATUSES = [
+  'VERIFIED_PASS',
+  'PARTIAL',
+  'FAILED',
+  'HARDWARE_PENDING',
+  'REVIEW_HOLD',
+  'UNSUPPORTED',
+  'UNTESTED'
+];
+
+// Explicit per-tool known status overrides grounded in verified source/runtime evidence.
+// Tools NOT explicitly certified here default to UNTESTED (never blindly claimed VERIFIED_PASS).
+const EVIDENCE_OVERRIDES = {
+  'ocr-pdf': {
+    implementationStatus: 'PARTIAL',
+    verificationStatus: 'PARTIAL',
+    missingCapabilities: ['scanned-image-ocr-engine-not-bundled'],
+    defects: ['P0-02: Extracts existing PDF text layer only; renamed to Extract PDF Text'],
+    remainingWork: ['Integrate local Tesseract.js + eng/hin traineddata for real image OCR']
+  },
+  'pdf-to-powerpoint': {
+    implementationStatus: 'PARTIAL',
+    verificationStatus: 'PARTIAL',
+    missingCapabilities: ['native-editable-shapes-and-charts'],
+    defects: ['P0-03: Visual PNG slides with hidden text layer (truncation removed, aspect ratio fixed)'],
+    remainingWork: ['Add positioned editable text-box reconstruction mode & PowerPoint/Impress open check']
+  },
+  'sign': {
+    implementationStatus: 'PARTIAL',
+    verificationStatus: 'PARTIAL',
+    missingCapabilities: ['cryptographic-certificate-signing'],
+    defects: ['PDF-11: Places visual signature image stamp only (disclosed)'],
+    remainingWork: ['Optional PKCS#12/certificate signing scope decision']
+  },
+  'metadata-pdf': {
+    implementationStatus: 'PARTIAL',
+    verificationStatus: 'PARTIAL',
+    missingCapabilities: ['xmp-stream-sanitization', 'embedded-attachment-metadata'],
+    defects: ['P0-03/PDF-10: Modifies standard Info dictionary only (disclosed)'],
+    remainingWork: ['Implement and verify full XMP + Info + embedded metadata audit/removal']
+  },
+  'docx-to-pdf': {
+    implementationStatus: 'PARTIAL',
+    verificationStatus: 'PARTIAL',
+    missingCapabilities: ['selectable-text-visual-pdf', 'exact-word-pagination'],
+    defects: ['P0-04: Visual html2canvas rasterization with opt-in text fallback (disclosed)'],
+    remainingWork: ['Improve Word layout fidelity and document font shaping']
+  }
+};
+
 const tools = [];
 const idSeen = new Map();
 const dupIds = [];
@@ -94,6 +145,23 @@ for (const t of allRaw) {
   const explicitlyReferenced = new RegExp(`['"\`]${escapedId}['"\`]`).test(srcTxt);
   const isHeld = holdSet.has(t.id);
   const isHw = HARDWARE_ONLY.has(t.id);
+  const ov = EVIDENCE_OVERRIDES[t.id] || {};
+
+  let implStatus = 'UNTESTED';
+  let verStatus = 'UNTESTED';
+  let relStatus = 'BETA';
+  if (isHeld) {
+    implStatus = 'REVIEW_HOLD';
+    verStatus = 'REVIEW_HOLD';
+    relStatus = 'REVIEW_HOLD';
+  } else if (isHw) {
+    implStatus = 'HARDWARE_PENDING';
+    verStatus = 'HARDWARE_PENDING';
+    relStatus = 'BETA';
+  } else if (ov.verificationStatus) {
+    implStatus = ov.implementationStatus;
+    verStatus = ov.verificationStatus;
+  }
 
   tools.push({
     id: t.id,
@@ -106,22 +174,33 @@ for (const t of allRaw) {
     sourceLines: [],
     handler: explicitlyReferenced ? 'explicit-branch' : (t._source === 'core' ? 'core-switch' : 'shared-engine-branch'),
     advertisedCapabilities: [t.desc || t.description || t.name].filter(Boolean),
-    implementedCapabilities: isHeld ? [] : ['browser-local-processing'],
-    missingCapabilities: isHeld ? ['gated-under-review-hold'] : [],
+    implementedCapabilities: isHeld ? [] : (explicitlyReferenced || t._source === 'core' ? ['handler-present-unverified'] : ['shared-branch-unverified']),
+    missingCapabilities: isHeld ? ['gated-under-review-hold'] : (ov.missingCapabilities || []),
     acceptedInputs: t.accept ? [t.accept] : [],
     supportedModes: [],
     settings: [],
     outputFormats: [],
     requiredPermissions: isHw && t.id !== 'tts-reader' ? ['camera/mic/display'] : [],
     networkRequirements: ['none-for-core-processing'],
-    offlineSupport: 'not-sw-certified',
-    implementationStatus: isHeld ? 'REVIEW_HOLD' : (isHw ? 'HARDWARE_OR_BROWSER_API' : 'IMPLEMENTED_LOCAL'),
-    verificationStatus: isHeld ? 'HOLD_VERIFIED' : 'BASELINE_PENDING_SEMANTIC_TEST',
-    releaseStatus: isHeld ? 'REVIEW_HOLD' : 'BETA',
-    defects: [],
+    offlineSupport: 'shell-sw-configured-unverified-per-tool',
+    implementationStatus: implStatus,
+    verificationStatus: verStatus,
+    releaseStatus: relStatus,
+    defects: ov.defects || [],
     testEvidence: [],
-    remainingWork: isHeld ? ['Complete Phase F2 capability exit criteria'] : []
+    remainingWork: isHeld
+      ? ['Complete capability exit criteria before removing hold']
+      : (ov.remainingWork || (isHw ? ['Requires real browser hardware/permission test'] : ['Add semantic output-decoding automated test']))
   });
+}
+
+const statusCounts = Object.fromEntries(VALID_STATUSES.map(s => [s, 0]));
+for (const t of tools) {
+  statusCounts[t.verificationStatus] = (statusCounts[t.verificationStatus] || 0) + 1;
+}
+const statusSum = Object.values(statusCounts).reduce((a, b) => a + b, 0);
+if (statusSum !== tools.length) {
+  throw new Error(`Status reconciliation mismatch: sum=${statusSum}, total=${tools.length}`);
 }
 
 // Write reports/inventory/tools.json
@@ -199,9 +278,16 @@ fs.writeFileSync(path.join(OUT_DIR, 'tools.md'), [
   `- REVIEW_HOLD tools: **${holds.length}**`,
   `- Total routes (incl. home + universal + non-self aliases): **${routes.length}**`,
   '',
+  '## Honest 7-Status Verification Reconciliation',
+  '',
+  '| Status | Count |',
+  '|---|---:|',
+  ...VALID_STATUSES.map(s => `| \`${s}\` | ${statusCounts[s] || 0} |`),
+  `| **TOTAL** | **${statusSum}** |`,
+  '',
   '| Engine | Count | Source File |',
   '|---|---:|---|',
   ...Object.entries(engineCounts).map(([e, c]) => `| \`${e}\` | ${c} | \`${ENGINE_FILE_MAP[e]}\` |`)
 ].join('\n') + '\n');
 
-console.log(`Inventory generated: ${tools.length} tools (${coreTools.length} core + ${extTools.length} extended), ${nonSelfAliases.length} non-self aliases, ${selfAliases.length} self aliases, ${holds.length} holds, ${routes.length} routes.`);
+console.log(`Inventory generated: ${tools.length} tools (${coreTools.length} core + ${extTools.length} extended), ${nonSelfAliases.length} non-self aliases, ${selfAliases.length} self aliases, ${holds.length} holds, ${routes.length} routes. Status sum=${statusSum} ${JSON.stringify(statusCounts)}.`);

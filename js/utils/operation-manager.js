@@ -85,6 +85,7 @@
 
     complete(op) {
       if (!this.isCurrent(op)) return false;
+      this.current = null;
       this.state = OP_STATE.SUCCESS;
       this._emit();
       return true;
@@ -92,6 +93,7 @@
 
     fail(op) {
       if (!this.isCurrent(op)) return false;
+      this.current = null;
       this.state = OP_STATE.ERROR;
       this._emit();
       return true;

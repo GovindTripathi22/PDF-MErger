@@ -379,7 +379,6 @@ Sitemap: ${SITE_URL}/sitemap.xml
   console.log('Generated robots.txt');
 
   // 4. Generate sitemap.xml covering homepage, universal, and ACTIVE (non-held) tools only
-  const today = new Date().toISOString().slice(0, 10);
   const activeTools = allTools.filter(t => !HOLDS_SET.has(t.id));
   const urlEntries = [
     { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'daily' },
@@ -395,7 +394,6 @@ Sitemap: ${SITE_URL}/sitemap.xml
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urlEntries.map(u => `  <url>
     <loc>${escXml(u.loc)}</loc>
-    <lastmod>${today}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`).join('\n')}
@@ -453,11 +451,11 @@ ${urlEntries.map(u => `  <url>
       if (fs.existsSync(p)) fs.copyFileSync(p, path.join(DIST, file));
     }
 
-    // Add real crawlable anchor directory on static dist homepage for Bing/Google/DuckDuckGo bots
+    // Add real crawlable anchor directory on static dist homepage (ACTIVE non-held tools only!)
     const dirLinks = [
       `<a href="/universal" class="hover:underline">OmniConvert</a>`,
-      ...coreTools.slice(0, 12).map(t => `<a href="/${escHtml(t.id)}" class="hover:underline">${escHtml(t.name)}</a>`),
-      ...extTools.slice(0, 24).map(t => `<a href="/${escHtml(t.id)}" class="hover:underline">${escHtml(t.name)}</a>`)
+      ...coreTools.filter(t => !HOLDS_SET.has(t.id)).slice(0, 12).map(t => `<a href="/${escHtml(t.id)}" class="hover:underline">${escHtml(t.name)}</a>`),
+      ...extTools.filter(t => !HOLDS_SET.has(t.id)).slice(0, 24).map(t => `<a href="/${escHtml(t.id)}" class="hover:underline">${escHtml(t.name)}</a>`)
     ].join(' &bull; ');
 
     let homeHtml = injectVerificationMetas(indexHtml.replace(/https:\/\/pdfzen\.org/g, SITE_URL));

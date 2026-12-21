@@ -99,10 +99,10 @@ async function runAllTests() {
   const resEntities = parseDocx(docXmlEntities);
   assert.deepStrictEqual(resEntities, ['<Tag> "Quotes" & \'Apostrophes\'']);
 
-  // Case 2E: Null, undefined, empty
-  assert.deepStrictEqual(parseDocx(''), ['(No readable text found in document)']);
-  assert.deepStrictEqual(parseDocx(null), ['(No readable text found in document)']);
-  assert.deepStrictEqual(parseDocx(undefined), ['(No readable text found in document)']);
+  // Case 2E: Null, undefined, empty return honest empty array (no fake placeholder text)
+  assert.deepStrictEqual(parseDocx(''), []);
+  assert.deepStrictEqual(parseDocx(null), []);
+  assert.deepStrictEqual(parseDocx(undefined), []);
   console.log('  ✓ DOCX regex tokenization, entity decoding, and edge cases verified.');
 
   // --------------------------------------------------------------------------
@@ -590,7 +590,8 @@ async function runAllTests() {
 
   // 20A: Assert index.html does not contain legacy 200MB or 200 MB cap text in upload zones
   assert.ok(!htmlContent.includes('200MB') && !htmlContent.includes('200 MB'), 'index.html must not contain legacy 200MB or 200 MB limit text');
-  assert.ok(htmlContent.includes('⚡ 100% Unlimited File Size • In-Memory Processing • Zero Server Caps'), 'Upload zone must display 100% Unlimited File Size message');
+  assert.ok(!htmlContent.includes('100% Unlimited File Size'), 'Upload zone must not make overbroad 100% Unlimited File Size claim');
+  assert.ok(htmlContent.includes('No server-imposed upload limits'), 'Upload zone must state honest browser RAM capacity guidance');
 
   // 20B: Assert formatBytes cleanly formats MB, GB, TB, and PB without errors or undefined
   const formatBytesMatch = htmlContent.match(/function formatBytes\(bytes,\s*decimals\s*=\s*1\)\s*\{[\s\S]*?\n    \}/);
@@ -641,7 +642,7 @@ async function runAllTests() {
   const sanitizeWinAnsiFnMatch = htmlContent.match(/function sanitizeWinAnsi\(str,\s*preserveNewlines\s*=\s*true\)\s*\{[\s\S]*?\n    \}/);
   assert.ok(sanitizeWinAnsiFnMatch, 'sanitizeWinAnsi function must exist in index.html');
 
-  const winAnsiSetMatch = htmlContent.match(/const WIN_ANSI_SET = new Uint8Array\(65536\);[\s\S]*?const UNICODE_TO_WINANSI_MAP = \{[\s\S]*?\};\n/);
+  const winAnsiSetMatch = htmlContent.match(/const WIN_ANSI_SET = new Uint8Array\(65536\);[\s\S]*?const UNICODE_TO_WINANSI_MAP = \{[\s\S]*?\};\r?\n/);
   assert.ok(winAnsiSetMatch, 'WIN_ANSI_SET and UNICODE_TO_WINANSI_MAP must exist in index.html');
 
   const winAnsiSandbox = {};

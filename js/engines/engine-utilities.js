@@ -43,13 +43,25 @@
   }
 
   function convertUnitValue(val, fromRaw, toRaw, groupName) {
-    const v = parseFloat(val);
+    const rawStr = String(val ?? '').trim();
+    if (!rawStr || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(rawStr)) {
+      throw new Error(`Invalid numeric value "${val}".`);
+    }
+    const v = Number(rawStr);
     if (!Number.isFinite(v)) throw new Error('Invalid numeric input.');
+    if (groupName && groupName !== 'unit' && !UNITS[groupName]) {
+      throw new Error(`Unknown unit category "${groupName}".`);
+    }
     const grp = (!groupName || groupName === 'unit')
-      ? Object.values(UNITS).find(g => resolveUnitKey(g, fromRaw) && resolveUnitKey(g, toRaw)) || UNITS.length
-      : (UNITS[groupName] || UNITS.length);
-    const fKey = resolveUnitKey(grp, fromRaw) || Object.keys(grp)[0];
-    const tKey = resolveUnitKey(grp, toRaw) || Object.keys(grp)[1];
+      ? Object.values(UNITS).find(g => resolveUnitKey(g, fromRaw) && resolveUnitKey(g, toRaw))
+      : UNITS[groupName];
+    if (!grp) {
+      throw new Error(`Incompatible or unknown units: "${fromRaw}" → "${toRaw}".`);
+    }
+    const fKey = resolveUnitKey(grp, fromRaw);
+    const tKey = resolveUnitKey(grp, toRaw);
+    if (!fKey) throw new Error(`Unknown source unit "${fromRaw}".`);
+    if (!tKey) throw new Error(`Unknown target unit "${toRaw}".`);
     const res = (v * grp[fKey]) / grp[tKey];
     return { value: res, fromKey: fKey, toKey: tKey, group: grp };
   }
@@ -57,14 +69,16 @@
   function gcd(a, b) {
     a = Math.abs(Math.round(Number(a) || 0));
     b = Math.abs(Math.round(Number(b) || 0));
-    if (!a && !b) return 1;
+    if (!a && !b) return 0;
     while (b) { [a, b] = [b, a % b]; }
-    return a || 1;
+    return a;
   }
   function bigFactorial(n) {
-    let k = Math.min(2000, Math.max(0, Math.floor(Number(n) || 0)));
+    const num = Number(n);
+    if (!Number.isInteger(num) || num < 0) throw new Error('Factorial requires a non-negative integer.');
+    if (num > 2000) throw new Error('Factorial input exceeds maximum supported value (2000).');
     let r = 1n;
-    for (let i = 2n; i <= BigInt(k); i++) r *= i;
+    for (let i = 2n; i <= BigInt(num); i++) r *= i;
     return r.toString();
   }
   function factorize(n) {
@@ -566,7 +580,19 @@
             const amt = nums[0] ?? 10000, r = Math.max(-99, nums[1] ?? 4), y = Math.max(0, nums[2] ?? 10);
             return `Future Equivalent Cost: $${(amt * Math.pow(1 + r / 100, y)).toFixed(2)}\nPurchasing Power Today: $${(amt / Math.pow(1 + r / 100, y)).toFixed(2)}`;
           }
-          case 'savings-goal': { const goal = nums[0] ?? 50000, init = nums[1] ?? 10000, mo = nums[2] ?? 500, r = nums[3] ?? 6; return `Months Needed: ~${Math.ceil(Math.max(0, goal - init) / Math.max(1, mo + (init * r / 1200)))} months`; }
+          case 'savings-goal': {
+            const goal = nums[0] ?? 50000, init = nums[1] ?? 10000, mo = nums[2] ?? 500, r = nums[3] ?? 6;
+            if (goal <= init) return 'Goal already reached (0 months needed).';
+            if (mo <= 0 && (init <= 0 || r <= 0)) throw new Error('Enter a positive monthly contribution or interest rate to reach the goal.');
+            const mr = r / 100 / 12;
+            let bal = init, months = 0;
+            while (bal < goal && months < 1200) {
+              bal = bal * (1 + mr) + mo;
+              months++;
+            }
+            if (bal < goal) return 'Goal not reached within 100 years (1,200 months) at the specified rate and contribution.';
+            return `Months Needed (compounded monthly): ${months} months (${(months / 12).toFixed(1)} years)\nProjected Final Balance: $${bal.toFixed(2)}`;
+          }
           case 'rule-of-72': { const r = nums[0] ?? 8; return r > 0 ? `Years to Double @ ${r}%: ${(72 / r).toFixed(2)} years` : 'Enter a positive rate (> 0%).'; }
           case 'unit-price': {
             const packs = a.split('|').map(p => p.trim().split(',').map(Number));
@@ -593,8 +619,18 @@
             const fac = factorize(n);
             return `${n} is ${fac.length === 1 && fac[0] === n ? 'PRIME ✓' : 'COMPOSITE'}\nPrime Factors: ${fac.join(' × ')}`;
           }
-          case 'gcd-lcm': { const x = nums[0] ?? 48, y = nums[1] ?? 180; const g = gcd(x, y); return `GCD(${x}, ${y}) = ${g}\nLCM(${x}, ${y}) = ${Math.abs(x * y) / g}`; }
-          case 'factorial-calculator': return `${Math.min(2000, Math.max(0, Math.floor(nums[0] || 0)))}! =\n${bigFactorial(nums[0])}`;
+          case 'gcd-lcm': {
+            const x = nums[0] ?? 48, y = nums[1] ?? 180;
+            const g = gcd(x, y);
+            const lcm = g === 0 ? 0 : Math.abs(x * y) / g;
+            return `GCD(${x}, ${y}) = ${g}\nLCM(${x}, ${y}) = ${lcm}`;
+          }
+          case 'factorial-calculator': {
+            const raw = String(a || '').trim();
+            if (!/^-?\d+$/.test(raw)) throw new Error('Factorial requires an integer (0–2000).');
+            const n = Number(raw);
+            return `${n}! =\n${bigFactorial(n)}`;
+          }
           case 'exponent-calculator': {
             const base = nums[0] ?? 2, exp = nums[1] ?? 10;
             return `${base}^${exp} = ${Math.pow(base, exp)}\n${exp}√(${base}) = ${exp !== 0 ? Math.pow(base, 1 / exp).toFixed(6) : 'Undefined (0th root)'}`;
@@ -629,17 +665,19 @@
           }
           case 'date-difference':
           case 'working-days': {
-            const [d1Raw, d2Raw] = a.split(',').map(s => new Date(s.trim()));
-            const s1 = d1Raw && !Number.isNaN(d1Raw.getTime()) ? d1Raw : new Date();
-            const s2 = d2Raw && !Number.isNaN(d2Raw.getTime()) ? d2Raw : s1;
+            const parts = a.split(',').map(s => s.trim()).filter(Boolean);
+            if (parts.length < 2) throw new Error('Enter two dates separated by a comma (YYYY-MM-DD, YYYY-MM-DD).');
+            const s1 = new Date(parts[0]), s2 = new Date(parts[1]);
+            if (Number.isNaN(s1.getTime()) || Number.isNaN(s2.getTime())) throw new Error('Invalid date format. Use YYYY-MM-DD.');
             const days = Math.round((s2 - s1) / 86400000);
+            if (Math.abs(days) > 40000) throw new Error('Date span exceeds 40,000 days (~109 years) supported for day-by-day business day counting.');
             const start = s1 <= s2 ? new Date(s1) : new Date(s2);
             const end = s1 <= s2 ? s2 : s1;
             let work = 0;
-            for (let d = new Date(start), guard = 0; d <= end && guard < 40000; d.setDate(d.getDate() + 1), guard++) {
+            for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
               const day = d.getDay(); if (day !== 0 && day !== 6) work++;
             }
-            return `Total Days: ${days} (${(days / 7).toFixed(1)} weeks)\nBusiness Days (Mon–Fri): ${work}`;
+            return `Total Days: ${days} (${(days / 7).toFixed(1)} weeks)\nBusiness Days (Mon–Fri, excluding weekends only; holidays not deducted): ${work}`;
           }
           case 'add-days': {
             const [dStr, delta='30'] = a.split(',').map(s => s.trim());
@@ -775,10 +813,17 @@
           case 'calorie-calculator': { const w = nums[0] ?? 72, h = nums[1] ?? 178, age = nums[2] ?? 28, act = nums[3] ?? 1.55; const bmr = 10 * w + 6.25 * h - 5 * age + 5; return `BMR: ${Math.round(bmr)} kcal/day\nMaintenance (TDEE): ${Math.round(bmr * act)} kcal/day`; }
           case 'age-calculator': {
             const dob = new Date(a.trim()); const now = new Date();
-            if (Number.isNaN(dob.getTime())) return 'Invalid date (use YYYY-MM-DD).';
+            if (!a.trim() || Number.isNaN(dob.getTime())) throw new Error('Invalid date of birth (use YYYY-MM-DD).');
+            if (dob > now) throw new Error('Date of birth cannot be in the future.');
             let yrs = now.getFullYear() - dob.getFullYear();
-            if (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate())) yrs--;
-            return `Exact Age: ${yrs} years (~${Math.floor((now - dob) / 86400000).toLocaleString()} days)`;
+            let mos = now.getMonth() - dob.getMonth();
+            let days = now.getDate() - dob.getDate();
+            if (days < 0) { mos--; const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0).getDate(); days += prevMonthEnd; }
+            if (mos < 0) { yrs--; mos += 12; }
+            let nextBday = new Date(now.getFullYear(), dob.getMonth(), dob.getDate());
+            if (nextBday < new Date(now.getFullYear(), now.getMonth(), now.getDate())) nextBday = new Date(now.getFullYear() + 1, dob.getMonth(), dob.getDate());
+            const daysToBday = Math.ceil((nextBday - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+            return `Exact Age: ${yrs} years, ${mos} months, ${days} days (~${Math.floor((now - dob) / 86400000).toLocaleString()} total days)\nNext Birthday: ${daysToBday === 0 ? 'Today!' : `in ${daysToBday} day(s)`}`;
           }
           case 'fuel-cost-calculator': {
             const dist = Math.max(0, nums[0] ?? 450), eff = Math.max(0.1, nums[1] ?? 15), price = Math.max(0, nums[2] ?? 1.35);
@@ -790,14 +835,30 @@
             return `Pace: ${(mins / km).toFixed(2)} min/km\nSpeed: ${(km / (mins / 60)).toFixed(2)} km/h\nHalf Marathon Est: ${((21.0975 * mins) / km).toFixed(1)} min`;
           }
           case 'matrix-calculator': {
-            const parseMat = s => String(s || '1,0;0,1').split(';').filter(Boolean).map(r => r.split(',').map(n => Number(n) || 0));
-            const A = parseMat(a), B = parseMat(b || a);
-            if (!A.length || !A[0]?.length) return 'Provide matrix rows separated by ; and cols by ,';
+            const parseMat = (s, label) => {
+              const rawRows = String(s || '').split(';').map(r => r.trim()).filter(Boolean);
+              if (!rawRows.length) throw new Error(`Matrix ${label} is empty. Separate rows with ; and numbers with ,.`);
+              const mat = rawRows.map((r, ri) => r.split(',').map((cell, ci) => {
+                const tok = cell.trim();
+                if (!tok || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(tok)) {
+                  throw new Error(`Matrix ${label} invalid entry "${tok}" at row ${ri + 1}, col ${ci + 1}.`);
+                }
+                return Number(tok);
+              }));
+              const cols = mat[0].length;
+              if (mat.some(r => r.length !== cols)) throw new Error(`Matrix ${label} rows must all have the same number of columns.`);
+              return mat;
+            };
+            const A = parseMat(a, 'A');
+            const B = String(b || '').trim() ? parseMat(b, 'B') : A;
+            if (A.length !== B.length || A[0].length !== B[0].length) {
+              throw new Error(`Matrix dimensions must match for addition (A is ${A.length}×${A[0].length}, B is ${B.length}×${B[0].length}).`);
+            }
             const det2 = A.length === 2 && A[0].length === 2 ? A[0][0] * A[1][1] - A[0][1] * A[1][0] : 'N/A (2x2 only)';
-            const sumM = A.map((r, i) => r.map((v, j) => v + (B[i]?.[j] || 0)));
+            const sumM = A.map((r, i) => r.map((v, j) => v + B[i][j]));
             return `A + B = ${JSON.stringify(sumM)}\ndet(A) = ${det2}\nTranspose(A) = ${JSON.stringify(A[0].map((_, c) => A.map(r => r[c])))}`;
           }
-          default: return `Computed ${tool.name} for "${a.trim()}": OK`;
+          default: throw new Error(`No implementation registered for utility "${id}".`);
         }
       }
     });

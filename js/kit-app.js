@@ -34,7 +34,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         cleanPath = '/universal';
       } else if (toolObj) {
         title = `${toolObj.name} Free Online (No Upload, In-Browser) — PDFZen`;
-        desc = `${toolObj.desc} 100% client-side in your browser RAM with zero uploads, limits, or watermarks.`;
+        desc = `${toolObj.desc} Processed locally in your browser memory with no server uploads; capacity depends on device memory.`;
         cleanPath = `/${toolObj.id}`;
       }
 
@@ -547,10 +547,11 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
     }
 
     window.filterAndScrollCategory = function (cat) {
-      if (window.currentRoute !== 'home') window.router.navigate('home', false);
+      if (window.currentRoute !== 'home') window.router.navigate('home', true);
       const pill = document.querySelector(`.ext-cat-pill[onclick*="'${cat}'"]`);
       window.filterCategory(cat, pill);
-      setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' }), 60);
+      const beh = (window.prefersReducedMotion && window.prefersReducedMotion()) ? 'auto' : 'smooth';
+      setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: beh }), 60);
     };
 
     // 7. Upgrade Global Command Palette Search across ALL 572 Tools with Keyboard Navigation

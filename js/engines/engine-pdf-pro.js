@@ -97,7 +97,7 @@
             htmlBody = window.KitParsers.markdownToHtml(txt);
             const wrap = document.createElement('div');
             wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;padding:42px;background:#fff;color:#111;font-family:sans-serif;';
-            wrap.innerHTML = `<h1 style="font-size:22px;font-weight:900;margin-bottom:14px;">${esc(title)}</h1><div style="font-size:15px;line-height:1.6;">${htmlBody}</div>`;
+            wrap.innerHTML = `<h1 style="font-size:${Math.round(fontSize * 1.8)}px;font-weight:900;margin-bottom:14px;">${esc(title)}</h1><div style="font-size:${fontSize}px;line-height:1.6;">${htmlBody}</div>`;
             document.body.appendChild(wrap);
             try {
               const canvas = await html2canvas(wrap, { scale: 1.8, backgroundColor: '#ffffff' });
@@ -274,7 +274,9 @@
                 state.y -= 6;
               }
             }
-            if (!doc.getPageCount()) doc.addPage([841.89, 595.28]);
+            if (!doc.getPageCount()) {
+              throw new Error('No slides found in PowerPoint archive (.pptx).');
+            }
             await finishPdf(await doc.save());
             return;
           }
@@ -287,14 +289,17 @@
             const stripped = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
             if (stripped) lines.push(stripped);
           }
+          if (!lines.length) {
+            throw new Error(`No readable text content found inside "${f.name}".`);
+          }
           if (typeof window.generateTextPdf === 'function') {
-            await finishPdf(await window.generateTextPdf(lines.join('\n\n') || `Converted ${f.name}`, { title: base }));
+            await finishPdf(await window.generateTextPdf(lines.join('\n\n'), { title: base }));
           } else {
             const doc = await PDFLib.PDFDocument.create();
             const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
             const pg = doc.addPage([595.28, 841.89]);
             pg.drawText(SAFE_WIN(f.name, false), { x: 40, y: 800, size: 15, font });
-            pg.drawText(SAFE_WIN(lines.join('\n\n') || `Converted ${f.name}`), { x: 40, y: 765, size: 10, font, maxWidth: 515, lineHeight: 14 });
+            pg.drawText(SAFE_WIN(lines.join('\n\n')), { x: 40, y: 765, size: 10, font, maxWidth: 515, lineHeight: 14 });
             await finishPdf(await doc.save());
           }
         }
@@ -309,7 +314,7 @@
         defaultHint: 'Upload 2 PDFs: (1) Front Pages PDF and (2) Back Pages PDF',
         controlsHtml: `<label class="text-xs font-bold flex items-center gap-2"><input type="checkbox" id="k-inter-rev" checked/> Reverse order of Back Pages PDF (standard duplex scanner order)</label>`,
         onFilesReady: async (files, outEl) => {
-          if (files.length < 2) throw new Error('Please upload two PDFs (Front & Back scans).');
+          if (files.length !== 2) throw new Error('Please upload exactly two PDFs (Front & Back scans).');
           const rev = document.getElementById('k-inter-rev')?.checked;
           const d1 = await PDFLib.PDFDocument.load(await readFileAsBytes(files[0]));
           const d2 = await PDFLib.PDFDocument.load(await readFileAsBytes(files[1]));
@@ -357,7 +362,9 @@
     } else if (id === 'pdf-header-footer') {
       controlsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold"><label>Header ({file}, {page}, {total}): <input id="k-hdr" value="{file} | Confidential" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Footer ({page}, {total}, {date}): <input id="k-ftr" value="Page {page} of {total} • {date}" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-add-date') {
-      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Date Text: <input id="k-dt" value="${new Date().toISOString().slice(0, 10)}" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Corner: <select id="k-dt-pos" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="tr">Top Right</option><option value="br">Bottom Right</option><option value="tl">Top Left</option></select></label></div>`;
+      const now = new Date();
+      const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Date Text: <input id="k-dt" value="${localDate}" class="px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Corner: <select id="k-dt-pos" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="tr">Top Right</option><option value="br">Bottom Right</option><option value="tl">Top Left</option></select></label></div>`;
     } else if (id === 'pdf-bates') {
       controlsHtml = `<div class="text-xs font-bold flex flex-wrap gap-3"><label>Prefix: <input id="k-bt-pre" value="ACME-" class="w-24 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Start #: <input id="k-bt-st" type="number" value="1" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Digits: <input id="k-bt-dig" type="number" min="1" max="12" value="6" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label></div>`;
     } else if (id === 'pdf-change-password' || id === 'pdf-restrict') {
@@ -532,15 +539,19 @@
         if (id === 'pdf-duplicate') {
           const doc = await PDFLib.PDFDocument.load(rawBytes);
           const total = doc.getPageCount();
-          let indices = parseIndices(document.getElementById('k-dup-spec')?.value || '1', total);
-          if (!indices.length) indices = [0];
-          const cnt = Math.min(20, Math.max(2, parseInt(document.getElementById('k-dup-cnt')?.value || '2', 10) || 2));
+          const rawSpec = (document.getElementById('k-dup-spec')?.value || '').trim();
+          if (!rawSpec) throw new Error('Enter page numbers to duplicate (e.g. 1 or 1, 3-4).');
+          const indices = parseIndices(rawSpec, total);
+          if (!indices.length) throw new Error('No valid pages selected to duplicate.');
+          const rawCnt = parseInt(document.getElementById('k-dup-cnt')?.value || '2', 10);
+          const cnt = Math.min(20, Math.max(2, Number.isFinite(rawCnt) ? rawCnt : 2));
+          const dupCounts = new Map();
+          indices.forEach(idx => dupCounts.set(idx, (dupCounts.get(idx) || 0) + (cnt - 1)));
           const out = await PDFLib.PDFDocument.create();
           for (let i = 0; i < total; i++) {
             const [p] = await out.copyPages(doc, [i]); out.addPage(p);
-            if (indices.includes(i)) {
-              for (let c = 1; c < cnt; c++) { const [dp] = await out.copyPages(doc, [i]); out.addPage(dp); }
-            }
+            const extra = dupCounts.get(i) || 0;
+            for (let c = 0; c < extra; c++) { const [dp] = await out.copyPages(doc, [i]); out.addPage(dp); }
           }
           setLastResult(new Blob([await out.save()], { type: 'application/pdf' }), `${base}_duplicated.pdf`, outEl);
           return;

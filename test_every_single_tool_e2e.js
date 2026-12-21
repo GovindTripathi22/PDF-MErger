@@ -193,18 +193,17 @@ const puppeteer = require('puppeteer-core');
           // Draw on the annotator canvas
           await new Promise(r => setTimeout(r, 300));
           if (window.annotatorCanvas && window.annotatorCtx) {
-            const ctx = window.annotatorCtx;
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(20, 20, 60, 40);
-            ctx.fillStyle = '#ef4444';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText('TEST', 30, 45);
+            const r = window.annotatorCanvas.getBoundingClientRect();
+            const sx = r.left + 20, sy = r.top + 20;
+            window.annotatorCanvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: sx, clientY: sy, bubbles: true, pointerId: 1 }));
+            window.annotatorCanvas.dispatchEvent(new PointerEvent('pointermove', { clientX: sx + 50, clientY: sy + 30, bubbles: true, pointerId: 1 }));
+            window.annotatorCanvas.dispatchEvent(new PointerEvent('pointerup', { clientX: sx + 50, clientY: sy + 30, bubbles: true, pointerId: 1 }));
           }
         } else if (toolId === 'redact-pdf') {
           window.redactBoxes = [{ pageNum: 1, x: 20, y: 20, w: 100, h: 50 }];
         } else if (toolId === 'crop-pdf') {
-          window.cropBox = { x: 20, y: 20, width: 200, height: 200, pageW: 600, pageH: 400 };
+          const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+          setV('crop-top', 20); setV('crop-bottom', 20); setV('crop-left', 20); setV('crop-right', 20);
         } else if (toolId === 'tts-reader') {
           const controls = document.getElementById('dynamic-tool-controls');
           return {
@@ -301,5 +300,5 @@ const puppeteer = require('puppeteer-core');
   if (pageErrors.length > 0) pageErrors.slice(0, 10).forEach(e => console.log('  [Page Error]:', e));
 
   await browser.close();
-  process.exit(failed.length === 0 ? 0 : 1);
+  process.exit(failed.length === 0 && pageErrors.length === 0 ? 0 : 1);
 })();

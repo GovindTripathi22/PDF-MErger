@@ -114,6 +114,19 @@
     const c2 = hexToRgb(opts.color2 || '#facc15');
     const cbMat = CB_MATRICES[opts.cbType || 'deuteranopia'] || CB_MATRICES.deuteranopia;
 
+    let bgCornerRef = [255, 255, 255];
+    if (toolId === 'remove-background') {
+      const pts = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([cx, cy]) => {
+        const ci = (cy * w + cx) * 4;
+        return [d[ci], d[ci + 1], d[ci + 2]];
+      });
+      const med = (idx) => {
+        const arr = pts.map(p => p[idx]).sort((a, b) => a - b);
+        return Math.round((arr[1] + arr[2]) / 2);
+      };
+      bgCornerRef = [med(0), med(1), med(2)];
+    }
+
     for (let i = 0; i < d.length; i += 4) {
       let r = d[i], g = d[i + 1], b = d[i + 2];
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -175,21 +188,10 @@
         d[i + 1] = r * cbMat[3] + g * cbMat[4] + b * cbMat[5];
         d[i + 2] = r * cbMat[6] + g * cbMat[7] + b * cbMat[8];
       } else if (toolId === 'remove-white-background' || toolId === 'remove-background') {
-        let ref = [255, 255, 255];
-        if (toolId === 'remove-background') {
-          const pts = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([cx, cy]) => {
-            const ci = (cy * w + cx) * 4;
-            return [d[ci], d[ci + 1], d[ci + 2]];
-          });
-          const med = (idx) => {
-            const arr = pts.map(p => p[idx]).sort((a, b) => a - b);
-            return Math.round((arr[1] + arr[2]) / 2);
-          };
-          ref = [med(0), med(1), med(2)];
-        }
+        const ref = toolId === 'remove-background' ? bgCornerRef : [255, 255, 255];
         const dist = Math.hypot(r - ref[0], g - ref[1], b - ref[2]);
         if (dist < tol) d[i + 3] = 0;
-        else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
+        else if (dist < tol + 18) d[i + 3] = Math.min(d[i + 3], Math.round(((dist - tol) / 18) * 255));
       } else if (toolId === 'signature-extractor') {
         if (lum > 180) d[i + 3] = 0;
         else {
@@ -400,7 +402,7 @@
     } else if (id === 'image-crop' || id === 'batch-crop') {
       controlsHtml += `<label>Crop X (px): <input id="k-im-x" type="number" min="0" max="8000" value="0" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Y (px): <input id="k-im-y" type="number" min="0" max="8000" value="0" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Width (px): <input id="k-im-w" type="number" min="16" max="8000" value="400" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Crop Height (px): <input id="k-im-h" type="number" min="16" max="8000" value="300" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-center" checked/> Center Crop</label>`;
     } else if (id === 'image-rotate' || id === 'batch-rotate' || id === 'image-flip' || id === 'image-transform') {
-      controlsHtml += `<label>Angle: <select id="k-im-ang" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="90">90° CW</option><option value="180">180°</option><option value="270">270° CCW</option><option value="0">0° (Flip Only)</option></select></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-fliph" ${id === 'image-flip' ? 'checked' : ''}/> Flip Horizontal</label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-flipv"/> Flip Vertical</label>`;
+      controlsHtml += `<label>Angle: <select id="k-im-ang" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="0" ${id === 'image-flip' ? 'selected' : ''}>0° (Flip Only)</option><option value="90" ${id !== 'image-flip' ? 'selected' : ''}>90° CW</option><option value="180">180°</option><option value="270">270° CW (90° CCW)</option></select></label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-fliph" ${id === 'image-flip' ? 'checked' : ''}/> Flip Horizontal</label><label class="flex items-center gap-2 pt-5"><input type="checkbox" id="k-im-flipv"/> Flip Vertical</label>`;
     } else if (id === 'image-watermark' || id === 'add-text-to-image' || id === 'add-caption') {
       controlsHtml += `<label class="col-span-full sm:col-span-2">Text / Overlay: <input id="k-im-txt" value="PDFZen Studio" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     } else if (id === 'meme-generator') {
@@ -939,6 +941,13 @@
               const zip = new JSZip();
               zip.file('spritesheet.png', window.dataUrlToBytes(c.toDataURL('image/png')));
               zip.file('spritesheet.css', cssMeta.join('\n'));
+              const spriteJson = [];
+              let jx = 0;
+              imgs.forEach((im, idx) => {
+                spriteJson.push({ name: files[idx]?.name || `sprite_${idx}`, x: jx, y: 0, width: im.width, height: im.height });
+                jx += im.width;
+              });
+              zip.file('spritesheet.json', JSON.stringify({ frames: spriteJson, sheetWidth: c.width, sheetHeight: c.height }, null, 2));
               c.className = 'mx-auto max-h-64 w-auto border-2 border-black rounded-xl boxy-shadow';
               outEl.innerHTML = ''; outEl.appendChild(c);
               setLastResult(await zip.generateAsync({ type: 'blob' }), 'spritesheet_bundle.zip', outEl.appendChild(document.createElement('div')));
@@ -957,6 +966,9 @@
           const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
           const cols = Math.min(8, Math.max(1, parseInt(document.getElementById('k-sp-c')?.value || '2', 10) || 2));
           const rows = Math.min(8, Math.max(1, parseInt(document.getElementById('k-sp-r')?.value || '2', 10) || 2));
+          if (cols > iw || rows > ih) {
+            throw new Error(`Cannot split a ${iw}×${ih}px image into ${cols}×${rows} non-empty tiles.`);
+          }
           const zip = new JSZip();
           const thumbs = [];
           for (let r = 0; r < rows; r++) {
