@@ -1,6 +1,6 @@
 {
   "map": {
-    "KitCorePdf": "index.html",
+    "KitCorePdf": "js/core/app-core.js",
     "KitImageEngine": "js/engines/engine-images.js",
     "KitPdfProEngine": "js/engines/engine-pdf-pro.js",
     "KitDataEngine": "js/engines/engine-data.js",

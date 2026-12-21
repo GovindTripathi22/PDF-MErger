@@ -11,12 +11,14 @@ const OUT_DIR = path.join(ROOT, 'reports', 'inventory');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const coreAppPath = path.join(ROOT, 'js', 'core', 'app-core.js');
+const coreSource = fs.existsSync(coreAppPath) ? fs.readFileSync(coreAppPath, 'utf8') : indexHtml;
 const regSrc = fs.readFileSync(path.join(ROOT, 'js', 'catalog-registry.js'), 'utf8');
 const kitAppSrc = fs.readFileSync(path.join(ROOT, 'js', 'kit-app.js'), 'utf8');
 
-// Extract TOOLS_DATABASE from index.html
-const toolsDbMatch = indexHtml.match(/const TOOLS_DATABASE\s*=\s*(\[[\s\S]*?\n\s*\]);/);
-if (!toolsDbMatch) throw new Error('Could not locate TOOLS_DATABASE in index.html');
+// Extract TOOLS_DATABASE from js/core/app-core.js (fallback index.html)
+const toolsDbMatch = coreSource.match(/const TOOLS_DATABASE\s*=\s*(\[[\s\S]*?\n\s*\]);/);
+if (!toolsDbMatch) throw new Error('Could not locate TOOLS_DATABASE in js/core/app-core.js or index.html');
 const sb = { window: {} };
 vm.createContext(sb);
 const coreTools = vm.runInContext('(' + toolsDbMatch[1] + ')', sb);
@@ -39,7 +41,7 @@ const holdSet = new Set(holds);
 
 // Map engine -> source file
 const ENGINE_FILE_MAP = {
-  KitCorePdf: 'index.html',
+  KitCorePdf: 'js/core/app-core.js',
   KitImageEngine: 'js/engines/engine-images.js',
   KitPdfProEngine: 'js/engines/engine-pdf-pro.js',
   KitDataEngine: 'js/engines/engine-data.js',
@@ -157,7 +159,7 @@ fs.writeFileSync(path.join(OUT_DIR, 'routes.json'), JSON.stringify({ total: rout
 fs.writeFileSync(path.join(OUT_DIR, 'engines.json'), JSON.stringify({ map: ENGINE_FILE_MAP, counts: engineCounts }, null, 2));
 fs.writeFileSync(path.join(OUT_DIR, 'settings.json'), JSON.stringify({ note: 'Populated by browser E2E DOM setting probe in Phase F', omniSettings: ['univ-opt-doc-title','univ-opt-doc-font','univ-opt-orientation','univ-opt-pagesize','univ-opt-theme','univ-opt-grayscale','univ-opt-scale','univ-opt-quality','univ-opt-pptx-aspect','univ-opt-pptx-theme','univ-opt-xlsx-format'] }, null, 2));
 
-const omniTargetsMatch = indexHtml.match(/function getUniversalTargets\s*\([^)]*\)\s*\{[\s\S]*?\n\s{4}\}/);
+const omniTargetsMatch = coreSource.match(/function getUniversalTargets\s*\([^)]*\)\s*\{[\s\S]*?\n\s{4}\}/);
 const conversionsMeta = {
   extractedFunctionFound: !!omniTargetsMatch,
   sourceFormats: ['pdf','docx','pptx','xlsx','csv','json','txt','md','html','jpg','png','webp','svg'],

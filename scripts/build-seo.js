@@ -256,8 +256,10 @@ function injectSeoIntoHtml(baseHtml, routeEntry, originUrl = SITE_URL) {
 if (require.main === module) {
   // 1. Read real tool registries cleanly (single source of truth)
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const toolsDbMatch = indexHtml.match(/const TOOLS_DATABASE = (\[[\s\S]*?\r?\n\s*\]);/);
-  if (!toolsDbMatch) throw new Error('TOOLS_DATABASE not found in index.html');
+  const coreAppPath = path.join(ROOT, 'js', 'core', 'app-core.js');
+  const coreSource = fs.existsSync(coreAppPath) ? fs.readFileSync(coreAppPath, 'utf8') : indexHtml;
+  const toolsDbMatch = coreSource.match(/const TOOLS_DATABASE = (\[[\s\S]*?\r?\n\s*\]);/);
+  if (!toolsDbMatch) throw new Error('TOOLS_DATABASE not found in js/core/app-core.js or index.html');
 
   const sandbox = { window: {} };
   vm.createContext(sandbox);

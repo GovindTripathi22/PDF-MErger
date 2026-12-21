@@ -4,7 +4,10 @@ const assert = require('assert');
 const path = require('path');
 const vm = require('vm');
 
-const htmlContent = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const htmlOnly = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const coreCssContent = fs.existsSync(path.join(__dirname, 'css/core-app.css')) ? fs.readFileSync(path.join(__dirname, 'css/core-app.css'), 'utf8') : '';
+const coreJsContent = fs.existsSync(path.join(__dirname, 'js/core/app-core.js')) ? fs.readFileSync(path.join(__dirname, 'js/core/app-core.js'), 'utf8') : '';
+const htmlContent = `${htmlOnly}\n<style>${coreCssContent}</style>\n<script>${coreJsContent}</script>`;
 const { startServer, handleRequest, MIME_TYPES } = require('./server.js');
 
 console.log('====================================================');
@@ -699,7 +702,7 @@ async function runAllTests() {
   // --------------------------------------------------------------------------
   console.log('\n▶ Test 22: Extended 572+ Tool Registry, Modular JS & Nothing/Colorful Themes...');
   const jsFiles = [
-    'js/utils/capabilities.js', 'js/utils/operation-manager.js',
+    'js/utils/capabilities.js', 'js/utils/operation-manager.js', 'js/core/app-core.js',
     'js/utils/icons.js', 'js/utils/theme-engine.js', 'js/utils/crypto-codec.js', 'js/utils/media-codecs.js',
     'js/utils/barcode-qr.js', 'js/utils/parsers.js', 'js/utils/workspace-ui.js',
     'js/engines/engine-pdf-pro.js', 'js/engines/engine-images.js', 'js/engines/engine-dev.js',

@@ -126,7 +126,7 @@ function handleRequest(req, res) {
 
     const cleanSlug = pathname.replace(/^\/+|\/+$/g, '').replace(/^tools?\//, '').toLowerCase();
     const relPath = pathname.replace(/^[/\\]+/, '');
-    const publicAsset = /^(?:(?:assets|css|fonts|vendor|js(?:\/(?:engines|utils))?)\/[\w.-]+\.(?:js|css|svg|png|json|woff2?|ttf|wasm)|index\.html|sw\.js|robots\.txt|llms\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\.txt|favicon\.ico|manifest\.webmanifest|docx-preview\.min\.js|sitemap\.xml)$/.test(relPath);
+    const publicAsset = /^(?:(?:assets|css|fonts|vendor|js(?:\/(?:core|engines|utils))?)\/[\w.-]+\.(?:js|css|svg|png|json|woff2?|ttf|wasm)|index\.html|sw\.js|robots\.txt|llms\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\.txt|favicon\.ico|manifest\.webmanifest|docx-preview\.min\.js|sitemap\.xml)$/.test(relPath);
     if ((!publicAsset && !/^[a-z0-9-]+$/.test(cleanSlug)) || relPath.includes('pdf-security.js')) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not found');

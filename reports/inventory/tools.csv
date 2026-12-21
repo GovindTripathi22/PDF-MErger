@@ -1,31 +1,31 @@
 id,name,category,route,aliases,engine,sourceFile,handler,implementationStatus,releaseStatus
-merge,Merge PDF,organize,/merge,pdf-merge,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-split,Split PDF,organize,/split,pdf-split,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-organize,Organize PDF,organize,/organize,pdf-organizer;pdf-reorder,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-remove-pages,Remove Pages,organize,/remove-pages,pdf-delete-pages,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-extract-pages,Extract Pages,organize,/extract-pages,pdf-extract,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-compress,Compress PDF,optimize,/compress,pdf-compress,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-repair,Repair PDF,optimize,/repair,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-jpg-to-pdf,JPG to PDF,convert,/jpg-to-pdf,images-to-pdf,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-pdf-to-jpg,PDF to JPG,convert,/pdf-to-jpg,pdf-to-images,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-html-to-pdf,HTML to PDF,convert,/html-to-pdf,,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
-ocr-pdf,OCR & Extract Text,convert,/ocr-pdf,pdf-to-text,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-pdf-to-word,PDF to Word (.docx),convert,/pdf-to-word,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-rotate,Rotate PDF,edit,/rotate,pdf-rotate,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-page-numbers,Page Numbers,edit,/page-numbers,pdf-page-numbers,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-watermark,Watermark PDF,edit,/watermark,pdf-watermark,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-edit,Edit PDF Annotator,edit,/edit,pdf-annotate,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-sign,Sign PDF,edit,/sign,pdf-sign,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-protect,Protect PDF,secure,/protect,pdf-protect,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
-unlock,Unlock PDF,secure,/unlock,pdf-unlock,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
-pdf-to-powerpoint,PDF to PowerPoint (.pptx),convert,/pdf-to-powerpoint,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-pdf-to-excel,PDF to Excel (.xlsx),convert,/pdf-to-excel,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-compare-pdf,Compare PDF Diff,organize,/compare-pdf,pdf-compare,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-redact-pdf,Redact & Sanitize,secure,/redact-pdf,pdf-redact,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
-crop-pdf,Crop PDF Viewport,edit,/crop-pdf,pdf-crop,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-grayscale-pdf,Grayscale / B&W,optimize,/grayscale-pdf,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-metadata-pdf,PDF Metadata Editor,edit,/metadata-pdf,pdf-inspector,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
-tts-reader,Text-to-Speech Reader,optimize,/tts-reader,,KitCorePdf,index.html,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
+merge,Merge PDF,organize,/merge,pdf-merge,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+split,Split PDF,organize,/split,pdf-split,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+organize,Organize PDF,organize,/organize,pdf-organizer;pdf-reorder,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-pages,Remove Pages,organize,/remove-pages,pdf-delete-pages,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-pages,Extract Pages,organize,/extract-pages,pdf-extract,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+compress,Compress PDF,optimize,/compress,pdf-compress,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+repair,Repair PDF,optimize,/repair,,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+jpg-to-pdf,JPG to PDF,convert,/jpg-to-pdf,images-to-pdf,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-jpg,PDF to JPG,convert,/pdf-to-jpg,pdf-to-images,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-to-pdf,HTML to PDF,convert,/html-to-pdf,,KitCorePdf,js/core/app-core.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+ocr-pdf,OCR & Extract Text,convert,/ocr-pdf,pdf-to-text,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-word,PDF to Word (.docx),convert,/pdf-to-word,,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+rotate,Rotate PDF,edit,/rotate,pdf-rotate,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+page-numbers,Page Numbers,edit,/page-numbers,pdf-page-numbers,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+watermark,Watermark PDF,edit,/watermark,pdf-watermark,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+edit,Edit PDF Annotator,edit,/edit,pdf-annotate,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sign,Sign PDF,edit,/sign,pdf-sign,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+protect,Protect PDF,secure,/protect,pdf-protect,KitCorePdf,js/core/app-core.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+unlock,Unlock PDF,secure,/unlock,pdf-unlock,KitCorePdf,js/core/app-core.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+pdf-to-powerpoint,PDF to PowerPoint (.pptx),convert,/pdf-to-powerpoint,,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-excel,PDF to Excel (.xlsx),convert,/pdf-to-excel,,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+compare-pdf,Compare PDF Diff,organize,/compare-pdf,pdf-compare,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+redact-pdf,Redact & Sanitize,secure,/redact-pdf,pdf-redact,KitCorePdf,js/core/app-core.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+crop-pdf,Crop PDF Viewport,edit,/crop-pdf,pdf-crop,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+grayscale-pdf,Grayscale / B&W,optimize,/grayscale-pdf,,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+metadata-pdf,PDF Metadata Editor,edit,/metadata-pdf,pdf-inspector,KitCorePdf,js/core/app-core.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+tts-reader,Text-to-Speech Reader,optimize,/tts-reader,,KitCorePdf,js/core/app-core.js,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
 photo-editor,Photo Editor,images,/photo-editor,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
 screenshot-studio,Screenshot Studio,images,/screenshot-studio,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
 image-compress,Image Compressor,images,/image-compress,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA

@@ -273,6 +273,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
       prevFocusEl = document.activeElement;
       backdrop.classList.add('open');
       drawer.classList.add('open');
+      drawer.inert = false;
       drawer.setAttribute('aria-hidden', 'false');
       if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
       document.body.style.overflow = 'hidden';
@@ -290,6 +291,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
       if (backdrop) backdrop.classList.remove('open');
       if (drawer) {
         drawer.classList.remove('open');
+        drawer.inert = true;
         drawer.setAttribute('aria-hidden', 'true');
       }
       if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
@@ -303,6 +305,16 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
     // Keyboard & TV Remote / D-pad Ergonomics: Drawer focus trap/arrows + Bento Grid spatial arrows
     if (!window.__pdfzenNavKeysBound) {
       window.__pdfzenNavKeysBound = true;
+      const initDrawer = document.getElementById('mobile-cat-drawer');
+      if (initDrawer && !initDrawer.classList.contains('open')) initDrawer.inert = true;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth >= 1024) {
+          const d = document.getElementById('mobile-cat-drawer');
+          if (d && d.classList.contains('open') && typeof window.closeMobileDrawer === 'function') {
+            window.closeMobileDrawer();
+          }
+        }
+      });
       document.addEventListener('keydown', (e) => {
         const drawer = document.getElementById('mobile-cat-drawer');
         if (drawer && drawer.classList.contains('open')) {
@@ -895,12 +907,17 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         const gs = document.getElementById('grid-search-input');
         if (gs) {
           gs.value = urlQuery.trim();
-          setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' }), 120);
+          setTimeout(() => document.getElementById('tools')?.scrollIntoView({ behavior: (window.prefersReducedMotion && window.prefersReducedMotion()) ? 'auto' : 'smooth' }), 120);
         }
       }
     }
 
     applyGridFilters();
+
+    // Register app-shell Service Worker on secure origins (caches shell assets only, never user docs)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
   }
 
   window.toggleKitSidebar = function () {

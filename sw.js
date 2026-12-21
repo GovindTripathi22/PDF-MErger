@@ -2,15 +2,17 @@
  * PDFZen App-Shell Service Worker (v1)
  * Caches ONLY static application shell assets — never user documents, outputs, or secrets.
  */
-const CACHE_NAME = 'pdfzen-shell-v1';
+const CACHE_NAME = 'pdfzen-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/css/tailwind.min.css',
+  '/css/core-app.css',
   '/css/themes.css',
   '/manifest.webmanifest',
   '/favicon.ico',
   '/js/utils/capabilities.js',
   '/js/utils/operation-manager.js',
+  '/js/core/app-core.js',
   '/js/utils/icons.js',
   '/js/utils/theme-engine.js'
 ];

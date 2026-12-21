@@ -9,7 +9,7 @@
 
 | Engine | Count | Source File |
 |---|---:|---|
-| `KitCorePdf` | 27 | `index.html` |
+| `KitCorePdf` | 27 | `js/core/app-core.js` |
 | `KitImageEngine` | 87 | `js/engines/engine-images.js` |
 | `KitPdfProEngine` | 41 | `js/engines/engine-pdf-pro.js` |
 | `KitDataEngine` | 25 | `js/engines/engine-data.js` |

@@ -194,6 +194,7 @@
   }
 
   window.PDFZEN_THEMES = THEMES;
+  window.prefersReducedMotion = prefersReducedMotion;
   window.applyTheme = applyTheme;
   window.toggleTheme = toggleTheme;
   window._kitToggleTheme = toggleTheme;

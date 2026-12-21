@@ -8,7 +8,7 @@
       "pdf-merge"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -45,7 +45,7 @@
       "pdf-split"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -83,7 +83,7 @@
       "pdf-reorder"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -120,7 +120,7 @@
       "pdf-delete-pages"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -157,7 +157,7 @@
       "pdf-extract"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -194,7 +194,7 @@
       "pdf-compress"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -229,7 +229,7 @@
     "route": "/repair",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -266,7 +266,7 @@
       "images-to-pdf"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -303,7 +303,7 @@
       "pdf-to-images"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -338,7 +338,7 @@
     "route": "/html-to-pdf",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -375,7 +375,7 @@
       "pdf-to-text"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -410,7 +410,7 @@
     "route": "/pdf-to-word",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -447,7 +447,7 @@
       "pdf-rotate"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -484,7 +484,7 @@
       "pdf-page-numbers"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -521,7 +521,7 @@
       "pdf-watermark"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -558,7 +558,7 @@
       "pdf-annotate"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -595,7 +595,7 @@
       "pdf-sign"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -632,7 +632,7 @@
       "pdf-protect"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -671,7 +671,7 @@
       "pdf-unlock"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -708,7 +708,7 @@
     "route": "/pdf-to-powerpoint",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -743,7 +743,7 @@
     "route": "/pdf-to-excel",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -780,7 +780,7 @@
       "pdf-compare"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -817,7 +817,7 @@
       "pdf-redact"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -856,7 +856,7 @@
       "pdf-crop"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -891,7 +891,7 @@
     "route": "/grayscale-pdf",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -928,7 +928,7 @@
       "pdf-inspector"
     ],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
@@ -963,7 +963,7 @@
     "route": "/tts-reader",
     "aliases": [],
     "engine": "KitCorePdf",
-    "sourceFile": "index.html",
+    "sourceFile": "js/core/app-core.js",
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
