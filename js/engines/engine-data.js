@@ -25,25 +25,34 @@
     };
     const q1 = q(25), q3 = q(75), iqr = q3 - q1;
     const outliers = sorted.filter(x => x < q1 - 1.5 * iqr || x > q3 + 1.5 * iqr);
-    return { n, sum, mean, median, modes, min: sorted[0], max: sorted[n - 1], stdPop: Math.sqrt(variancePop), stdSamp: Math.sqrt(varianceSamp), variancePop, varianceSamp, q1, q3, iqr, p10: q(10), p90: q(90), p95: q(95), p99: q(99), outliers };
+    return { n, sum, mean, median, modes, min: sorted[0], max: sorted[n - 1], stdPop: Math.sqrt(variancePop), stdSamp: n > 1 ? Math.sqrt(varianceSamp) : null, variancePop, varianceSamp: n > 1 ? varianceSamp : null, q1, q3, iqr, p10: q(10), p90: q(90), p95: q(95), p99: q(99), outliers };
   }
 
   function renderCsvTableAndChart(rows, mode = 'table') {
     if (!rows || !rows.length) return '<div class="text-xs font-mono opacity-75">No rows to display.</div>';
-    const hdr = rows[0] || [], body = rows.slice(1, 50);
+    const hdr = rows[0] || [], allBody = rows.slice(1);
     if (mode === 'chart') {
-      const vals = body.map(r => ({ label: String(r[0] ?? '').slice(0, 10), val: Math.max(0, parseFloat(r[r.length - 1]) || 0) })).slice(0, 12);
-      if (!vals.length) return '<div class="text-xs font-mono opacity-75">Need at least 1 data row for chart.</div>';
-      const maxV = Math.max(1, ...vals.map(v => v.val));
-      const w = 520, h = 210, bw = Math.max(16, Math.floor((w - 60) / Math.max(1, vals.length)) - 8);
+      const vals = allBody.map(r => ({ label: String(r[0] ?? '').slice(0, 10), val: parseFloat(r[r.length - 1]) })).filter(v => Number.isFinite(v.val)).slice(0, 24);
+      if (!vals.length) return '<div class="text-xs font-mono opacity-75">Need at least 1 numeric data row for chart.</div>';
+      const maxV = Math.max(0, ...vals.map(v => v.val));
+      const minV = Math.min(0, ...vals.map(v => v.val));
+      const span = Math.max(1e-9, maxV - minV);
+      const w = 540, h = 230, padTop = 18, padBot = 28, plotH = h - padTop - padBot;
+      const zeroY = padTop + (maxV / span) * plotH;
+      const bw = Math.max(10, Math.floor((w - 60) / Math.max(1, vals.length)) - 6);
       const bars = vals.map((v, i) => {
-        const bh = Math.max(2, Math.round((v.val / maxV) * (h - 55)));
-        const x = 35 + i * (bw + 8), y = h - 30 - bh;
-        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="#a3e635" stroke="#000" stroke-width="2"/><text x="${x + bw / 2}" y="${h - 12}" text-anchor="middle" font-size="9" fill="currentColor">${esc(v.label)}</text>`;
+        const barH = Math.max(2, Math.round((Math.abs(v.val) / span) * plotH));
+        const x = 35 + i * (bw + 6);
+        const y = v.val >= 0 ? zeroY - barH : zeroY;
+        const fill = v.val >= 0 ? '#a3e635' : '#f43f5e';
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${barH}" fill="${fill}" stroke="#000" stroke-width="1.5"/><text x="${x + bw / 2}" y="${h - 10}" text-anchor="middle" font-size="8.5" fill="currentColor">${esc(v.label)}</text>`;
       }).join('');
-      return `<svg viewBox="0 0 ${w} ${h}" class="w-full max-h-56 bg-black/20 rounded-xl border-2 border-black">${bars}</svg>`;
+      const note = allBody.length > 24 ? `<div class="text-[10px] font-mono opacity-75 mt-1">Showing first 24 of ${allBody.length} rows.</div>` : '';
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full max-h-60 bg-black/20 rounded-xl border-2 border-black"><line x1="25" y1="${zeroY}" x2="${w - 15}" y2="${zeroY}" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/>${bars}</svg>${note}`;
     }
-    return `<div class="overflow-auto max-h-56 border-2 border-black rounded-xl"><table class="w-full text-left text-xs font-mono"><thead class="bg-black/30"><tr>${hdr.map(c => `<th class="p-2 border-b border-black/30 font-black">${esc(c)}</th>`).join('')}</tr></thead><tbody>${body.slice(0, 15).map(r => `<tr class="border-b border-black/15">${hdr.map((_, idx) => `<td class="p-2">${esc(r[idx] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const previewCount = Math.min(15, allBody.length);
+    const note = allBody.length > previewCount ? `<div class="text-[10px] font-mono opacity-75 mt-1">Showing ${previewCount} of ${allBody.length} rows. Download includes all processed rows.</div>` : '';
+    return `<div class="overflow-auto max-h-56 border-2 border-black rounded-xl"><table class="w-full text-left text-xs font-mono"><thead class="bg-black/30"><tr>${hdr.map(c => `<th class="p-2 border-b border-black/30 font-black">${esc(c)}</th>`).join('')}</tr></thead><tbody>${allBody.slice(0, previewCount).map(r => `<tr class="border-b border-black/15">${hdr.map((_, idx) => `<td class="p-2">${esc(r[idx] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${note}`;
   }
 
   function mountDataTool(tool, container) {
@@ -69,9 +78,13 @@
       outputFilename: isJson && id === 'json-to-csv' ? 'converted.csv' : isJson ? 'output.json' : 'processed.csv',
       transformFn: async (txt, txtB) => {
         if (isStats) {
-          const nums = String(txt || '').split(/[\s,;]+/).filter(Boolean).map(Number).filter(n => Number.isFinite(n));
+          const tokens = String(txt || '').split(/[\s,;]+/).filter(Boolean);
+          const nums = tokens.map(Number);
+          if (!tokens.length || nums.some(n => !Number.isFinite(n))) {
+            throw new Error('Provide one or more valid finite numbers separated by commas, spaces, or newlines.');
+          }
           const st = calcStats(nums);
-          return JSON.stringify(st, null, 2);
+          return { text: JSON.stringify(st, null, 2), filename: `${id}.json`, mime: 'application/json;charset=utf-8' };
         }
         if (isJson) {
           if (id === 'json-diff') {
@@ -94,7 +107,8 @@
           }
           if (id === 'json-validator') {
             const parsed = JSON.parse(txt);
-            return `VALID JSON ✓\nType: ${Array.isArray(parsed) ? `Array (${parsed.length} items)` : typeof parsed}`;
+            const report = `VALID JSON ✓\nType: ${Array.isArray(parsed) ? `Array (${parsed.length} items)` : typeof parsed}`;
+            return { text: report, filename: 'validation-report.txt', mime: 'text/plain;charset=utf-8' };
           }
           const data = JSON.parse(txt || '{}');
           if (id === 'json-to-csv') {
@@ -140,7 +154,8 @@
         }
         if (id === 'csv-missing') {
           const hdr = rows[0] || [], body = rows.slice(1);
-          return hdr.map((h, i) => `${h}: ${body.filter(r => !(r[i] || '').trim()).length} empty cell(s)`).join('\n');
+          const report = hdr.map((h, i) => `${h}: ${body.filter(r => !(r[i] || '').trim()).length} empty cell(s)`).join('\n');
+          return { text: report, filename: 'missing-values-report.txt', mime: 'text/plain;charset=utf-8' };
         }
         if (id === 'csv-split-column') {
           const out = rows.map((r, i) => {
@@ -170,7 +185,8 @@
         if (id === 'csv-validator') {
           const expected = (rows[0] || []).length;
           const bad = rows.map((r, i) => r.length !== expected ? `Row ${i + 1}: expected ${expected} cols, found ${r.length}` : null).filter(Boolean);
-          return bad.length ? bad.join('\n') : `VALID CSV ✓ ${rows.length} uniform rows × ${expected} columns`;
+          const report = bad.length ? bad.join('\n') : `VALID CSV ✓ ${rows.length} uniform rows × ${expected} columns`;
+          return { text: report, filename: 'csv-validation-report.txt', mime: 'text/plain;charset=utf-8' };
         }
         return P.serializeCsv(rows);
       }

@@ -1,0 +1,28 @@
+{
+  "total": 21,
+  "selfAliases": [],
+  "nonSelfCount": 21,
+  "map": {
+    "pdf-merge": "merge",
+    "pdf-split": "split",
+    "pdf-organizer": "organize",
+    "pdf-reorder": "organize",
+    "pdf-delete-pages": "remove-pages",
+    "pdf-extract": "extract-pages",
+    "pdf-compress": "compress",
+    "images-to-pdf": "jpg-to-pdf",
+    "pdf-to-images": "pdf-to-jpg",
+    "pdf-to-text": "ocr-pdf",
+    "pdf-rotate": "rotate",
+    "pdf-page-numbers": "page-numbers",
+    "pdf-watermark": "watermark",
+    "pdf-annotate": "edit",
+    "pdf-sign": "sign",
+    "pdf-protect": "protect",
+    "pdf-unlock": "unlock",
+    "pdf-compare": "compare-pdf",
+    "pdf-redact": "redact-pdf",
+    "pdf-crop": "crop-pdf",
+    "pdf-inspector": "metadata-pdf"
+  }
+}

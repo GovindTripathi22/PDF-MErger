@@ -116,7 +116,9 @@
           const paths = doc.querySelectorAll('path,rect,circle,polygon,line').length;
           return {
             text: `viewBox: ${vb}\nShapes count: ${paths}\nSafety Report: ${scripts ? '⚠️ Script/event handler detected' : '✓ Safe (zero scripts)'}`,
-            html: `<div class="p-3 bg-white rounded-xl inline-block max-w-full overflow-auto">${sanitizedPreview}</div>`
+            html: `<div class="p-3 bg-white rounded-xl inline-block max-w-full overflow-auto">${sanitizedPreview}</div>`,
+            filename: 'svg-report.txt',
+            mime: 'text/plain;charset=utf-8'
           };
         }
       });
@@ -354,8 +356,9 @@
           const [rawC, rawR] = a.split(',').map(Number);
           const cols = Math.min(12, Math.max(1, Math.round(rawC || 3)));
           const rows = Math.min(12, Math.max(1, Math.round(rawR || 2)));
-          const css = `.grid-box {\n  display: grid;\n  grid-template-columns: repeat(${cols}, minmax(0, 1fr));\n  grid-template-rows: repeat(${rows}, auto);\n  gap: ${b || '16px'};\n}`;
-          return { text: css, html: `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px;">${'<div class="p-2 bg-brand-lime text-black font-black text-xs rounded border-2 border-black text-center">Cell</div>'.repeat(cols * rows)}</div>` };
+          const gapVal = String(b || '16px').trim();
+          const css = `.grid-box {\n  display: grid;\n  grid-template-columns: repeat(${cols}, minmax(0, 1fr));\n  grid-template-rows: repeat(${rows}, auto);\n  gap: ${gapVal};\n}`;
+          return { text: css, html: `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:${esc(gapVal)};">${'<div class="p-2 bg-brand-lime text-black font-black text-xs rounded border-2 border-black text-center">Cell</div>'.repeat(cols * rows)}</div>` };
         }
         if (id === 'flexbox-playground') {
           const css = `.flex-box {\n  display: flex;\n  justify-content: ${a || 'space-between'};\n  align-items: ${b || 'center'};\n  gap: 12px;\n}`;
@@ -369,12 +372,18 @@
           'glassmorphism-generator': { css: `background: ${a};\nbackdrop-filter: blur(${b || '14px'});\nborder: 1px solid rgba(255,255,255,0.22);\nborder-radius: 20px;`, style: `background:${esc(a)};backdrop-filter:blur(${esc(b || '14px')});border:1px solid rgba(255,255,255,0.3);` },
           'neumorphism-generator': { css: `background: ${a};\nborder-radius: 24px;\nbox-shadow: 10px 10px 20px #bebebe, -10px -10px 20px #ffffff;`, style: `background:${esc(a)};color:#111;border-radius:24px;box-shadow:6px 6px 14px #999,-6px -6px 14px #fff;` },
           'neo-brutalism-generator': { css: `background: ${a};\nborder: 3px solid ${b || '#000'};\nbox-shadow: 6px 6px 0px ${b || '#000'};\nborder-radius: 16px;`, style: `background:${esc(a)};color:#000;border:3px solid ${esc(b || '#000')};box-shadow:5px 5px 0 #000;` },
-          'css-button-generator': { css: `.btn { background:${a}; color:${b || '#000'}; padding:12px 24px; border:3px solid #000; border-radius:12px; font-weight:800; box-shadow:4px 4px 0 #000; }`, style: `background:${esc(a)};color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;` },
+          'css-button-generator': { css: `.btn { background:${a}; color:${b || '#000'}; padding:12px 24px; border:3px solid #000; border-radius:12px; font-weight:800; box-shadow:4px 4px 0 #000; }`, style: `background:${esc(a)};color:${esc(b || '#000')};border:3px solid #000;box-shadow:4px 4px 0 #000;` },
           'css-blob-generator': { css: `border-radius: ${a};`, style: `background:#c084fc;border-radius:${esc(a)};` },
-          'css-pattern-generator': { css: `background-image: radial-gradient(${a} 1.5px, transparent 1.5px);\nbackground-size: ${b || '20px'} ${b || '20px'};`, style: `background-image:radial-gradient(${esc(a)} 2px, transparent 2px);background-size:16px 16px;` },
-          'pattern-generator': { css: `background-image: repeating-linear-gradient(45deg, ${a}22 0 10px, transparent 10px 20px);`, style: `background-image:repeating-linear-gradient(45deg, ${esc(a)}55 0 10px, transparent 10px 20px);` }
+          'css-pattern-generator': { css: `background-image: radial-gradient(${a} 1.5px, transparent 1.5px);\nbackground-size: ${b || '20px'} ${b || '20px'};`, style: `background-image:radial-gradient(${esc(a)} 2px, transparent 2px);background-size:${esc(b || '20px')} ${esc(b || '20px')};` },
+          'pattern-generator': (() => {
+            const pMode = String(b || 'dots').trim().toLowerCase();
+            if (pMode === 'grid') return { css: `background-image: linear-gradient(${a}44 1px, transparent 1px), linear-gradient(90deg, ${a}44 1px, transparent 1px);\nbackground-size: 20px 20px;`, style: `background-image:linear-gradient(${esc(a)}66 1px, transparent 1px), linear-gradient(90deg, ${esc(a)}66 1px, transparent 1px);background-size:20px 20px;` };
+            if (pMode === 'stripes') return { css: `background-image: repeating-linear-gradient(45deg, ${a}33 0 10px, transparent 10px 20px);`, style: `background-image:repeating-linear-gradient(45deg, ${esc(a)}55 0 10px, transparent 10px 20px);` };
+            return { css: `background-image: radial-gradient(${a} 1.8px, transparent 1.8px);\nbackground-size: 16px 16px;`, style: `background-image:radial-gradient(${esc(a)} 2px, transparent 2px);background-size:16px 16px;` };
+          })()
         };
-        const t = CSS_TEMPLATES[id] || { css: `/* ${id} */\n.token { --val: ${a}; }`, style: `background:${esc(a)};` };
+        const t = CSS_TEMPLATES[id];
+        if (!t) throw new Error(`No CSS generator implemented for tool "${id}".`);
         return { text: t.css, html: `<div class="h-16 rounded-xl flex items-center justify-center font-black text-xs" style="${t.style}">Live CSS Component Preview</div>` };
       }
     });

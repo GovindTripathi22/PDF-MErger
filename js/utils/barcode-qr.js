@@ -385,9 +385,12 @@
   function encodeBarcodeBits(value, format = 'code128') {
     const fmt = format.toLowerCase();
     if (fmt === 'ean13' || fmt === 'ean-13') {
-      const d = (value || '590123412345').replace(/\D/g, '').padEnd(12, '0').slice(0, 12).split('').map(Number);
+      const raw = String(value ?? '').trim();
+      if (!/^\d{12,13}$/.test(raw)) throw new Error('EAN-13 requires exactly 12 digits (check digit calculated) or 13 digits (check digit validated).');
+      const d = raw.slice(0, 12).split('').map(Number);
       const sum = d.reduce((s, v, idx) => s + v * (idx % 2 === 0 ? 1 : 3), 0);
       const chk = (10 - (sum % 10)) % 10;
+      if (raw.length === 13 && Number(raw[12]) !== chk) throw new Error(`Invalid EAN-13 check digit (expected ${chk}, received ${raw[12]}).`);
       const digits = [...d, chk];
       const par = EAN_PARITY[digits[0]];
       let bits = '101';
@@ -398,9 +401,12 @@
       return { bits, label: digits.join('') };
     }
     if (fmt === 'upca' || fmt === 'upc-a') {
-      const d = (value || '01234567890').replace(/\D/g, '').padEnd(11, '0').slice(0, 11).split('').map(Number);
+      const raw = String(value ?? '').trim();
+      if (!/^\d{11,12}$/.test(raw)) throw new Error('UPC-A requires exactly 11 digits (check digit calculated) or 12 digits (check digit validated).');
+      const d = raw.slice(0, 11).split('').map(Number);
       const sum = d.reduce((s, v, idx) => s + v * (idx % 2 === 0 ? 3 : 1), 0);
       const chk = (10 - (sum % 10)) % 10;
+      if (raw.length === 12 && Number(raw[11]) !== chk) throw new Error(`Invalid UPC-A check digit (expected ${chk}, received ${raw[11]}).`);
       const digits = [...d, chk];
       let bits = '101';
       for (let i = 0; i < 6; i++) bits += EAN_L[digits[i]];
@@ -410,9 +416,12 @@
       return { bits, label: digits.join('') };
     }
     if (fmt === 'ean8' || fmt === 'ean-8') {
-      const d = (value || '9638507').replace(/\D/g, '').padEnd(7, '0').slice(0, 7).split('').map(Number);
+      const raw = String(value ?? '').trim();
+      if (!/^\d{7,8}$/.test(raw)) throw new Error('EAN-8 requires exactly 7 digits (check digit calculated) or 8 digits (check digit validated).');
+      const d = raw.slice(0, 7).split('').map(Number);
       const sum = d.reduce((s, v, idx) => s + v * (idx % 2 === 0 ? 3 : 1), 0);
       const chk = (10 - (sum % 10)) % 10;
+      if (raw.length === 8 && Number(raw[7]) !== chk) throw new Error(`Invalid EAN-8 check digit (expected ${chk}, received ${raw[7]}).`);
       const digits = [...d, chk];
       let bits = '101';
       for (let i = 0; i < 4; i++) bits += EAN_L[digits[i]];

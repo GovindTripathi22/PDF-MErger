@@ -105,9 +105,25 @@
               const imgBytes = DATA_BYTES(canvas.toDataURL('image/png'));
               const img = await doc.embedPng(imgBytes);
               const [pw, ph] = PAGE_SIZES[psize] || PAGE_SIZES.A4;
-              const sc = Math.min((pw - 48) / Math.max(1, img.width), (ph - 48) / Math.max(1, img.height));
-              const pg = doc.addPage([pw, ph]);
-              pg.drawImage(img, { x: 24, y: ph - img.height * sc - 24, width: img.width * sc, height: img.height * sc });
+              const drawW = pw - 48;
+              const maxDrawH = ph - 48;
+              const pxPerPt = Math.max(1, img.width) / drawW;
+              const slicePxH = Math.max(100, Math.floor(maxDrawH * pxPerPt));
+              for (let sy = 0; sy < canvas.height; sy += slicePxH) {
+                const sh = Math.min(slicePxH, canvas.height - sy);
+                const sliceCanvas = document.createElement('canvas');
+                sliceCanvas.width = canvas.width;
+                sliceCanvas.height = sh;
+                const sctx = sliceCanvas.getContext('2d');
+                sctx.fillStyle = '#ffffff';
+                sctx.fillRect(0, 0, sliceCanvas.width, sh);
+                sctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
+                const sImg = await doc.embedPng(DATA_BYTES(sliceCanvas.toDataURL('image/png')));
+                const drawH = sh / pxPerPt;
+                const pg = doc.addPage([pw, ph]);
+                pg.drawImage(sImg, { x: 24, y: ph - drawH - 24, width: drawW, height: drawH });
+                sliceCanvas.width = 0;
+              }
               bytes = await doc.save();
             } finally {
               wrap.remove();
@@ -264,8 +280,9 @@
           }
 
           let lines = [];
-          const xmlKeys = Object.keys(zip.files).filter(k => k.endsWith('.xml'));
-          for (const xk of xmlKeys.slice(0, 12)) {
+          const xmlKeys = Object.keys(zip.files).filter(k => /^(word\/document\.xml|ppt\/slides\/slide\d+\.xml|xl\/worksheets\/sheet\d+\.xml|xl\/sharedStrings\.xml)$/i.test(k));
+          if (!xmlKeys.length) throw new Error('Unsupported or unreadable OpenXML archive structure.');
+          for (const xk of xmlKeys) {
             const xml = await zip.files[xk].async('text');
             const stripped = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
             if (stripped) lines.push(stripped);

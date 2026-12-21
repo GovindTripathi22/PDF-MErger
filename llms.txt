@@ -1,12 +1,13 @@
-# PDFZen — 572+ Free Privacy-First Client-Side Browser Tools
+# PDFZen — Privacy-First Client-Side Browser Tools (Public Beta)
 > Website: https://pdfzen.org/
-> Privacy: 100% in-browser WASM, WebAudio, WebCrypto & HTML5 Canvas processing with zero server uploads, zero file size caps on general tools, and zero watermarks.
+> Catalog: 549 active tools (+23 temporarily held under review) and OmniConvert.
+> Privacy: Supported workflows process documents locally in your browser. Limits depend on device memory; features requiring external resources or hardware permissions are disclosed.
 
 ## Flagship Hubs
-- [All 572 Browser Tools](https://pdfzen.org/)
-- [OmniConvert Any-to-Any File Converter](https://pdfzen.org/universal): Convert PDF, DOCX, PPTX, XLSX, CSV, Markdown, HTML, JSON, JPG, PNG, and WebP locally.
+- [All Active Browser Tools (549)](https://pdfzen.org/)
+- [OmniConvert File Converter](https://pdfzen.org/universal): Convert between supported document, table, text, and image formats locally.
 
-## Core PDF Tools
+## Active Core PDF Tools
 - [Merge PDF](https://pdfzen.org/merge): Combine multiple PDFs into a single unified document with drag-and-drop re-sequencing.
 - [Split PDF](https://pdfzen.org/split): Extract specific page ranges or burst every page into separate individual PDFs in a ZIP.
 - [Organize PDF](https://pdfzen.org/organize): Drag & drop pages to reorder, rotate individual sheets 90°, or strike out unwanted pages.
@@ -16,7 +17,6 @@
 - [Repair PDF](https://pdfzen.org/repair): Reconstruct broken xref index tables and recover damaged PDF files.
 - [JPG to PDF](https://pdfzen.org/jpg-to-pdf): Convert JPG, PNG, or WebP images into a beautifully formatted PDF book.
 - [PDF to JPG](https://pdfzen.org/pdf-to-jpg): Convert every PDF page into crystal-clear JPG/PNG images bundled in a ZIP.
-- [HTML to PDF](https://pdfzen.org/html-to-pdf): Type or paste custom styled HTML, Markdown, or invoices to render a crisp PDF.
 - [OCR & Extract Text](https://pdfzen.org/ocr-pdf): Extract embedded text layers, copy text directly, or download as raw .txt.
 - [PDF to Word (.docx)](https://pdfzen.org/pdf-to-word): Extract text and layout blocks into an editable formatted Word document.
 - [Rotate PDF](https://pdfzen.org/rotate): Rotate all pages or specific orientation mismatches permanently.
@@ -24,19 +24,16 @@
 - [Watermark PDF](https://pdfzen.org/watermark): Add semi-transparent text stamps e.g. "CONFIDENTIAL" with custom rotation.
 - [Edit PDF Annotator](https://pdfzen.org/edit): Add custom text, highlights, shapes, and freehand doodles on top of your PDF.
 - [Sign PDF](https://pdfzen.org/sign): Draw or type your signature and stamp it anywhere on the document.
-- [Protect PDF](https://pdfzen.org/protect): Encrypt your document with user/read passwords to restrict access.
-- [Unlock PDF](https://pdfzen.org/unlock): Provide your password once to permanently remove restrictions and save unlocked.
 - [PDF to PowerPoint (.pptx)](https://pdfzen.org/pdf-to-powerpoint): Convert PDF pages into editable PowerPoint (.pptx) slides with OpenXML presentation package.
 - [PDF to Excel (.xlsx)](https://pdfzen.org/pdf-to-excel): Extract structured tables, spreadsheet data, and financial grids from PDF into CSV and Excel.
 - [Compare PDF Diff](https://pdfzen.org/compare-pdf): Upload two versions of a document to inspect side-by-side visual diffs and text revision changes.
-- [Redact & Sanitize](https://pdfzen.org/redact-pdf): Permanently black out and eliminate confidential info, SSNs, and names so they cannot be recovered.
 - [Crop PDF Viewport](https://pdfzen.org/crop-pdf): Trim unnecessary page margins, headers, or footers with interactive crop presets and bounding boxes.
 - [Grayscale / B&W](https://pdfzen.org/grayscale-pdf): Convert color documents to clean monochrome or grayscale to save printer toner and optimize rendering.
 - [PDF Metadata Editor](https://pdfzen.org/metadata-pdf): Inspect and edit document Title, Author, Subject, Keywords, Producer, and remove tracking metadata.
 - [Text-to-Speech Reader](https://pdfzen.org/tts-reader): In-browser speech synthesizer that reads aloud PDF documents with speed control, voice selection, and sentence highlighting.
 
 ## Category Highlights
-- **PDF Suite**: [PDF Editor](https://pdfzen.org/pdf-editor), [PDF Studio](https://pdfzen.org/pdf-studio), [PDF Viewer](https://pdfzen.org/pdf-viewer), [Duplicate Pages](https://pdfzen.org/pdf-duplicate), [Reverse Pages](https://pdfzen.org/pdf-reverse), [Remove PDF Metadata](https://pdfzen.org/pdf-remove-metadata)
+- **PDF Suite**: [PDF Editor](https://pdfzen.org/pdf-editor), [PDF Studio](https://pdfzen.org/pdf-studio), [PDF Viewer](https://pdfzen.org/pdf-viewer), [Duplicate Pages](https://pdfzen.org/pdf-duplicate), [Reverse Pages](https://pdfzen.org/pdf-reverse), [PDF Size Analyzer](https://pdfzen.org/pdf-size-analyzer)
 - **Images**: [Photo Editor](https://pdfzen.org/photo-editor), [Screenshot Studio](https://pdfzen.org/screenshot-studio), [Image Compressor](https://pdfzen.org/image-compress), [Image Converter](https://pdfzen.org/image-convert), [Image Resizer](https://pdfzen.org/image-resize), [Image Cropper](https://pdfzen.org/image-crop)
 - **Developer**: [Regex Tester](https://pdfzen.org/regex-tester), [Regex Patterns](https://pdfzen.org/regex-library), [Diff Checker](https://pdfzen.org/diff-checker), [JWT Decoder](https://pdfzen.org/jwt-decoder), [Base64 Encoder](https://pdfzen.org/base64), [Base64 Decoder](https://pdfzen.org/base64-decode)
 - **Utilities**: [Unix Timestamp](https://pdfzen.org/unix-timestamp), [Aspect Ratio Calculator](https://pdfzen.org/aspect-ratio), [Scientific Calculator Pro](https://pdfzen.org/scientific-calculator-pro), [Unit Converter](https://pdfzen.org/unit-converter), [Length Converter](https://pdfzen.org/length-converter), [Weight Converter](https://pdfzen.org/weight-converter)
@@ -45,6 +42,6 @@
 - **Design & CSS**: [Color Picker](https://pdfzen.org/color-tools), [Palette Generator](https://pdfzen.org/palette-generator), [Gradient Generator](https://pdfzen.org/gradient-generator), [Shadow Generator](https://pdfzen.org/css-shadow), [Border Radius](https://pdfzen.org/border-radius), [Contrast Checker](https://pdfzen.org/contrast-checker)
 - **Data & CSV**: [CSV Studio](https://pdfzen.org/csv-studio), [JSON Studio](https://pdfzen.org/json-studio), [CSV Analyzer](https://pdfzen.org/csv-analyzer), [CSV Cleaner](https://pdfzen.org/csv-cleaner), [CSV Charts](https://pdfzen.org/csv-chart), [Duplicate Row Finder](https://pdfzen.org/csv-duplicates)
 - **Business & PDF**: [Invoice Generator](https://pdfzen.org/invoice-generator), [Receipt Generator](https://pdfzen.org/receipt-generator), [Quote / Estimate Generator](https://pdfzen.org/quote-generator), [Simple Bill Generator](https://pdfzen.org/bill-generator), [Expense Report](https://pdfzen.org/expense-report), [Packing Slip](https://pdfzen.org/packing-slip)
-- **Privacy & Crypto**: [Password Generator](https://pdfzen.org/password-generator), [Passphrase Generator](https://pdfzen.org/passphrase-generator), [Random String Generator](https://pdfzen.org/random-string), [Secret Key Generator](https://pdfzen.org/secret-generator), [EXIF Viewer](https://pdfzen.org/exif-viewer), [EXIF Remover](https://pdfzen.org/exif-remover)
+- **Privacy & Crypto**: [Password Generator](https://pdfzen.org/password-generator), [Passphrase Generator](https://pdfzen.org/passphrase-generator), [Random String Generator](https://pdfzen.org/random-string), [Secret Key Generator](https://pdfzen.org/secret-generator), [EXIF Viewer](https://pdfzen.org/exif-viewer), [Token Inspector](https://pdfzen.org/jwt-inspect)
 - **Social Media**: [Social Image Maker](https://pdfzen.org/social-image-maker), [Social Image Resizer](https://pdfzen.org/social-image-resizer), [Instagram Post (1080×1080)](https://pdfzen.org/instagram-post-image), [Instagram Story (1080×1920)](https://pdfzen.org/instagram-story-image), [X / Twitter Post Image (1600×900)](https://pdfzen.org/x-post-image), [X / Twitter Header (1500×500)](https://pdfzen.org/x-header-image)
 - **Files & ZIP**: [Batch Image Processor](https://pdfzen.org/batch-images), [File Inspector](https://pdfzen.org/file-inspector), [ZIP Extractor](https://pdfzen.org/zip-tool), [ZIP Creator](https://pdfzen.org/zip-create), [File Type Detector](https://pdfzen.org/file-type-detector), [File Size Analyzer](https://pdfzen.org/file-size-analyzer)

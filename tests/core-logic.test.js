@@ -321,3 +321,48 @@ test('BarcodeQR SVG generators neutralize unsafe color attributes', () => {
   assert.ok(bcSvg.includes('fill="#ffffff"'));
 });
 
+test('CryptoCodec.secureRandomInt handles >32-bit ranges cleanly without looping', () => {
+  const val = CryptoCodec.secureRandomInt(0, 5_000_000_000);
+  assert.ok(Number.isSafeInteger(val) && val >= 0 && val <= 5_000_000_000);
+  assert.throws(() => CryptoCodec.secureRandomInt(0, Number.MAX_SAFE_INTEGER + 10), RangeError);
+});
+
+test('BarcodeQR rejects invalid EAN-13, UPC-A, and EAN-8 lengths and bad check digits', () => {
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('123', 'ean13'), /EAN-13 requires exactly 12 digits/);
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('5901234123450', 'ean13'), /Invalid EAN-13 check digit/);
+  assert.equal(BarcodeQR.encodeBarcodeBits('590123412345', 'ean13').label, '5901234123457');
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('0123', 'upca'), /UPC-A requires exactly 11 digits/);
+  assert.throws(() => BarcodeQR.encodeBarcodeBits('9638', 'ean8'), /EAN-8 requires exactly 7 digits/);
+});
+
+test('Capabilities policy holds 23 tools plus OmniConvert html:pdf', () => {
+  const Policy = require('../js/utils/capabilities.js');
+  assert.equal(Policy.HOLDS.length, 23);
+  assert.equal(Policy.isToolHeld('protect'), true);
+  assert.equal(Policy.isToolHeld('merge'), false);
+  assert.equal(Policy.isConversionHeld('html', 'pdf'), true);
+  assert.equal(Policy.isConversionHeld('docx', 'pdf'), false);
+});
+
+test('OperationManager cancels superseded operations and blocks stale completions', () => {
+  const { OperationManager, OP_STATE } = require('../js/utils/operation-manager.js');
+  const mgr = new OperationManager();
+  let cleaned = false;
+  const op1 = mgr.start('merge');
+  mgr.registerCleanup(op1, () => { cleaned = true; });
+  const op2 = mgr.start('split');
+  assert.equal(cleaned, true);
+  assert.equal(mgr.isCurrent(op1), false);
+  assert.equal(mgr.complete(op1), false);
+  assert.equal(mgr.isCurrent(op2), true);
+  assert.equal(mgr.complete(op2), true);
+  assert.equal(mgr.state, OP_STATE.SUCCESS);
+});
+
+test('Parsers.evaluateJsonPath honors <= and >= equality bounds', () => {
+  const data = { items: [{ name: 'a', price: 99 }, { name: 'b', price: 100 }, { name: 'c', price: 150 }] };
+  assert.deepEqual(Parsers.evaluateJsonPath(data, '$.items[?(@.price >= 100)]').map(x => x.name), ['b', 'c']);
+  assert.deepEqual(Parsers.evaluateJsonPath(data, '$.items[?(@.price <= 100)]').map(x => x.name), ['a', 'b']);
+});
+
+

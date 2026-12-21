@@ -1,0 +1,4578 @@
+[
+  {
+    "id": "merge",
+    "category": "organize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "split",
+    "category": "organize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "organize",
+    "category": "organize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-pages",
+    "category": "organize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-pages",
+    "category": "organize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "compress",
+    "category": "optimize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "repair",
+    "category": "optimize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "jpg-to-pdf",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-to-jpg",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-to-pdf",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "ocr-pdf",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-to-word",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "rotate",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "page-numbers",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "watermark",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "edit",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sign",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "protect",
+    "category": "secure",
+    "engine": "KitCorePdf",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "unlock",
+    "category": "secure",
+    "engine": "KitCorePdf",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "pdf-to-powerpoint",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-to-excel",
+    "category": "convert",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "compare-pdf",
+    "category": "organize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "redact-pdf",
+    "category": "secure",
+    "engine": "KitCorePdf",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "crop-pdf",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "grayscale-pdf",
+    "category": "optimize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "metadata-pdf",
+    "category": "edit",
+    "engine": "KitCorePdf",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "tts-reader",
+    "category": "optimize",
+    "engine": "KitCorePdf",
+    "implementationStatus": "HARDWARE_OR_BROWSER_API",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "photo-editor",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "screenshot-studio",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-compress",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-convert",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-resize",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-crop",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-rotate",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-metadata",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-metadata",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "image-optimizer",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-resize",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-convert",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-compress",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-redact",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "image-pixelate",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-split",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-combine",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "contact-sheet",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "color-extractor",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-palette",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-dimensions",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-compare",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-watermark",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-watermark-remover",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-filters",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-effects",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "grayscale-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sepia-filter",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "invert-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "duotone-generator",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "posterize-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "threshold-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "emboss-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "edge-detection",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "photo-to-sketch",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "halftone-generator",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pixel-art-maker",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "colorize-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "vignette-effect",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "film-grain",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "blur-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sharpen-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gamma-correction",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "hue-shift",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "solarize-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-color-blindness",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-viewer",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-transform",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-flip",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-rotate",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-crop",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-border",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "rounded-corners",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "circle-crop",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "screenshot-stitch-vertical",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "screenshot-stitch-horizontal",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "browser-mockup",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "macos-window-frame",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "windows-window-frame",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "phone-mockup",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "laptop-mockup",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "jpg-to-png",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "png-to-jpg",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "jpg-to-webp",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "png-to-webp",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "webp-to-jpg",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "webp-to-png",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "avif-to-jpg",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "avif-to-png",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "bmp-to-png",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gif-to-png",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gif-maker",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "favicon-generator",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-favicon",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-to-ico",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "app-icon-generator",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-background",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-white-background",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "signature-extractor",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "green-screen-remover",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "meme-generator",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "add-caption",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "add-text-to-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-to-ascii",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sprite-sheet-generator",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "placeholder-image",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "image-to-base64",
+    "category": "images",
+    "engine": "KitImageEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-editor",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-studio",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-viewer",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-duplicate",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-reverse",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-remove-metadata",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "pdf-size-analyzer",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-watermark-remover",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-images",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-screenshot",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-delete-blank",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-header-footer",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-add-date",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-bates",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-flatten",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-structure",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-page-counter",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-page-dimensions",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-version",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-fonts",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-attachments",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-color-space",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-to-pdf",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-to-pdf",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "docx-to-pdf",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pptx-to-pdf",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "xlsx-to-pdf",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-word-counter",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-to-html",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-presentation",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-to-webp",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-to-png",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-extract-odd-even",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-change-password",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "pdf-restrict",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "pdf-n-up",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-booklet",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-resize",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-margins",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pdf-interleave",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-studio",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-studio",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-analyzer",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-cleaner",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-chart",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-duplicates",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-missing",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-split-column",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-merge-columns",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-sort-filter",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-to-json",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-to-csv",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-formatter",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-validator",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-viewer",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-schema",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-diff",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "tsv-to-csv",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-to-tsv",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-delimiter-converter",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-validator",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-formatter",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "statistics-calculator",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "standard-deviation",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "percentile-calculator",
+    "category": "data",
+    "engine": "KitDataEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "regex-tester",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "regex-library",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "diff-checker",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "jwt-decoder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "base64",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "base64-decode",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "url-encoder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "url-decoder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-entities",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-decode",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "hash-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "uuid-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "nanoid-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "timestamp-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sql-formatter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sql-minifier",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "yaml-formatter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "yaml-json",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "xml-formatter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "xml-validator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cron-helper",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "http-status",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "mime-lookup",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "user-agent",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "browser-info",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "keyboard-tester",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "hex-encoder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "hex-decoder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "binary-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ascii-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "octal-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "unicode-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "code-point-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "base32-encoder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "rot13",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "morse-code",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "unicode-inspector",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-minifier",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-sort-keys",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-flatten",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-unflatten",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-escape",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-unescape",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-path",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-to-typescript",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "url-parser",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "url-cleaner",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "utm-cleaner",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "query-string-builder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "query-string-parser",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "utm-builder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "http-client",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "curl-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "curl-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "fetch-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "axios-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "httpie-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "http-headers-reference",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "git-commands",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ascii-table",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gitignore-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "conventional-commit",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "git-branch-name",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "semver-calculator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "semver-parser",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "github-url-parser",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "csv-to-sql",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-to-sql",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sql-insert-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sql-in-clause",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "mock-data-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "mock-json",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "mock-csv",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-formatter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-minifier",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-formatter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-minifier",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-playground",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "css-playground",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "javascript-playground",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "regex-escape",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "regex-splitter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "regex-match-extractor",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "jwt-generator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "subnet-calculator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cidr-splitter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ip-range-to-cidr",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ipv6-calculator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ip-converter",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "chmod-calculator",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "code-to-image",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-editor",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-preview",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "latex-editor",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-cleaner",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-analyzer",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "word-counter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "character-counter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "reading-time",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-duplicate-lines",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sort-lines",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "reverse-lines",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-empty-lines",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-urls",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-emails",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-hashtags",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-mentions",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "case-converter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "camel-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pascal-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "snake-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "kebab-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "slug-generator",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "lorem-ipsum",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-diff",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "find-replace",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "line-numbers",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "whitespace-visualizer",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-to-html",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "html-to-markdown",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-toc",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-link-extractor",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-formatter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "duplicate-word-finder",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "repeated-phrase-finder",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "shuffle-lines",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "trim-whitespace",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-extra-spaces",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "strip-html-tags",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "smart-quotes",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-numbers",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-phone-numbers",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "constant-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "dot-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "path-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "lowercase",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "uppercase",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "title-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sentence-case",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sentence-counter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "paragraph-counter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "line-counter",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markdown-diff",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "fancy-text-generator",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "bold-text-generator",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "italic-text-generator",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cursive-text-generator",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "strikethrough-text",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "upside-down-text",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "small-caps-text",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "bubble-text",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "fancy-to-plain-text",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "color-tools",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "palette-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gradient-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-shadow",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "border-radius",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "contrast-checker",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "type-scale",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "font-pairing",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "font-inspector",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "svg-tools",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "svg-optimizer",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "svg-to-png",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "svg-inspector",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "spacing-calculator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-shadow-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "glassmorphism-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "neumorphism-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "neo-brutalism-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-button-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-blob-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-noise-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "clamp-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "responsive-font-calculator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "color-blindness-simulator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "background-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "mesh-gradient-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pattern-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "noise-texture-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-pattern-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "px-to-rem",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "viewport-calculator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "grid-calculator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "golden-ratio",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-images",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "file-inspector",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "zip-tool",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "zip-create",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "file-type-detector",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "file-size-analyzer",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "batch-rename",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "duplicate-files",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "file-compare",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "folder-inspector",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "zip-browser",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "hex-viewer",
+    "category": "files",
+    "engine": "KitFilesEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "unix-timestamp",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "aspect-ratio",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "scientific-calculator-pro",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "unit-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "length-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "weight-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "temperature-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "speed-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "area-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "volume-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "bytes-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "percentage-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "percentage-change",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ratio-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "compound-interest",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cagr-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "loan-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "emi-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "discount-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "tip-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "time-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "date-difference",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "timezone-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "dpi-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "resolution-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "scientific-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "simple-interest",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "sip-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "inflation-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "savings-goal",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "rule-of-72",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "unit-price",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "vat-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "average-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "weighted-average",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "prime-checker",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gcd-lcm",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "factorial-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "exponent-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "logarithm-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "modulo-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "quadratic-solver",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "fraction-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "split-bill",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "proportion-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "mortgage-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "world-clock",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "qr-generator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "wifi-qr",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "vcard-qr",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "qr-scanner",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "barcode-generator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ean-barcode",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "upc-barcode",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "week-number",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "iso-8601-formatter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "relative-time",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "countdown-timer",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "duration-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "working-days",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "add-days",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-number",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-color",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-name",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-picker",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "dice-roller",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "number-base-converter",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "roman-numerals",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "number-to-words",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "amount-in-words",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "stopwatch",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "timer",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pomodoro-timer",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "bmi-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "calorie-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "age-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "fuel-cost-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "electricity-cost-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pace-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "invoice-generator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "receipt-generator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "quote-generator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "bill-generator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "expense-report",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "packing-slip",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "profit-margin",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "markup-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "break-even-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "revenue-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "commission-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "salary-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "roi-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "roas-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "conversion-rate",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ctr-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cpm-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cpc-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "invoice-hours",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "purchase-order",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "proforma-invoice",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "credit-note",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "freelance-rate-calculator",
+    "category": "business",
+    "engine": "KitBusinessEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "social-image-maker",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "social-image-resizer",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "instagram-post-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "instagram-story-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "x-post-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "x-header-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "linkedin-post-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "linkedin-banner-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "youtube-thumbnail-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "youtube-banner-image",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "og-image-maker",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "profile-picture-maker",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "social-character-counter",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "caption-formatter",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "line-break-formatter",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "hashtag-formatter",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "thread-splitter",
+    "category": "social",
+    "engine": "KitSocialEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "password-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "passphrase-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-string",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "secret-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "exif-viewer",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "exif-remover",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "text-redactor",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "jwt-inspect",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-hex",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "random-base64",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "pin-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "file-hash",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "encrypt-file",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "decrypt-file",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "encrypt-text",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "decrypt-text",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "totp-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "key-pair-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "ssh-key-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "rsa-key-generator",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-inspector",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-waveform",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-trimmer",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "video-inspector",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "video-frames",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "video-thumbnails",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "video-to-gif",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "gif-frames",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-spectrogram",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "extract-audio",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-volume",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-fade",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "video-trim",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "video-crop",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "video-compress",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "video-resize",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "mute-video",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "gif-maker-media",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "screen-recorder",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "HARDWARE_OR_BROWSER_API",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "webcam-recorder",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "HARDWARE_OR_BROWSER_API",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "voice-recorder",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "HARDWARE_OR_BROWSER_API",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "webcam-photo",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "HARDWARE_OR_BROWSER_API",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-speed",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-tempo",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-pitch",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "reverse-audio",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "normalize-audio",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "remove-silence",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "stereo-to-mono",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-converter",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-joiner",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "tone-generator",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "noise-generator",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "frequency-sweep",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "binaural-beats",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "dtmf-generator",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "metronome",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "video-rotate",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "video-speed",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "video-converter",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "REVIEW_HOLD",
+    "releaseStatus": "REVIEW_HOLD",
+    "verificationStatus": "HOLD_VERIFIED"
+  },
+  {
+    "id": "pdf-signature-verify",
+    "category": "pdf",
+    "engine": "KitPdfProEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "json-to-pydantic-zod",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "toml-to-json",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "env-to-json",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "cidr-ip-lookup",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "crontab-builder",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "browser-storage-inspector",
+    "category": "developer",
+    "engine": "KitDevEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "text-to-speech-studio",
+    "category": "text",
+    "engine": "KitTextEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "palette-contrast-matrix",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "svg-wave-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "css-grid-generator",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "flexbox-playground",
+    "category": "design",
+    "engine": "KitDesignEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "qr-batch-generator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "vcard-generator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "matrix-calculator",
+    "category": "utilities",
+    "engine": "KitUtilityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "password-strength-audit",
+    "category": "security",
+    "engine": "KitSecurityEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  },
+  {
+    "id": "audio-equalizer",
+    "category": "media",
+    "engine": "KitMediaEngine",
+    "implementationStatus": "IMPLEMENTED_LOCAL",
+    "releaseStatus": "BETA",
+    "verificationStatus": "BASELINE_PENDING_SEMANTIC_TEST"
+  }
+]

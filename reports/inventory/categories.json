@@ -1,0 +1,101 @@
+{
+  "meta": [
+    {
+      "id": "all",
+      "name": "All Tools",
+      "icon": "layout-grid",
+      "accent": "bg-brand-yellow"
+    },
+    {
+      "id": "pdf",
+      "name": "PDF Suite",
+      "icon": "file-text",
+      "accent": "bg-brand-pink"
+    },
+    {
+      "id": "images",
+      "name": "Images",
+      "icon": "images",
+      "accent": "bg-brand-lime"
+    },
+    {
+      "id": "developer",
+      "name": "Developer",
+      "icon": "terminal",
+      "accent": "bg-brand-cyan"
+    },
+    {
+      "id": "utilities",
+      "name": "Utilities",
+      "icon": "sliders-horizontal",
+      "accent": "bg-brand-orange"
+    },
+    {
+      "id": "text",
+      "name": "Text & LaTeX",
+      "icon": "type",
+      "accent": "bg-brand-purple"
+    },
+    {
+      "id": "media",
+      "name": "Audio & Video",
+      "icon": "audio-waveform",
+      "accent": "bg-brand-pink"
+    },
+    {
+      "id": "design",
+      "name": "Design & CSS",
+      "icon": "palette",
+      "accent": "bg-brand-lime"
+    },
+    {
+      "id": "data",
+      "name": "Data & CSV",
+      "icon": "bar-chart-2",
+      "accent": "bg-brand-cyan"
+    },
+    {
+      "id": "business",
+      "name": "Business & PDF",
+      "icon": "briefcase",
+      "accent": "bg-brand-yellow"
+    },
+    {
+      "id": "security",
+      "name": "Privacy & Crypto",
+      "icon": "shield-check",
+      "accent": "bg-brand-orange"
+    },
+    {
+      "id": "social",
+      "name": "Social Media",
+      "icon": "share-2",
+      "accent": "bg-brand-purple"
+    },
+    {
+      "id": "files",
+      "name": "Files & ZIP",
+      "icon": "folder-archive",
+      "accent": "bg-brand-cyan"
+    }
+  ],
+  "counts": {
+    "organize": 6,
+    "optimize": 4,
+    "convert": 7,
+    "edit": 7,
+    "secure": 3,
+    "images": 87,
+    "pdf": 41,
+    "data": 25,
+    "developer": 97,
+    "text": 62,
+    "design": 37,
+    "files": 12,
+    "utilities": 82,
+    "business": 23,
+    "social": 17,
+    "security": 21,
+    "media": 41
+  }
+}

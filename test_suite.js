@@ -227,16 +227,15 @@ async function runAllTests() {
   // TEST 10: Protect & Unlock PDF Tools
   // --------------------------------------------------------------------------
   console.log('\n▶ Test 10: Protect & Unlock PDF Tools...');
-  const policySource = fs.readFileSync(path.join(__dirname, 'js/kit-app.js'), 'utf8');
-  const holdsMatch = policySource.match(/window\.PDFZEN_HOLDS = (\[.*?\]);/);
-  assert.ok(holdsMatch, 'window.PDFZEN_HOLDS must be declared in js/kit-app.js');
-  const holds = JSON.parse(holdsMatch[1]);
+  const policy = require('./js/utils/capabilities.js');
+  const holds = policy.HOLDS;
   for (const id of ['protect', 'unlock', 'pdf-change-password', 'pdf-restrict', 'redact-pdf']) {
     assert.ok(holds.includes(id), `Expected ${id} to be gated in PDFZEN_HOLDS`);
   }
+  assert.ok(policy.isConversionHeld('html', 'pdf'), 'OmniConvert html:pdf must share htmlDocumentRendering hold');
   assert.ok(!htmlContent.includes('ignoreEncryption: true'), 'PDF loader must not ignore encryption');
   assert.ok(!htmlContent.includes('src="/js/utils/pdf-security.js"'), 'Unverified pdf-security.js must not load at runtime');
-  console.log('  ✓ Release hold gates for unverified security tools verified (no ignoreEncryption: true, no pdf-security.js runtime script).');
+  console.log('  ✓ Capability policy holds verified (23 tools + html:pdf, no ignoreEncryption: true, no pdf-security.js runtime script).');
 
   // --------------------------------------------------------------------------
   // TEST 11: 27 Tools Completeness in TOOLS_DATABASE
@@ -700,6 +699,7 @@ async function runAllTests() {
   // --------------------------------------------------------------------------
   console.log('\n▶ Test 22: Extended 572+ Tool Registry, Modular JS & Nothing/Colorful Themes...');
   const jsFiles = [
+    'js/utils/capabilities.js', 'js/utils/operation-manager.js',
     'js/utils/icons.js', 'js/utils/theme-engine.js', 'js/utils/crypto-codec.js', 'js/utils/media-codecs.js',
     'js/utils/barcode-qr.js', 'js/utils/parsers.js', 'js/utils/workspace-ui.js',
     'js/engines/engine-pdf-pro.js', 'js/engines/engine-images.js', 'js/engines/engine-dev.js',
@@ -716,12 +716,14 @@ async function runAllTests() {
   vm.createContext(catSandbox);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'js/catalog-registry.js'), 'utf8'), catSandbox);
   assert.strictEqual(catSandbox.window.KIT_REGISTRY.length, 545, 'KIT_REGISTRY must contain all 545 extended unique tools');
-  assert.strictEqual(Object.keys(catSandbox.window.TOOL_ALIASES).length, 23, 'TOOL_ALIASES must map all 23 duplicate PDF slugs cleanly');
+  const aliasEntries = Object.entries(catSandbox.window.TOOL_ALIASES);
+  assert.strictEqual(aliasEntries.length, 21, 'TOOL_ALIASES must map all 21 non-self PDF aliases cleanly');
+  assert.strictEqual(aliasEntries.filter(([k, v]) => k === v).length, 0, 'TOOL_ALIASES must contain zero self-referencing aliases');
   const cssThemes = fs.readFileSync(path.join(__dirname, 'css/themes.css'), 'utf8');
   ['nothing-colorful', 'nothing-dark', 'nothing-light', 'colorful-dark', 'colorful-light'].forEach(th => {
     assert.ok(cssThemes.includes(`data-theme="${th}"`), `css/themes.css must define ${th}`);
   });
-  console.log('  ✓ All 20 external JS modules compiled, 572 unique tools + 23 aliases + 5 Nothing/Colorful themes verified.');
+  console.log(`  ✓ All ${jsFiles.length} external JS modules compiled, 572 unique tools + ${aliasEntries.length} non-self aliases + 5 themes verified.`);
 
   console.log('\n====================================================');
   console.log('🎉 ALL 22 TECHNICAL AUDIT VERIFICATION TESTS PASSED!');

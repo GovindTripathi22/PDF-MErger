@@ -376,18 +376,32 @@
     return { header, payload, signature: parts[2] || '', verified };
   }
 
-  // Secure random helpers
+  // Secure random helpers (safe across arbitrary integer ranges, prevents maxValid === 0 loop)
   function secureRandomInt(min, max) {
     let lo = Number.isFinite(Number(min)) ? Math.floor(Number(min)) : 0;
     let hi = Number.isFinite(Number(max)) ? Math.floor(Number(max)) : lo;
+    if (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi)) {
+      throw new RangeError('secureRandomInt bounds must be safe integers.');
+    }
     if (lo > hi) [lo, hi] = [hi, lo];
-    const range = hi - lo + 1;
-    if (range <= 1) return lo;
-    const arr = new Uint32Array(1);
-    const maxValid = Math.floor(0x100000000 / range) * range;
+    const range = BigInt(hi) - BigInt(lo) + 1n;
+    if (range <= 1n) return lo;
+    if (range <= 0x100000000n) {
+      const rNum = Number(range);
+      const arr = new Uint32Array(1);
+      const maxValid = Math.floor(0x100000000 / rNum) * rNum;
+      while (true) {
+        crypto.getRandomValues(arr);
+        if (arr[0] < maxValid) return lo + (arr[0] % rNum);
+      }
+    }
+    // 53-bit+ safe BigInt rejection sampling
+    const maxBig = 1n << 64n;
+    const maxValid = (maxBig / range) * range;
+    const buf = new BigUint64Array(1);
     while (true) {
-      crypto.getRandomValues(arr);
-      if (arr[0] < maxValid) return lo + (arr[0] % range);
+      crypto.getRandomValues(buf);
+      if (buf[0] < maxValid) return Number(BigInt(lo) + (buf[0] % range));
     }
   }
 

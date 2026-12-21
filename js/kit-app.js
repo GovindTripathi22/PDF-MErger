@@ -1,4 +1,6 @@
-window.PDFZEN_HOLDS = ["protect","unlock","pdf-change-password","pdf-restrict","redact-pdf","image-redact","text-redactor","pdf-remove-metadata","remove-metadata","exif-remover","video-trim","video-crop","video-compress","video-resize","video-rotate","video-speed","video-converter","mute-video","html-to-pdf","html-playground","css-playground","javascript-playground","http-client"];
+if (!Array.isArray(window.PDFZEN_HOLDS)) {
+  throw new Error('PDFZen capability policy (js/utils/capabilities.js) must load before js/kit-app.js.');
+}
 /**
  * PDFZen Unified Application Controller (572+ Unique Tools + Nothing/Colorful Themes)
  * Hydrates extended grid cards, collapsible desktop sidebar, responsive mobile/tablet drawer,

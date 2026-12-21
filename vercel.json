@@ -31,14 +31,9 @@
       "source": "/(.*)",
       "headers": [
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/((?!assets/|css/|js/|vendor/|docx-preview\\.min\\.js|favicon\\.ico|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\\.txt).*)",
-      "destination": "/index.html"
     }
   ]
 }

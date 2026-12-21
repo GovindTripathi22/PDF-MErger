@@ -1,0 +1,16 @@
+{
+  "omniSettings": [
+    "univ-opt-doc-title",
+    "univ-opt-doc-font",
+    "univ-opt-orientation",
+    "univ-opt-pagesize",
+    "univ-opt-theme",
+    "univ-opt-grayscale",
+    "univ-opt-scale",
+    "univ-opt-quality",
+    "univ-opt-pptx-aspect",
+    "univ-opt-pptx-theme",
+    "univ-opt-xlsx-format"
+  ],
+  "status": "audit-in-progress"
+}

@@ -183,9 +183,7 @@
           };
 
           renderEntries();
-          if (entries.length) {
-            await buildSelectedZip();
-          } else {
+          if (!entries.length) {
             setLastResult(new Blob(['Empty archive'], { type: 'text/plain' }), 'empty_zip.txt', resultWrap);
           }
           return;
@@ -221,8 +219,9 @@
           }
           let report = '';
           if (id === 'file-compare') {
-            const same = hashes.length >= 2 && hashes[0].sha256 === hashes[1].sha256;
-            report = `Byte-for-Byte Comparison:\n${hashes.map(h => `${h.name}: ${h.size.toLocaleString()}B | SHA-256 ${h.sha256}`).join('\n')}\n\nResult: ${hashes.length < 2 ? 'Upload 2+ files to compare' : same ? 'IDENTICAL BYTES ✓' : 'DIFFERENT FILES ✕'}`;
+            if (hashes.length !== 2) throw new Error('File Compare requires exactly two files.');
+            const same = hashes[0].sha256 === hashes[1].sha256;
+            report = `Byte-for-Byte Comparison:\n${hashes.map(h => `${h.name}: ${h.size.toLocaleString()}B | SHA-256 ${h.sha256}`).join('\n')}\n\nResult: ${same ? 'IDENTICAL BYTES ✓' : 'DIFFERENT FILES ✕'}`;
           } else {
             const groups = new Map();
             hashes.forEach(h => {

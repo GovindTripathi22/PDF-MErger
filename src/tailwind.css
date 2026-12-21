@@ -6,7 +6,7 @@
 
 @theme {
   --font-sans: "Space Grotesk", sans-serif;
-  --font-mono: "Space Grotesk", monospace;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --font-heading: "Plus Jakarta Sans", sans-serif;
   --font-handwriting: "Caveat", cursive;
 

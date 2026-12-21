@@ -37,37 +37,89 @@
         live: true,
         controlsHtml: `
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 text-xs font-bold w-full">
-            <label>From Business: <input id="k-bz-from" value="PDFZen Studio Inc." class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
-            <label>Bill To / Client: <input id="k-bz-to" value="Acme Corp" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
-            <label>Doc # / Ref: <input id="k-bz-num" value="DOC-2026-001" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
-            <label>Tax (%): <input id="k-bz-tax" type="number" min="0" max="100" step="0.5" value="18" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
-            <label>Currency: <select id="k-bz-cur" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="$">$ USD</option><option value="€">€ EUR</option><option value="£">£ GBP</option><option value="₹">₹ INR</option></select></label>
+            <label for="k-bz-from">From Business: <input id="k-bz-from" value="PDFZen Studio Inc." class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label for="k-bz-to">Bill To / Client: <input id="k-bz-to" value="Acme Corp" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label for="k-bz-num">Doc # / Ref: <input id="k-bz-num" value="DOC-2026-001" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label for="k-bz-date">Date: <input id="k-bz-date" type="date" value="${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label for="k-bz-tax">Tax (%): <input id="k-bz-tax" type="number" min="0" max="100" step="0.5" value="18" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>
+            <label for="k-bz-cur">Currency: <select id="k-bz-cur" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="$">$ USD</option><option value="€">€ EUR</option><option value="£">£ GBP</option><option value="₹">₹ INR</option></select></label>
           </div>`,
         transformFn: async (itemsRaw) => {
           const fromRaw = document.getElementById('k-bz-from')?.value || 'Sender';
           const toRaw = document.getElementById('k-bz-to')?.value || 'Client';
           const numRaw = document.getElementById('k-bz-num')?.value || 'DOC-001';
-          const taxPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('k-bz-tax')?.value || '0') || 0));
+          const taxPct = parseFloat(document.getElementById('k-bz-tax')?.value ?? '0');
+          if (!Number.isFinite(taxPct) || taxPct < 0 || taxPct > 100) {
+            throw new Error('Tax percentage must be a valid number between 0 and 100.');
+          }
           const curSym = document.getElementById('k-bz-cur')?.value || '$';
           const curPdf = curSym === '₹' ? 'Rs.' : curSym;
-          const dateStr = new Date().toISOString().slice(0, 10);
+          const now = new Date();
+          const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          const dateStr = (document.getElementById('k-bz-date')?.value || localToday).trim();
 
-          const items = String(itemsRaw || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
-            const [name = 'Item', qty = '1', rate = '0'] = line.split('|').map(s => s.trim());
-            const qRaw = parseFloat(qty);
-            const rRaw = parseFloat(rate);
-            const q = Number.isFinite(qRaw) && qRaw >= 0 ? qRaw : 1;
-            const r = Number.isFinite(rRaw) ? rRaw : 0;
-            return { rawName: name || 'Item', name: SAFE(name || 'Item'), q, r, total: q * r };
+          const rawLines = String(itemsRaw || '').split('\n').map(l => l.trim()).filter(Boolean);
+          if (!rawLines.length) throw new Error('Enter at least one line item in the format: Description | Quantity | Rate.');
+          const items = rawLines.map((line, idx) => {
+            const rowNum = idx + 1;
+            const parts = line.split('|').map(s => s.trim());
+            const name = parts[0] || '';
+            const qtyStr = parts[1] ?? '';
+            const rateStr = parts[2] ?? '';
+            if (!name) throw new Error(`Row ${rowNum}: Item description is required.`);
+            if (!qtyStr || !Number.isFinite(Number(qtyStr)) || Number(qtyStr) < 0) {
+              throw new Error(`Row ${rowNum}: Invalid quantity "${qtyStr}". Enter a non-negative number.`);
+            }
+            const q = Number(qtyStr);
+            let r = 0;
+            if (id !== 'packing-slip') {
+              if (!rateStr || !Number.isFinite(Number(rateStr))) {
+                throw new Error(`Row ${rowNum}: Invalid rate "${rateStr}". Enter a valid number.`);
+              }
+              r = Number(rateStr);
+            }
+            const totalCents = Math.round(q * Math.round(r * 100));
+            return { rawName: name, name: SAFE(name), q, r, total: totalCents / 100, totalCents };
           });
-          const sub = items.reduce((s, x) => s + x.total, 0);
-          const taxAmt = id === 'packing-slip' ? 0 : (sub * taxPct) / 100;
-          const grand = sub + taxAmt;
+          const subCents = items.reduce((s, x) => s + x.totalCents, 0);
+          const taxCents = id === 'packing-slip' ? 0 : Math.round((subCents * taxPct) / 100);
+          const sub = subCents / 100;
+          const taxAmt = taxCents / 100;
+          const grand = (subCents + taxCents) / 100;
 
-          // Build clean multi-page PDF with vector rules
+          // Build clean multi-page PDF with dynamic line wrapping and repeated headers
           const doc = await PDFLib.PDFDocument.create();
           const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
           const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+
+          const wrapPdfText = (text, maxW, size = 10) => {
+            const words = String(text || '').split(/\s+/).filter(Boolean);
+            if (!words.length) return [''];
+            const lines = [];
+            let cur = '';
+            for (const w of words) {
+              const cand = cur ? `${cur} ${w}` : w;
+              if (font.widthOfTextAtSize(cand, size) <= maxW) {
+                cur = cand;
+              } else {
+                if (cur) lines.push(cur);
+                if (font.widthOfTextAtSize(w, size) <= maxW) {
+                  cur = w;
+                } else {
+                  let chunk = '';
+                  for (const ch of w) {
+                    if (font.widthOfTextAtSize(chunk + ch, size) > maxW && chunk) {
+                      lines.push(chunk);
+                      chunk = ch;
+                    } else chunk += ch;
+                  }
+                  cur = chunk;
+                }
+              }
+            }
+            if (cur) lines.push(cur);
+            return lines;
+          };
 
           const drawHeader = (pg, pageIdx) => {
             pg.drawRectangle({ x: 0, y: 760, width: 595.28, height: 82, color: PDFLib.rgb(0.06, 0.06, 0.08) });
@@ -93,19 +145,23 @@
           let y = drawHeader(pg, pageIdx);
 
           items.forEach(it => {
-            if (y < 110) {
+            const wrapped = wrapPdfText(it.name, id === 'packing-slip' ? 280 : 275, 10);
+            const rowH = Math.max(20, wrapped.length * 13 + 8);
+            if (y - rowH < 90) {
               pageIdx++;
               pg = doc.addPage([595.28, 841.89]);
               y = drawHeader(pg, pageIdx);
             }
-            pg.drawText(it.name.slice(0, 44), { x: 44, y, size: 10, font });
+            wrapped.forEach((ln, li) => {
+              pg.drawText(ln, { x: 44, y: y - li * 13, size: 10, font });
+            });
             pg.drawText(String(it.q), { x: 340, y, size: 10, font });
             if (id !== 'packing-slip') {
               pg.drawText(SAFE(`${curPdf}${it.r.toFixed(2)}`), { x: 408, y, size: 10, font });
               pg.drawText(SAFE(`${curPdf}${it.total.toFixed(2)}`), { x: 486, y, size: 10, font });
             }
-            pg.drawLine({ start: { x: 36, y: y - 6 }, end: { x: 559, y: y - 6 }, thickness: 0.5, color: PDFLib.rgb(0.85, 0.85, 0.88) });
-            y -= 20;
+            pg.drawLine({ start: { x: 36, y: y - rowH + 14 }, end: { x: 559, y: y - rowH + 14 }, thickness: 0.5, color: PDFLib.rgb(0.85, 0.85, 0.88) });
+            y -= rowH;
           });
 
           if (id !== 'packing-slip') {
@@ -172,8 +228,11 @@
               </div>
             </div>`;
 
+          const summaryText = id === 'packing-slip'
+            ? `${titles[id]} #${numRaw}\nFrom: ${fromRaw} -> To: ${toRaw}\nDate: ${dateStr}\nItems: ${items.length}\nPDF Compiled: ${bytes.length.toLocaleString()} bytes`
+            : `${titles[id]} #${numRaw}\nFrom: ${fromRaw} -> To: ${toRaw}\nDate: ${dateStr}\nItems: ${items.length}\nSubtotal: ${curSym}${sub.toFixed(2)} | Tax: ${curSym}${taxAmt.toFixed(2)} | Total: ${curSym}${grand.toFixed(2)}\nPDF Compiled: ${bytes.length.toLocaleString()} bytes`;
           return {
-            text: `${titles[id]} #${numRaw}\nFrom: ${fromRaw} -> To: ${toRaw}\nItems: ${items.length}\nSubtotal: ${curSym}${sub.toFixed(2)} | Tax: ${curSym}${taxAmt.toFixed(2)} | Total: ${curSym}${grand.toFixed(2)}\nPDF Compiled: ${bytes.length.toLocaleString()} bytes`,
+            text: summaryText,
             html: invoiceHtml,
             blob,
             filename: `${id}_${(numRaw.replace(/\W+/g, '_') || 'doc')}.pdf`
@@ -199,8 +258,8 @@
       'freelance-rate-calculator': '90000, 12000, 25'
     };
 
-    const pct = (num, den) => (den !== 0 ? ((num / den) * 100).toFixed(2) : '0.00');
-    const divSafe = (num, den) => (den !== 0 ? num / den : 0);
+    const pct = (num, den) => (den !== 0 ? `${((num / den) * 100).toFixed(2)}%` : 'Undefined (denominator is 0)');
+    const divSafe = (num, den) => (den !== 0 ? num / den : null);
 
     mountTextTransformTool(container, {
       inputLabel: 'Business Inputs (comma separated numbers)',
@@ -214,12 +273,12 @@
           case 'profit-margin': {
             const cost = nums[0] ?? 45, price = nums[1] ?? 100;
             const prof = price - cost;
-            return `Gross Profit: $${prof.toFixed(2)}\nGross Margin: ${pct(prof, price)}%\nMarkup: ${pct(prof, cost)}%`;
+            return `Gross Profit: $${prof.toFixed(2)}\nGross Margin: ${pct(prof, price)}\nMarkup: ${pct(prof, cost)}`;
           }
           case 'markup-calculator': {
             const cost = nums[0] ?? 60, mPct = nums[1] ?? 40;
             const price = cost * (1 + mPct / 100);
-            return `Selling Price: $${price.toFixed(2)}\nProfit: $${(price - cost).toFixed(2)}\nMargin: ${pct(price - cost, price)}%`;
+            return `Selling Price: $${price.toFixed(2)}\nProfit: $${(price - cost).toFixed(2)}\nMargin: ${pct(price - cost, price)}`;
           }
           case 'break-even-calculator': {
             const fixed = Math.max(0, nums[0] ?? 25000), varC = nums[1] ?? 15, price = nums[2] ?? 45;
@@ -248,35 +307,40 @@
             const net = ret - inv;
             const ratio = inv > 0 && ret > 0 ? ret / inv : 0;
             const ann = ratio > 0 ? ((Math.pow(ratio, 1 / yrs) - 1) * 100).toFixed(2) : 'N/A';
-            return `Net Profit: $${net.toFixed(2)}\nTotal ROI: ${pct(net, inv)}%\nAnnualized ROI: ${ann}%`;
+            return `Net Profit: $${net.toFixed(2)}\nTotal ROI: ${pct(net, inv)}\nAnnualized ROI: ${ann}%`;
           }
           case 'roas-calculator': {
             const spend = nums[0] ?? 2500, rev = nums[1] ?? 11250;
             const roas = divSafe(rev, spend);
+            if (roas === null) return `ROAS: Undefined (ad spend is 0)\nNet Above Ad Spend: $${(rev - spend).toFixed(2)}`;
             return `ROAS: ${roas.toFixed(2)}x (${(roas * 100).toFixed(0)}%)\nNet Above Ad Spend: $${(rev - spend).toFixed(2)}`;
           }
           case 'conversion-rate': {
             const conv = nums[0] ?? 340, vis = nums[1] ?? 12500;
-            return `Conversion Rate: ${(divSafe(conv, vis) * 100).toFixed(3)}%`;
+            const cr = divSafe(conv, vis);
+            return `Conversion Rate: ${cr === null ? 'Undefined (visitors is 0)' : `${(cr * 100).toFixed(3)}%`}`;
           }
           case 'ctr-calculator': {
             const clk = nums[0] ?? 820, imp = nums[1] ?? 40000;
-            return `Click-Through Rate (CTR): ${(divSafe(clk, imp) * 100).toFixed(3)}%`;
+            const ctr = divSafe(clk, imp);
+            return `Click-Through Rate (CTR): ${ctr === null ? 'Undefined (impressions is 0)' : `${(ctr * 100).toFixed(3)}%`}`;
           }
           case 'cpm-calculator': {
             const spend = nums[0] ?? 650, imp = nums[1] ?? 125000;
-            return `CPM (Cost per 1,000 impressions): $${(divSafe(spend, imp) * 1000).toFixed(2)}`;
+            const cpm = divSafe(spend, imp);
+            return `CPM (Cost per 1,000 impressions): ${cpm === null ? 'Undefined (impressions is 0)' : `$${(cpm * 1000).toFixed(2)}`}`;
           }
           case 'cpc-calculator': {
             const spend = nums[0] ?? 1200, clk = nums[1] ?? 950;
-            return `CPC (Cost per Click): $${divSafe(spend, clk).toFixed(3)}`;
+            const cpc = divSafe(spend, clk);
+            return `CPC (Cost per Click): ${cpc === null ? 'Undefined (clicks is 0)' : `$${cpc.toFixed(3)}`}`;
           }
           case 'freelance-rate-calculator': {
             const goal = nums[0] ?? 90000, exp = nums[1] ?? 12000, tax = Math.min(95, Math.max(0, nums[2] ?? 25));
             const grossNeeded = (goal + exp) / (1 - tax / 100);
             return `Target Gross Billing: $${grossNeeded.toFixed(2)}/yr\nHourly Rate (1500 billable hrs): $${(grossNeeded / 1500).toFixed(2)}/hr\nDay Rate (8 hrs): $${((grossNeeded / 1500) * 8).toFixed(2)}/day`;
           }
-          default: return 'OK';
+          default: throw new Error(`No implementation registered for tool "${id}".`);
         }
       }
     });

@@ -755,11 +755,27 @@
           }
           case 'query-string-parser': {
             const q = a.includes('?') ? a.split('?')[1] : a;
-            return JSON.stringify(Object.fromEntries(new URLSearchParams(q).entries()), null, 2);
+            const outObj = Object.create(null);
+            for (const [k, v] of new URLSearchParams(q)) {
+              if (!(k in outObj)) outObj[k] = v;
+              else if (Array.isArray(outObj[k])) outObj[k].push(v);
+              else outObj[k] = [outObj[k], v];
+            }
+            return JSON.stringify(outObj, null, 2);
           }
           case 'utm-builder': {
-            const base = (a.trim().startsWith('http') ? a.trim() : 'https://pdfzen.local/');
-            const u = new URL(base); u.searchParams.set('utm_source', 'newsletter'); u.searchParams.set('utm_medium', 'email'); u.searchParams.set('utm_campaign', 'launch_2026');
+            const baseRaw = a.trim();
+            if (!baseRaw) throw new Error('Enter a destination URL first.');
+            const u = new URL(baseRaw);
+            const kv = Object.create(null);
+            String(b || '').split(/[\n&;]+/).map(s => s.trim()).filter(Boolean).forEach(pair => {
+              const eq = pair.indexOf('=');
+              if (eq > 0) kv[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+            });
+            for (const [k, v] of Object.entries(kv)) {
+              const key = k.startsWith('utm_') ? k : `utm_${k}`;
+              u.searchParams.set(key, v);
+            }
             return u.toString();
           }
           case 'curl-converter': {
@@ -772,15 +788,32 @@
           case 'httpie-generator': return `http ${JSON.stringify(b || 'GET')} ${JSON.stringify(a.trim())} Accept:application/json`;
           case 'http-headers-reference': return 'Content-Type: Media type of payload\nAuthorization: Bearer/Basic credentials\nCache-Control: Caching policy (no-store, max-age=3600)\nAccess-Control-Allow-Origin: CORS origin permission';
           case 'git-commands': return 'git status\ngit add -A && git commit -m "feat: update"\ngit reset --soft HEAD~1  # Undo last commit keep changes\ngit reflog               # Recover lost commits';
-          case 'ascii-table': return Array.from({ length: 95 }, (_, i) => { const c = i + 32; return `${c} (0x${c.toString(16).toUpperCase()}) : ${String.fromCharCode(c)}`; }).join('   |   ');
+          case 'ascii-table': return Array.from({ length: 128 }, (_, c) => {
+            const ctrl = ['NUL','SOH','STX','ETX','EOT','ENQ','ACK','BEL','BS','HT','LF','VT','FF','CR','SO','SI','DLE','DC1','DC2','DC3','DC4','NAK','SYN','ETB','CAN','EM','SUB','ESC','FS','GS','RS','US'];
+            const ch = c < 32 ? ctrl[c] : (c === 127 ? 'DEL' : String.fromCharCode(c));
+            return `${c} (0x${c.toString(16).toUpperCase().padStart(2, '0')}) : ${ch}`;
+          }).join('   |   ');
           case 'gitignore-generator': return `node_modules/\ndist/\n.env\n.env.local\n__pycache__/\n*.pyc\n.DS_Store\nThumbs.db\n${a.includes('py') ? 'venv/\n' : ''}`;
-          case 'conventional-commit': return `feat(core): ${a.trim().replace(/\n/g, ' ')}\n\nBREAKING CHANGE: details here`;
+          case 'conventional-commit': {
+            const summary = a.trim().replace(/\n/g, ' ');
+            if (!summary) throw new Error('Enter a commit summary message.');
+            const meta = (b || 'feat').trim();
+            const isBreaking = /!|breaking/i.test(meta);
+            const cleanType = meta.replace(/!|breaking/gi, '').trim() || 'feat';
+            const scopeMatch = cleanType.match(/^([a-z]+)(?:\(([^)]+)\))?$/i);
+            const type = scopeMatch ? scopeMatch[1].toLowerCase() : 'feat';
+            const scope = scopeMatch && scopeMatch[2] ? `(${scopeMatch[2]})` : '';
+            return `${type}${scope}${isBreaking ? '!' : ''}: ${summary}`;
+          }
           case 'git-branch-name': return 'feat/' + a.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
           case 'semver-calculator':
           case 'semver-parser': {
             const m = a.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))?(?:\+([\w.]+))?$/);
-            const ma = parseInt(m?.[1] || '1', 10), mi = parseInt(m?.[2] || '0', 10), pa = parseInt(m?.[3] || '0', 10);
-            return `Major: ${ma}, Minor: ${mi}, Patch: ${pa}\nNext Patch: ${ma}.${mi}.${pa + 1}\nNext Minor: ${ma}.${mi + 1}.0\nNext Major: ${ma + 1}.0.0`;
+            if (!m) throw new Error(`Invalid semantic version "${a.trim()}". Expected format: MAJOR.MINOR.PATCH (e.g., 1.2.3).`);
+            const ma = parseInt(m[1], 10), mi = parseInt(m[2], 10), pa = parseInt(m[3], 10);
+            const pre = m[4] ? `\nPre-release: ${m[4]}` : '';
+            const build = m[5] ? `\nBuild Metadata: ${m[5]}` : '';
+            return `Major: ${ma}, Minor: ${mi}, Patch: ${pa}${pre}${build}\nNext Patch: ${ma}.${mi}.${pa + 1}\nNext Minor: ${ma}.${mi + 1}.0\nNext Major: ${ma + 1}.0.0`;
           }
           case 'github-url-parser': {
             const m = a.match(/github\.com\/([^/]+)\/([^/]+)(?:\/(?:blob|tree)\/([^/]+)\/(.*))?/);
@@ -847,7 +880,7 @@
             const sym = (d) => `${(d & 4) ? 'r' : '-'}${(d & 2) ? 'w' : '-'}${(d & 1) ? 'x' : '-'}`;
             return `Octal: ${m}\nSymbolic: ${m.split('').map(Number).map(sym).join('')}\nCommand: chmod ${m} file`;
           }
-          default: return a;
+          default: throw new Error(`No implementation registered for tool "${id}".`);
         }
       }
     });

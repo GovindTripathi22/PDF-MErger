@@ -43,6 +43,9 @@
             setLastResult(new Blob([txt], { type: 'application/json' }), `${base}_exif.json`, outEl.appendChild(document.createElement('div')));
           } else if (id === 'exif-remover') {
             const res = MC.stripImageMetadataLossless(bytes);
+            if (!res.stripped) {
+              throw new Error(`Metadata stripping is not supported for this container format (${res.mime || 'unknown'}). Original bytes were not modified.`);
+            }
             const cleanBlob = new Blob([res.bytes], { type: res.mime });
             const url = URL.createObjectURL(cleanBlob);
             outEl._kitPreviewUrl = url;
@@ -177,7 +180,10 @@
               try {
                 const u = new URL(secret);
                 secret = u.searchParams.get('secret') || '';
-                if (u.hostname!=='totp' || ['algorithm','digits','period'].some(k=>u.searchParams.has(k))) throw Error();
+                const alg = (u.searchParams.get('algorithm') || 'SHA1').toUpperCase();
+                const dig = u.searchParams.get('digits') || '6';
+                const per = u.searchParams.get('period') || '30';
+                if (u.hostname !== 'totp' || alg !== 'SHA1' || dig !== '6' || per !== '30') throw Error();
               } catch (e) { throw Error('Use a Base32 secret for SHA-1, 6 digits and 30 seconds.'); }
             }
             if (!/^[A-Z2-7]{16,}={0,6}$/i.test(secret)) throw Error('Enter a Base32 secret of at least 16 characters.');
@@ -197,7 +203,7 @@
             const kp = await C.generateAsymmetricKeyPair(algo, bits, b || 'pdfzen-user');
             return `Algorithm: ${kp.algo}\n\n# OpenSSH Public Key\n${kp.sshPublicKey}\n\n${kp.publicPem}\n\n${kp.privatePem}`;
           }
-          default: return a;
+          default: throw new Error(`No implementation registered for tool "${id}".`);
         }
       }
     });

@@ -150,42 +150,18 @@ const puppeteer = require('puppeteer-core');
           const everyRadio = document.querySelector('input[name="split-mode"][value="every"]');
           if (everyRadio) everyRadio.checked = true;
         } else if (toolId === 'organize') {
-          // Organize requires page cards in the grid. Wait for them to render.
-          await new Promise(r => setTimeout(r, 500));
+          await new Promise(r => setTimeout(r, 600));
           const cards = document.querySelectorAll('#organize-grid .page-thumb-boxy');
           if (cards.length === 0) {
-            // Manually create page card data attributes if grid didn't render
-            const grid = document.getElementById('organize-grid');
-            if (grid) {
-              for (let i = 0; i < 2; i++) {
-                const card = document.createElement('div');
-                card.className = 'page-thumb-boxy';
-                card.setAttribute('data-page-index', i);
-                card.setAttribute('data-rotation', '0');
-                grid.appendChild(card);
-              }
-            }
+            return { success: false, blobSize: 0, filename: '', error: 'Organizer thumbnails failed to render' };
           }
         } else if (toolId === 'remove-pages') {
-          // Need to select at least one page (but not all) for removal
-          await new Promise(r => setTimeout(r, 300));
+          await new Promise(r => setTimeout(r, 500));
           const cards = document.querySelectorAll('#remove-grid .page-thumb-boxy');
-          if (cards.length > 1) {
-            // Select the first card for removal
-            cards[0].classList.add('selected-remove');
-          } else {
-            // Manually create cards and select one
-            const grid = document.getElementById('remove-grid');
-            if (grid) {
-              for (let i = 0; i < 2; i++) {
-                const card = document.createElement('div');
-                card.className = 'page-thumb-boxy';
-                card.setAttribute('data-page-index', i);
-                if (i === 0) card.classList.add('selected-remove');
-                grid.appendChild(card);
-              }
-            }
+          if (cards.length < 2) {
+            return { success: false, blobSize: 0, filename: '', error: 'Remove-pages thumbnails failed to render' };
           }
+          cards[0].classList.add('selected-remove');
         } else if (toolId === 'extract-pages') {
           const rangeInput = document.getElementById('extract-range-input');
           if (rangeInput) rangeInput.value = '1';
@@ -230,10 +206,14 @@ const puppeteer = require('puppeteer-core');
         } else if (toolId === 'crop-pdf') {
           window.cropBox = { x: 20, y: 20, width: 200, height: 200, pageW: 600, pageH: 400 };
         } else if (toolId === 'tts-reader') {
-          // TTS reader plays audio, doesn't produce a download blob normally
-          // Simulate a successful output
-          window.processedBlob = new Blob(['tts_output'], { type: 'text/plain' });
-          window.processedFilename = 'tts_done.txt';
+          const controls = document.getElementById('dynamic-tool-controls');
+          return {
+            success: Boolean(controls && controls.innerText.trim().length > 0),
+            hardwarePending: true,
+            blobSize: 0,
+            filename: '',
+            error: null
+          };
         } else if (toolId === 'watermark') {
           const input = document.getElementById('watermark-text');
           if (input) input.value = 'CONFIDENTIAL';
@@ -247,14 +227,8 @@ const puppeteer = require('puppeteer-core');
         }
 
         // Execute the tool pipeline
-        if (toolId === 'tts-reader') {
-          // Skip execution for TTS - it uses Web Speech API which isn't in headless
-          // We already set processedBlob above
-        } else {
-          await window.executeCurrentTool();
-          // Wait for pipeline completion
-          await new Promise(r => setTimeout(r, 800));
-        }
+        await window.executeCurrentTool();
+        await new Promise(r => setTimeout(r, 800));
 
         const isDownloadVisible = !document.getElementById('download-step').classList.contains('hidden');
         const blob = window.processedBlob;
@@ -286,7 +260,7 @@ const puppeteer = require('puppeteer-core');
         }
 
         return {
-          success: compressCheckOk && (toolId === 'tts-reader' || isDownloadVisible) && (blob instanceof Blob) && blob.size > 0,
+          success: compressCheckOk && isDownloadVisible && (blob instanceof Blob) && blob.size > 0,
           blobSize: blob ? blob.size : 0,
           filename: filename || '',
           error: compressErr

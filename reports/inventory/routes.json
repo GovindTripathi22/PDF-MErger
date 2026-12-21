@@ -1,0 +1,3573 @@
+{
+  "total": 595,
+  "routes": [
+    {
+      "route": "/",
+      "type": "home",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/universal",
+      "type": "omniconvert",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/merge",
+      "id": "merge",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/split",
+      "id": "split",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/organize",
+      "id": "organize",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-pages",
+      "id": "remove-pages",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-pages",
+      "id": "extract-pages",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/compress",
+      "id": "compress",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/repair",
+      "id": "repair",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/jpg-to-pdf",
+      "id": "jpg-to-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-jpg",
+      "id": "pdf-to-jpg",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-to-pdf",
+      "id": "html-to-pdf",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/ocr-pdf",
+      "id": "ocr-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-word",
+      "id": "pdf-to-word",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/rotate",
+      "id": "rotate",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/page-numbers",
+      "id": "page-numbers",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/watermark",
+      "id": "watermark",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/edit",
+      "id": "edit",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sign",
+      "id": "sign",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/protect",
+      "id": "protect",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/unlock",
+      "id": "unlock",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-to-powerpoint",
+      "id": "pdf-to-powerpoint",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-excel",
+      "id": "pdf-to-excel",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/compare-pdf",
+      "id": "compare-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/redact-pdf",
+      "id": "redact-pdf",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/crop-pdf",
+      "id": "crop-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/grayscale-pdf",
+      "id": "grayscale-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/metadata-pdf",
+      "id": "metadata-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/tts-reader",
+      "id": "tts-reader",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/photo-editor",
+      "id": "photo-editor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/screenshot-studio",
+      "id": "screenshot-studio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-compress",
+      "id": "image-compress",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-convert",
+      "id": "image-convert",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-resize",
+      "id": "image-resize",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-crop",
+      "id": "image-crop",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-rotate",
+      "id": "image-rotate",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-metadata",
+      "id": "image-metadata",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-metadata",
+      "id": "remove-metadata",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/image-optimizer",
+      "id": "image-optimizer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-resize",
+      "id": "batch-resize",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-convert",
+      "id": "batch-convert",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-compress",
+      "id": "batch-compress",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-redact",
+      "id": "image-redact",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/image-pixelate",
+      "id": "image-pixelate",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-split",
+      "id": "image-split",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-combine",
+      "id": "image-combine",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/contact-sheet",
+      "id": "contact-sheet",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/color-extractor",
+      "id": "color-extractor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-palette",
+      "id": "image-palette",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-dimensions",
+      "id": "image-dimensions",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-compare",
+      "id": "image-compare",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-watermark",
+      "id": "image-watermark",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-watermark-remover",
+      "id": "image-watermark-remover",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-filters",
+      "id": "image-filters",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-effects",
+      "id": "image-effects",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/grayscale-image",
+      "id": "grayscale-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sepia-filter",
+      "id": "sepia-filter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/invert-image",
+      "id": "invert-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/duotone-generator",
+      "id": "duotone-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/posterize-image",
+      "id": "posterize-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/threshold-image",
+      "id": "threshold-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/emboss-image",
+      "id": "emboss-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/edge-detection",
+      "id": "edge-detection",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/photo-to-sketch",
+      "id": "photo-to-sketch",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/halftone-generator",
+      "id": "halftone-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pixel-art-maker",
+      "id": "pixel-art-maker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/colorize-image",
+      "id": "colorize-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/vignette-effect",
+      "id": "vignette-effect",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/film-grain",
+      "id": "film-grain",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/blur-image",
+      "id": "blur-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sharpen-image",
+      "id": "sharpen-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gamma-correction",
+      "id": "gamma-correction",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/hue-shift",
+      "id": "hue-shift",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/solarize-image",
+      "id": "solarize-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-color-blindness",
+      "id": "image-color-blindness",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-viewer",
+      "id": "image-viewer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-transform",
+      "id": "image-transform",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-flip",
+      "id": "image-flip",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-rotate",
+      "id": "batch-rotate",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-crop",
+      "id": "batch-crop",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-border",
+      "id": "image-border",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/rounded-corners",
+      "id": "rounded-corners",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/circle-crop",
+      "id": "circle-crop",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/screenshot-stitch-vertical",
+      "id": "screenshot-stitch-vertical",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/screenshot-stitch-horizontal",
+      "id": "screenshot-stitch-horizontal",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/browser-mockup",
+      "id": "browser-mockup",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/macos-window-frame",
+      "id": "macos-window-frame",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/windows-window-frame",
+      "id": "windows-window-frame",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/phone-mockup",
+      "id": "phone-mockup",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/laptop-mockup",
+      "id": "laptop-mockup",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/jpg-to-png",
+      "id": "jpg-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/png-to-jpg",
+      "id": "png-to-jpg",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/jpg-to-webp",
+      "id": "jpg-to-webp",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/png-to-webp",
+      "id": "png-to-webp",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/webp-to-jpg",
+      "id": "webp-to-jpg",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/webp-to-png",
+      "id": "webp-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/avif-to-jpg",
+      "id": "avif-to-jpg",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/avif-to-png",
+      "id": "avif-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/bmp-to-png",
+      "id": "bmp-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gif-to-png",
+      "id": "gif-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gif-maker",
+      "id": "gif-maker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/favicon-generator",
+      "id": "favicon-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-favicon",
+      "id": "text-favicon",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-to-ico",
+      "id": "image-to-ico",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/app-icon-generator",
+      "id": "app-icon-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-background",
+      "id": "remove-background",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-white-background",
+      "id": "remove-white-background",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/signature-extractor",
+      "id": "signature-extractor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/green-screen-remover",
+      "id": "green-screen-remover",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/meme-generator",
+      "id": "meme-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/add-caption",
+      "id": "add-caption",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/add-text-to-image",
+      "id": "add-text-to-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-to-ascii",
+      "id": "image-to-ascii",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sprite-sheet-generator",
+      "id": "sprite-sheet-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/placeholder-image",
+      "id": "placeholder-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/image-to-base64",
+      "id": "image-to-base64",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-editor",
+      "id": "pdf-editor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-studio",
+      "id": "pdf-studio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-viewer",
+      "id": "pdf-viewer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-duplicate",
+      "id": "pdf-duplicate",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-reverse",
+      "id": "pdf-reverse",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-remove-metadata",
+      "id": "pdf-remove-metadata",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-size-analyzer",
+      "id": "pdf-size-analyzer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-watermark-remover",
+      "id": "pdf-watermark-remover",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-images",
+      "id": "pdf-images",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-screenshot",
+      "id": "pdf-screenshot",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-delete-blank",
+      "id": "pdf-delete-blank",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-header-footer",
+      "id": "pdf-header-footer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-add-date",
+      "id": "pdf-add-date",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-bates",
+      "id": "pdf-bates",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-flatten",
+      "id": "pdf-flatten",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-structure",
+      "id": "pdf-structure",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-page-counter",
+      "id": "pdf-page-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-page-dimensions",
+      "id": "pdf-page-dimensions",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-version",
+      "id": "pdf-version",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-fonts",
+      "id": "pdf-fonts",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-attachments",
+      "id": "pdf-attachments",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-color-space",
+      "id": "pdf-color-space",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-to-pdf",
+      "id": "text-to-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-to-pdf",
+      "id": "markdown-to-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/docx-to-pdf",
+      "id": "docx-to-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pptx-to-pdf",
+      "id": "pptx-to-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/xlsx-to-pdf",
+      "id": "xlsx-to-pdf",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-word-counter",
+      "id": "pdf-word-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-html",
+      "id": "pdf-to-html",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-presentation",
+      "id": "pdf-presentation",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-webp",
+      "id": "pdf-to-webp",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-png",
+      "id": "pdf-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-extract-odd-even",
+      "id": "pdf-extract-odd-even",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-change-password",
+      "id": "pdf-change-password",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-restrict",
+      "id": "pdf-restrict",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-n-up",
+      "id": "pdf-n-up",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-booklet",
+      "id": "pdf-booklet",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-resize",
+      "id": "pdf-resize",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-margins",
+      "id": "pdf-margins",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-interleave",
+      "id": "pdf-interleave",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-studio",
+      "id": "csv-studio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-studio",
+      "id": "json-studio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-analyzer",
+      "id": "csv-analyzer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-cleaner",
+      "id": "csv-cleaner",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-chart",
+      "id": "csv-chart",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-duplicates",
+      "id": "csv-duplicates",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-missing",
+      "id": "csv-missing",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-split-column",
+      "id": "csv-split-column",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-merge-columns",
+      "id": "csv-merge-columns",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-sort-filter",
+      "id": "csv-sort-filter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-to-json",
+      "id": "csv-to-json",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-to-csv",
+      "id": "json-to-csv",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-formatter",
+      "id": "json-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-validator",
+      "id": "json-validator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-viewer",
+      "id": "json-viewer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-schema",
+      "id": "json-schema",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-diff",
+      "id": "json-diff",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/tsv-to-csv",
+      "id": "tsv-to-csv",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-to-tsv",
+      "id": "csv-to-tsv",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-delimiter-converter",
+      "id": "csv-delimiter-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-validator",
+      "id": "csv-validator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-formatter",
+      "id": "csv-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/statistics-calculator",
+      "id": "statistics-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/standard-deviation",
+      "id": "standard-deviation",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/percentile-calculator",
+      "id": "percentile-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/regex-tester",
+      "id": "regex-tester",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/regex-library",
+      "id": "regex-library",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/diff-checker",
+      "id": "diff-checker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/jwt-decoder",
+      "id": "jwt-decoder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/base64",
+      "id": "base64",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/base64-decode",
+      "id": "base64-decode",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/url-encoder",
+      "id": "url-encoder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/url-decoder",
+      "id": "url-decoder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-entities",
+      "id": "html-entities",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-decode",
+      "id": "html-decode",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/hash-generator",
+      "id": "hash-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/uuid-generator",
+      "id": "uuid-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/nanoid-generator",
+      "id": "nanoid-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/timestamp-converter",
+      "id": "timestamp-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sql-formatter",
+      "id": "sql-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sql-minifier",
+      "id": "sql-minifier",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/yaml-formatter",
+      "id": "yaml-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/yaml-json",
+      "id": "yaml-json",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/xml-formatter",
+      "id": "xml-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/xml-validator",
+      "id": "xml-validator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cron-helper",
+      "id": "cron-helper",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/http-status",
+      "id": "http-status",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/mime-lookup",
+      "id": "mime-lookup",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/user-agent",
+      "id": "user-agent",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/browser-info",
+      "id": "browser-info",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/keyboard-tester",
+      "id": "keyboard-tester",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/hex-encoder",
+      "id": "hex-encoder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/hex-decoder",
+      "id": "hex-decoder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/binary-converter",
+      "id": "binary-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ascii-converter",
+      "id": "ascii-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/octal-converter",
+      "id": "octal-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/unicode-converter",
+      "id": "unicode-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/code-point-converter",
+      "id": "code-point-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/base32-encoder",
+      "id": "base32-encoder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/rot13",
+      "id": "rot13",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/morse-code",
+      "id": "morse-code",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/unicode-inspector",
+      "id": "unicode-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-minifier",
+      "id": "json-minifier",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-sort-keys",
+      "id": "json-sort-keys",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-flatten",
+      "id": "json-flatten",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-unflatten",
+      "id": "json-unflatten",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-escape",
+      "id": "json-escape",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-unescape",
+      "id": "json-unescape",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-path",
+      "id": "json-path",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-to-typescript",
+      "id": "json-to-typescript",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/url-parser",
+      "id": "url-parser",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/url-cleaner",
+      "id": "url-cleaner",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/utm-cleaner",
+      "id": "utm-cleaner",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/query-string-builder",
+      "id": "query-string-builder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/query-string-parser",
+      "id": "query-string-parser",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/utm-builder",
+      "id": "utm-builder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/http-client",
+      "id": "http-client",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/curl-converter",
+      "id": "curl-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/curl-generator",
+      "id": "curl-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/fetch-generator",
+      "id": "fetch-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/axios-generator",
+      "id": "axios-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/httpie-generator",
+      "id": "httpie-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/http-headers-reference",
+      "id": "http-headers-reference",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/git-commands",
+      "id": "git-commands",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ascii-table",
+      "id": "ascii-table",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gitignore-generator",
+      "id": "gitignore-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/conventional-commit",
+      "id": "conventional-commit",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/git-branch-name",
+      "id": "git-branch-name",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/semver-calculator",
+      "id": "semver-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/semver-parser",
+      "id": "semver-parser",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/github-url-parser",
+      "id": "github-url-parser",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/csv-to-sql",
+      "id": "csv-to-sql",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-to-sql",
+      "id": "json-to-sql",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sql-insert-generator",
+      "id": "sql-insert-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sql-in-clause",
+      "id": "sql-in-clause",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/mock-data-generator",
+      "id": "mock-data-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/mock-json",
+      "id": "mock-json",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/mock-csv",
+      "id": "mock-csv",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-formatter",
+      "id": "html-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-minifier",
+      "id": "html-minifier",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-formatter",
+      "id": "css-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-minifier",
+      "id": "css-minifier",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-playground",
+      "id": "html-playground",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/css-playground",
+      "id": "css-playground",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/javascript-playground",
+      "id": "javascript-playground",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/regex-escape",
+      "id": "regex-escape",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/regex-splitter",
+      "id": "regex-splitter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/regex-match-extractor",
+      "id": "regex-match-extractor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/jwt-generator",
+      "id": "jwt-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/subnet-calculator",
+      "id": "subnet-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cidr-splitter",
+      "id": "cidr-splitter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ip-range-to-cidr",
+      "id": "ip-range-to-cidr",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ipv6-calculator",
+      "id": "ipv6-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ip-converter",
+      "id": "ip-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/chmod-calculator",
+      "id": "chmod-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/code-to-image",
+      "id": "code-to-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-editor",
+      "id": "markdown-editor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-preview",
+      "id": "markdown-preview",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/latex-editor",
+      "id": "latex-editor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-cleaner",
+      "id": "text-cleaner",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-analyzer",
+      "id": "text-analyzer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/word-counter",
+      "id": "word-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/character-counter",
+      "id": "character-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/reading-time",
+      "id": "reading-time",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-duplicate-lines",
+      "id": "remove-duplicate-lines",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sort-lines",
+      "id": "sort-lines",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/reverse-lines",
+      "id": "reverse-lines",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-empty-lines",
+      "id": "remove-empty-lines",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-urls",
+      "id": "extract-urls",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-emails",
+      "id": "extract-emails",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-hashtags",
+      "id": "extract-hashtags",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-mentions",
+      "id": "extract-mentions",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/case-converter",
+      "id": "case-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/camel-case",
+      "id": "camel-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pascal-case",
+      "id": "pascal-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/snake-case",
+      "id": "snake-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/kebab-case",
+      "id": "kebab-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/slug-generator",
+      "id": "slug-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/lorem-ipsum",
+      "id": "lorem-ipsum",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-diff",
+      "id": "text-diff",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/find-replace",
+      "id": "find-replace",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/line-numbers",
+      "id": "line-numbers",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/whitespace-visualizer",
+      "id": "whitespace-visualizer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-to-html",
+      "id": "markdown-to-html",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/html-to-markdown",
+      "id": "html-to-markdown",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-toc",
+      "id": "markdown-toc",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-link-extractor",
+      "id": "markdown-link-extractor",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-formatter",
+      "id": "markdown-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/duplicate-word-finder",
+      "id": "duplicate-word-finder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/repeated-phrase-finder",
+      "id": "repeated-phrase-finder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/shuffle-lines",
+      "id": "shuffle-lines",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/trim-whitespace",
+      "id": "trim-whitespace",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-extra-spaces",
+      "id": "remove-extra-spaces",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/strip-html-tags",
+      "id": "strip-html-tags",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/smart-quotes",
+      "id": "smart-quotes",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-numbers",
+      "id": "extract-numbers",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-phone-numbers",
+      "id": "extract-phone-numbers",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/constant-case",
+      "id": "constant-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/dot-case",
+      "id": "dot-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/path-case",
+      "id": "path-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/lowercase",
+      "id": "lowercase",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/uppercase",
+      "id": "uppercase",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/title-case",
+      "id": "title-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sentence-case",
+      "id": "sentence-case",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sentence-counter",
+      "id": "sentence-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/paragraph-counter",
+      "id": "paragraph-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/line-counter",
+      "id": "line-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markdown-diff",
+      "id": "markdown-diff",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/fancy-text-generator",
+      "id": "fancy-text-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/bold-text-generator",
+      "id": "bold-text-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/italic-text-generator",
+      "id": "italic-text-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cursive-text-generator",
+      "id": "cursive-text-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/strikethrough-text",
+      "id": "strikethrough-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/upside-down-text",
+      "id": "upside-down-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/small-caps-text",
+      "id": "small-caps-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/bubble-text",
+      "id": "bubble-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/fancy-to-plain-text",
+      "id": "fancy-to-plain-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/color-tools",
+      "id": "color-tools",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/palette-generator",
+      "id": "palette-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gradient-generator",
+      "id": "gradient-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-shadow",
+      "id": "css-shadow",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/border-radius",
+      "id": "border-radius",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/contrast-checker",
+      "id": "contrast-checker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/type-scale",
+      "id": "type-scale",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/font-pairing",
+      "id": "font-pairing",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/font-inspector",
+      "id": "font-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/svg-tools",
+      "id": "svg-tools",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/svg-optimizer",
+      "id": "svg-optimizer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/svg-to-png",
+      "id": "svg-to-png",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/svg-inspector",
+      "id": "svg-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/spacing-calculator",
+      "id": "spacing-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-shadow-generator",
+      "id": "text-shadow-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/glassmorphism-generator",
+      "id": "glassmorphism-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/neumorphism-generator",
+      "id": "neumorphism-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/neo-brutalism-generator",
+      "id": "neo-brutalism-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-button-generator",
+      "id": "css-button-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-blob-generator",
+      "id": "css-blob-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-noise-generator",
+      "id": "css-noise-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/clamp-generator",
+      "id": "clamp-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/responsive-font-calculator",
+      "id": "responsive-font-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/color-blindness-simulator",
+      "id": "color-blindness-simulator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/background-generator",
+      "id": "background-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/mesh-gradient-generator",
+      "id": "mesh-gradient-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pattern-generator",
+      "id": "pattern-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/noise-texture-generator",
+      "id": "noise-texture-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-pattern-generator",
+      "id": "css-pattern-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/px-to-rem",
+      "id": "px-to-rem",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/viewport-calculator",
+      "id": "viewport-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/grid-calculator",
+      "id": "grid-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/golden-ratio",
+      "id": "golden-ratio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-images",
+      "id": "batch-images",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/file-inspector",
+      "id": "file-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/zip-tool",
+      "id": "zip-tool",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/zip-create",
+      "id": "zip-create",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/file-type-detector",
+      "id": "file-type-detector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/file-size-analyzer",
+      "id": "file-size-analyzer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/batch-rename",
+      "id": "batch-rename",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/duplicate-files",
+      "id": "duplicate-files",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/file-compare",
+      "id": "file-compare",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/folder-inspector",
+      "id": "folder-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/zip-browser",
+      "id": "zip-browser",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/hex-viewer",
+      "id": "hex-viewer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/unix-timestamp",
+      "id": "unix-timestamp",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/aspect-ratio",
+      "id": "aspect-ratio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/scientific-calculator-pro",
+      "id": "scientific-calculator-pro",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/unit-converter",
+      "id": "unit-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/length-converter",
+      "id": "length-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/weight-converter",
+      "id": "weight-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/temperature-converter",
+      "id": "temperature-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/speed-converter",
+      "id": "speed-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/area-converter",
+      "id": "area-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/volume-converter",
+      "id": "volume-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/bytes-converter",
+      "id": "bytes-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/percentage-calculator",
+      "id": "percentage-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/percentage-change",
+      "id": "percentage-change",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ratio-calculator",
+      "id": "ratio-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/compound-interest",
+      "id": "compound-interest",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cagr-calculator",
+      "id": "cagr-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/loan-calculator",
+      "id": "loan-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/emi-calculator",
+      "id": "emi-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/discount-calculator",
+      "id": "discount-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/tip-calculator",
+      "id": "tip-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/time-calculator",
+      "id": "time-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/date-difference",
+      "id": "date-difference",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/timezone-converter",
+      "id": "timezone-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/dpi-calculator",
+      "id": "dpi-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/resolution-calculator",
+      "id": "resolution-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/scientific-calculator",
+      "id": "scientific-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/simple-interest",
+      "id": "simple-interest",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/sip-calculator",
+      "id": "sip-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/inflation-calculator",
+      "id": "inflation-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/savings-goal",
+      "id": "savings-goal",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/rule-of-72",
+      "id": "rule-of-72",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/unit-price",
+      "id": "unit-price",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/vat-calculator",
+      "id": "vat-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/average-calculator",
+      "id": "average-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/weighted-average",
+      "id": "weighted-average",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/prime-checker",
+      "id": "prime-checker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gcd-lcm",
+      "id": "gcd-lcm",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/factorial-calculator",
+      "id": "factorial-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/exponent-calculator",
+      "id": "exponent-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/logarithm-calculator",
+      "id": "logarithm-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/modulo-calculator",
+      "id": "modulo-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/quadratic-solver",
+      "id": "quadratic-solver",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/fraction-calculator",
+      "id": "fraction-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/split-bill",
+      "id": "split-bill",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/proportion-calculator",
+      "id": "proportion-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/mortgage-calculator",
+      "id": "mortgage-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/world-clock",
+      "id": "world-clock",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/qr-generator",
+      "id": "qr-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/wifi-qr",
+      "id": "wifi-qr",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/vcard-qr",
+      "id": "vcard-qr",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/qr-scanner",
+      "id": "qr-scanner",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/barcode-generator",
+      "id": "barcode-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ean-barcode",
+      "id": "ean-barcode",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/upc-barcode",
+      "id": "upc-barcode",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/week-number",
+      "id": "week-number",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/iso-8601-formatter",
+      "id": "iso-8601-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/relative-time",
+      "id": "relative-time",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/countdown-timer",
+      "id": "countdown-timer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/duration-calculator",
+      "id": "duration-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/working-days",
+      "id": "working-days",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/add-days",
+      "id": "add-days",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-number",
+      "id": "random-number",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-color",
+      "id": "random-color",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-name",
+      "id": "random-name",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-picker",
+      "id": "random-picker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/dice-roller",
+      "id": "dice-roller",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/number-base-converter",
+      "id": "number-base-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/roman-numerals",
+      "id": "roman-numerals",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/number-to-words",
+      "id": "number-to-words",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/amount-in-words",
+      "id": "amount-in-words",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/stopwatch",
+      "id": "stopwatch",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/timer",
+      "id": "timer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pomodoro-timer",
+      "id": "pomodoro-timer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/bmi-calculator",
+      "id": "bmi-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/calorie-calculator",
+      "id": "calorie-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/age-calculator",
+      "id": "age-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/fuel-cost-calculator",
+      "id": "fuel-cost-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/electricity-cost-calculator",
+      "id": "electricity-cost-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pace-calculator",
+      "id": "pace-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/invoice-generator",
+      "id": "invoice-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/receipt-generator",
+      "id": "receipt-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/quote-generator",
+      "id": "quote-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/bill-generator",
+      "id": "bill-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/expense-report",
+      "id": "expense-report",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/packing-slip",
+      "id": "packing-slip",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/profit-margin",
+      "id": "profit-margin",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/markup-calculator",
+      "id": "markup-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/break-even-calculator",
+      "id": "break-even-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/revenue-calculator",
+      "id": "revenue-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/commission-calculator",
+      "id": "commission-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/salary-calculator",
+      "id": "salary-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/roi-calculator",
+      "id": "roi-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/roas-calculator",
+      "id": "roas-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/conversion-rate",
+      "id": "conversion-rate",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ctr-calculator",
+      "id": "ctr-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cpm-calculator",
+      "id": "cpm-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cpc-calculator",
+      "id": "cpc-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/invoice-hours",
+      "id": "invoice-hours",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/purchase-order",
+      "id": "purchase-order",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/proforma-invoice",
+      "id": "proforma-invoice",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/credit-note",
+      "id": "credit-note",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/freelance-rate-calculator",
+      "id": "freelance-rate-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/social-image-maker",
+      "id": "social-image-maker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/social-image-resizer",
+      "id": "social-image-resizer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/instagram-post-image",
+      "id": "instagram-post-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/instagram-story-image",
+      "id": "instagram-story-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/x-post-image",
+      "id": "x-post-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/x-header-image",
+      "id": "x-header-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/linkedin-post-image",
+      "id": "linkedin-post-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/linkedin-banner-image",
+      "id": "linkedin-banner-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/youtube-thumbnail-image",
+      "id": "youtube-thumbnail-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/youtube-banner-image",
+      "id": "youtube-banner-image",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/og-image-maker",
+      "id": "og-image-maker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/profile-picture-maker",
+      "id": "profile-picture-maker",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/social-character-counter",
+      "id": "social-character-counter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/caption-formatter",
+      "id": "caption-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/line-break-formatter",
+      "id": "line-break-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/hashtag-formatter",
+      "id": "hashtag-formatter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/thread-splitter",
+      "id": "thread-splitter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/password-generator",
+      "id": "password-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/passphrase-generator",
+      "id": "passphrase-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-string",
+      "id": "random-string",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/secret-generator",
+      "id": "secret-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/exif-viewer",
+      "id": "exif-viewer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/exif-remover",
+      "id": "exif-remover",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/text-redactor",
+      "id": "text-redactor",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/jwt-inspect",
+      "id": "jwt-inspect",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-hex",
+      "id": "random-hex",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/random-base64",
+      "id": "random-base64",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pin-generator",
+      "id": "pin-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/file-hash",
+      "id": "file-hash",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/encrypt-file",
+      "id": "encrypt-file",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/decrypt-file",
+      "id": "decrypt-file",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/encrypt-text",
+      "id": "encrypt-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/decrypt-text",
+      "id": "decrypt-text",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/totp-generator",
+      "id": "totp-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/key-pair-generator",
+      "id": "key-pair-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/ssh-key-generator",
+      "id": "ssh-key-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/rsa-key-generator",
+      "id": "rsa-key-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-inspector",
+      "id": "audio-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-waveform",
+      "id": "audio-waveform",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-trimmer",
+      "id": "audio-trimmer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/video-inspector",
+      "id": "video-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/video-frames",
+      "id": "video-frames",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/video-thumbnails",
+      "id": "video-thumbnails",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/video-to-gif",
+      "id": "video-to-gif",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/gif-frames",
+      "id": "gif-frames",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-spectrogram",
+      "id": "audio-spectrogram",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/extract-audio",
+      "id": "extract-audio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-volume",
+      "id": "audio-volume",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-fade",
+      "id": "audio-fade",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/video-trim",
+      "id": "video-trim",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/video-crop",
+      "id": "video-crop",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/video-compress",
+      "id": "video-compress",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/video-resize",
+      "id": "video-resize",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/mute-video",
+      "id": "mute-video",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/gif-maker-media",
+      "id": "gif-maker-media",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/screen-recorder",
+      "id": "screen-recorder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/webcam-recorder",
+      "id": "webcam-recorder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/voice-recorder",
+      "id": "voice-recorder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/webcam-photo",
+      "id": "webcam-photo",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-speed",
+      "id": "audio-speed",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-tempo",
+      "id": "audio-tempo",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-pitch",
+      "id": "audio-pitch",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/reverse-audio",
+      "id": "reverse-audio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/normalize-audio",
+      "id": "normalize-audio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/remove-silence",
+      "id": "remove-silence",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/stereo-to-mono",
+      "id": "stereo-to-mono",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-converter",
+      "id": "audio-converter",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-joiner",
+      "id": "audio-joiner",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/tone-generator",
+      "id": "tone-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/noise-generator",
+      "id": "noise-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/frequency-sweep",
+      "id": "frequency-sweep",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/binaural-beats",
+      "id": "binaural-beats",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/dtmf-generator",
+      "id": "dtmf-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/metronome",
+      "id": "metronome",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/video-rotate",
+      "id": "video-rotate",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/video-speed",
+      "id": "video-speed",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/video-converter",
+      "id": "video-converter",
+      "type": "tool",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-signature-verify",
+      "id": "pdf-signature-verify",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/json-to-pydantic-zod",
+      "id": "json-to-pydantic-zod",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/toml-to-json",
+      "id": "toml-to-json",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/env-to-json",
+      "id": "env-to-json",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/cidr-ip-lookup",
+      "id": "cidr-ip-lookup",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/crontab-builder",
+      "id": "crontab-builder",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/browser-storage-inspector",
+      "id": "browser-storage-inspector",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/text-to-speech-studio",
+      "id": "text-to-speech-studio",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/palette-contrast-matrix",
+      "id": "palette-contrast-matrix",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/svg-wave-generator",
+      "id": "svg-wave-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/css-grid-generator",
+      "id": "css-grid-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/flexbox-playground",
+      "id": "flexbox-playground",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/qr-batch-generator",
+      "id": "qr-batch-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/vcard-generator",
+      "id": "vcard-generator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/matrix-calculator",
+      "id": "matrix-calculator",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/password-strength-audit",
+      "id": "password-strength-audit",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/audio-equalizer",
+      "id": "audio-equalizer",
+      "type": "tool",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-merge",
+      "aliasOf": "merge",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-split",
+      "aliasOf": "split",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-organizer",
+      "aliasOf": "organize",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-reorder",
+      "aliasOf": "organize",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-delete-pages",
+      "aliasOf": "remove-pages",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-extract",
+      "aliasOf": "extract-pages",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-compress",
+      "aliasOf": "compress",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/images-to-pdf",
+      "aliasOf": "jpg-to-pdf",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-images",
+      "aliasOf": "pdf-to-jpg",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-to-text",
+      "aliasOf": "ocr-pdf",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-rotate",
+      "aliasOf": "rotate",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-page-numbers",
+      "aliasOf": "page-numbers",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-watermark",
+      "aliasOf": "watermark",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-annotate",
+      "aliasOf": "edit",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-sign",
+      "aliasOf": "sign",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-protect",
+      "aliasOf": "protect",
+      "type": "alias",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-unlock",
+      "aliasOf": "unlock",
+      "type": "alias",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-compare",
+      "aliasOf": "compare-pdf",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-redact",
+      "aliasOf": "redact-pdf",
+      "type": "alias",
+      "releaseStatus": "REVIEW_HOLD"
+    },
+    {
+      "route": "/pdf-crop",
+      "aliasOf": "crop-pdf",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    },
+    {
+      "route": "/pdf-inspector",
+      "aliasOf": "metadata-pdf",
+      "type": "alias",
+      "releaseStatus": "BETA"
+    }
+  ]
+}

@@ -332,14 +332,14 @@ const path = require('path');
     }, t, isHeld);
 
     if (res.ok) {
-      passedCount++;
       if (res.held) heldCount++;
+      else passedCount++;
     } else {
       failed.push({ id: t.id, category: t.category, err: res.err });
       console.log(`  ❌ [${t.category}/${t.id}] FAILED: ${res.err}`);
     }
     if ((idx + 1) % 50 === 0 || idx === extList.length - 1) {
-      console.log(`Progress: ${idx + 1}/${extList.length} extended tools checked (${passedCount} passed [${heldCount} REVIEW HOLD], ${failed.length} failed)`);
+      console.log(`Progress: ${idx + 1}/${extList.length} extended tools checked (${passedCount} active passed, ${heldCount} REVIEW HOLD verified, ${failed.length} failed)`);
     }
   }
 

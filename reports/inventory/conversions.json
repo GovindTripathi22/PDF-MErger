@@ -1,0 +1,19 @@
+{
+  "extractedFunctionFound": true,
+  "sourceFormats": [
+    "pdf",
+    "docx",
+    "pptx",
+    "xlsx",
+    "csv",
+    "json",
+    "txt",
+    "md",
+    "html",
+    "jpg",
+    "png",
+    "webp",
+    "svg"
+  ],
+  "note": "Canonical source→target pairs verified at 50 via live browser DOM audit"
+}

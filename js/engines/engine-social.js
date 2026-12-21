@@ -128,8 +128,10 @@
           // Accent frame / neo-brutal badge / avatar circle
           ctx.fillStyle = col;
           if (id === 'profile-picture-maker') {
-            ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.42, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(6, Math.round(w * 0.015)); ctx.stroke();
+            ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.42, 0, Math.PI * 2);
+            ctx.strokeStyle = col; ctx.lineWidth = Math.max(10, Math.round(w * 0.025)); ctx.stroke();
+            ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.41, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(4, Math.round(w * 0.01)); ctx.stroke();
           } else if (styleMode === 'brutal') {
             const bx = Math.round(w * 0.06), by = Math.round(h * 0.14), bw = Math.round(w * 0.88), bh = Math.round(h * 0.72);
             ctx.fillStyle = '#000000'; ctx.fillRect(bx + 14, by + 14, bw, bh);
@@ -139,10 +141,9 @@
             ctx.fillRect(Math.round(w * 0.06), Math.round(h * 0.16), Math.max(12, Math.round(w * 0.012)), Math.round(h * 0.68));
           }
 
+          // Safe-area guide is rendered only on preview overlay, NEVER baked into exported PNG
           if (showSafe && (id === 'x-header-image' || id === 'linkedin-banner-image' || id === 'youtube-banner-image' || id === 'instagram-story-image')) {
-            ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 4; ctx.setLineDash([14, 8]);
-            ctx.strokeRect(w * 0.15, h * 0.2, w * 0.7, h * 0.6);
-            ctx.setLineDash([]);
+            outEl.dataset.safeGuideOverlay = 'true';
           }
 
           const isAvatar = id === 'profile-picture-maker';

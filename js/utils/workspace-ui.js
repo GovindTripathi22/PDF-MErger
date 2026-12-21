@@ -396,7 +396,28 @@
     const outputArea = container.querySelector('#kit-output-area');
 
     window.kitActiveFiles = [];
+    // Lifecycle-scoped listener AbortController so reused #kit-tool-stage never leaks listeners
+    if (container._kitMountAbort) {
+      try { container._kitMountAbort.abort(); } catch (_) {}
+    }
+    const mountAbort = new AbortController();
+    container._kitMountAbort = mountAbort;
+    const mountSignal = mountAbort.signal;
+    const mountOpToken = Symbol('kit-file-mount');
+    container._kitMountToken = mountOpToken;
+    const isValidDropFile = (f) => {
+      if (!accept || accept === '*/*') return true;
+      const rules = String(accept).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      const name = String(f.name || '').toLowerCase();
+      const type = String(f.type || '').toLowerCase();
+      return rules.some(r => {
+        if (r.startsWith('.')) return name.endsWith(r);
+        if (r.endsWith('/*')) return type.startsWith(r.slice(0, -1));
+        return type === r;
+      });
+    };
     const clearFileResult = () => {
+      if (container._kitMountToken !== mountOpToken) return;
       window.kitLastBlob = window.processedBlob = null;
       revokePreviewUrl(outputArea);
       outputArea.querySelectorAll('*').forEach(node => { if(node._kitPreviewUrl) revokePreviewUrl(node); });
@@ -413,13 +434,25 @@
         target.closest?.('[data-live-control="true"]')
       )
     );
-    container.addEventListener('input', e => { if (!shouldPreserveOutputOnControl(e.target)) clearFileResult(); }, true);
-    container.addEventListener('change', e => { if (!shouldPreserveOutputOnControl(e.target)) clearFileResult(); }, true);
+    container.addEventListener('input', e => { if (!shouldPreserveOutputOnControl(e.target)) clearFileResult(); }, { capture: true, signal: mountSignal });
+    container.addEventListener('change', e => { if (!shouldPreserveOutputOnControl(e.target)) clearFileResult(); }, { capture: true, signal: mountSignal });
     const setFiles = (fileList) => {
       clearFileResult();
-      window.kitActiveFiles = Array.from(fileList || []);
+      const incoming = Array.from(fileList || []);
+      const accepted = incoming.filter(isValidDropFile);
+      const rejected = incoming.length - accepted.length;
+      if (rejected > 0 && accepted.length === 0) {
+        window.kitActiveFiles = [];
+        chosen.innerText = '';
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('inline-flex');
+        renderFileError(new Error(`Unsupported file type. Expected: ${accept}`));
+        return false;
+      }
+      window.kitActiveFiles = multiple ? accepted : accepted.slice(0, 1);
       if (window.kitActiveFiles.length) {
-        chosen.innerText = window.kitActiveFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(' • ');
+        const suffix = rejected > 0 ? ` (${rejected} unsupported skipped)` : '';
+        chosen.innerText = window.kitActiveFiles.map(f => `${f.name} (${formatBytes(f.size)})`).join(' • ') + suffix;
         clearBtn.classList.remove('hidden');
         clearBtn.classList.add('inline-flex');
       } else {
@@ -427,6 +460,7 @@
         clearBtn.classList.add('hidden');
         clearBtn.classList.remove('inline-flex');
       }
+      return true;
     };
 
     const setDragActive = (active) => {
@@ -599,9 +633,17 @@
     const extra = container.querySelector('#kit-extra-out');
     const runBtn = container.querySelector('#kit-run-btn');
 
+    if (container._kitMountAbort) {
+      try { container._kitMountAbort.abort(); } catch (_) {}
+    }
+    const mountAbort = new AbortController();
+    container._kitMountAbort = mountAbort;
+    const mountOpToken = Symbol('kit-text-mount');
+    container._kitMountToken = mountOpToken;
     let revision = 0, result = null;
     const download = container.querySelector('#kit-dl-out');
     const invalidate = () => {
+      if (container._kitMountToken !== mountOpToken) return;
       revision++;
       download.disabled = true;
       result = window.kitLastBlob = window.processedBlob = null;
@@ -612,14 +654,14 @@
     container.addEventListener('input', e => {
       if (e.target === out || extra.contains(e.target)) return;
       invalidate();
-    }, true);
+    }, { capture: true, signal: mountAbort.signal });
     invalidate();
     const run = async () => {
       invalidate();
       const token = revision;
       try {
         const res = await transformFn(inA.value, inB ? inB.value : '', container, extra);
-        if (revision !== token) return;
+        if (revision !== token || container._kitMountToken !== mountOpToken) return;
         if (typeof res === 'string') {
           out.value = res;
           const blob = new Blob([res], { type: 'text/plain;charset=utf-8' });
@@ -628,7 +670,8 @@
         } else if (res && typeof res === 'object') {
           out.value = res.text ?? '';
           const fname = res.filename || outputFilename;
-          const blob = res.blob || new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+          const mime = res.mime || 'text/plain;charset=utf-8';
+          const blob = res.blob || new Blob([out.value], { type: mime });
           window.kitLastBlob = window.processedBlob = blob;
           window.kitLastFilename = window.processedFilename = fname;
 

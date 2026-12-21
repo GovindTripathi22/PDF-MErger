@@ -315,7 +315,7 @@
             next.push(...item.slice(st, en));
           } else if (b.startsWith('?(') && Array.isArray(item)) {
             const cond = b.slice(2, -1).trim();
-            const cm = cond.match(/^@\.([a-zA-Z0-9_]+)\s*(==|!=|<|>|<=|>=)\s*(.+)$/);
+            const cm = cond.match(/^@\.([a-zA-Z0-9_]+)\s*(==|!=|<=|>=|<|>)\s*(.+)$/);
             if (cm) {
               const [, prop, op, rawV] = cm;
               const cmpV = parseYamlScalar(rawV);

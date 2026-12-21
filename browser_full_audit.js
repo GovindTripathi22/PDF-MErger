@@ -65,10 +65,10 @@ async function runBrowserAudit() {
     // PHASE 2: Theme Toggle Verification
     // ----------------------------------------------------
     console.log('\n▶ Phase 2: Testing Dark/Light Theme Switching in DOM...');
-    const initialIsDark = await page.evaluate(() => document.documentElement.classList.contains('light'));
+    const initialIsLight = await page.evaluate(() => document.documentElement.classList.contains('light'));
     await page.click('#theme-toggle');
     const toggledIsLight = await page.evaluate(() => document.documentElement.classList.contains('light'));
-    if (initialIsDark === toggledIsLight) throw new Error('Theme toggle failed to change <html> class');
+    if (initialIsLight === toggledIsLight) throw new Error('Theme toggle failed to change <html> class');
     console.log(`  ✓ Dark/Light theme toggled successfully (light mode: ${toggledIsLight})`);
     // Toggle back
     await page.click('#theme-toggle');

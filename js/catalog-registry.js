@@ -13,8 +13,6 @@
   "pdf-compress": "compress",
   "images-to-pdf": "jpg-to-pdf",
   "pdf-to-images": "pdf-to-jpg",
-  "pdf-to-jpg": "pdf-to-jpg",
-  "html-to-pdf": "html-to-pdf",
   "pdf-to-text": "ocr-pdf",
   "pdf-rotate": "rotate",
   "pdf-page-numbers": "page-numbers",

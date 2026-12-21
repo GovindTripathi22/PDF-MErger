@@ -126,7 +126,7 @@ function handleRequest(req, res) {
 
     const cleanSlug = pathname.replace(/^\/+|\/+$/g, '').replace(/^tools?\//, '').toLowerCase();
     const relPath = pathname.replace(/^[/\\]+/, '');
-    const publicAsset = /^(?:(?:assets|css|vendor|js(?:\/(?:engines|utils))?)\/[\w.-]+\.(?:js|css|svg|png|json)|index\.html|robots\.txt|llms\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\.txt|favicon\.ico|manifest\.webmanifest|docx-preview\.min\.js|sitemap\.xml)$/.test(relPath);
+    const publicAsset = /^(?:(?:assets|css|fonts|vendor|js(?:\/(?:engines|utils))?)\/[\w.-]+\.(?:js|css|svg|png|json|woff2?|ttf|wasm)|index\.html|sw\.js|robots\.txt|llms\.txt|pdfzen9f4a8c2e7b1d4059a6e3c8b2d1f0\.txt|favicon\.ico|manifest\.webmanifest|docx-preview\.min\.js|sitemap\.xml)$/.test(relPath);
     if ((!publicAsset && !/^[a-z0-9-]+$/.test(cleanSlug)) || relPath.includes('pdf-security.js')) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not found');
@@ -213,12 +213,14 @@ function startServer(port, attemptsLeft = MAX_PORT_ATTEMPTS, callback) {
   });
 
   server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE' && attemptsLeft > 0) {
+    const isProd = process.env.NODE_ENV === 'production';
+    if (!isProd && err.code === 'EADDRINUSE' && attemptsLeft > 0) {
       console.warn(`⚠️ Port ${port} is in use, trying port ${port + 1}...`);
       try { server.close(); } catch (e) {}
       startServer(port + 1, attemptsLeft - 1, callback);
     } else {
       console.error(`❌ Server error:`, err);
+      if (isProd) process.exit(1);
     }
   });
 
@@ -239,7 +241,6 @@ function startServer(port, attemptsLeft = MAX_PORT_ATTEMPTS, callback) {
 
 if (require.main === module) {
   startServer(INITIAL_PORT);
-  setInterval(() => {}, 1000 * 60 * 60);
 }
 
 function vercelHandler(req, res) {

@@ -1,0 +1,573 @@
+id,name,category,route,aliases,engine,sourceFile,handler,implementationStatus,releaseStatus
+merge,Merge PDF,organize,/merge,pdf-merge,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+split,Split PDF,organize,/split,pdf-split,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+organize,Organize PDF,organize,/organize,pdf-organizer;pdf-reorder,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-pages,Remove Pages,organize,/remove-pages,pdf-delete-pages,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-pages,Extract Pages,organize,/extract-pages,pdf-extract,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+compress,Compress PDF,optimize,/compress,pdf-compress,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+repair,Repair PDF,optimize,/repair,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+jpg-to-pdf,JPG to PDF,convert,/jpg-to-pdf,images-to-pdf,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-jpg,PDF to JPG,convert,/pdf-to-jpg,pdf-to-images,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-to-pdf,HTML to PDF,convert,/html-to-pdf,,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+ocr-pdf,OCR & Extract Text,convert,/ocr-pdf,pdf-to-text,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-word,PDF to Word (.docx),convert,/pdf-to-word,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+rotate,Rotate PDF,edit,/rotate,pdf-rotate,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+page-numbers,Page Numbers,edit,/page-numbers,pdf-page-numbers,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+watermark,Watermark PDF,edit,/watermark,pdf-watermark,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+edit,Edit PDF Annotator,edit,/edit,pdf-annotate,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sign,Sign PDF,edit,/sign,pdf-sign,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+protect,Protect PDF,secure,/protect,pdf-protect,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+unlock,Unlock PDF,secure,/unlock,pdf-unlock,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+pdf-to-powerpoint,PDF to PowerPoint (.pptx),convert,/pdf-to-powerpoint,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-excel,PDF to Excel (.xlsx),convert,/pdf-to-excel,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+compare-pdf,Compare PDF Diff,organize,/compare-pdf,pdf-compare,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+redact-pdf,Redact & Sanitize,secure,/redact-pdf,pdf-redact,KitCorePdf,index.html,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+crop-pdf,Crop PDF Viewport,edit,/crop-pdf,pdf-crop,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+grayscale-pdf,Grayscale / B&W,optimize,/grayscale-pdf,,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+metadata-pdf,PDF Metadata Editor,edit,/metadata-pdf,pdf-inspector,KitCorePdf,index.html,explicit-branch,IMPLEMENTED_LOCAL,BETA
+tts-reader,Text-to-Speech Reader,optimize,/tts-reader,,KitCorePdf,index.html,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
+photo-editor,Photo Editor,images,/photo-editor,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+screenshot-studio,Screenshot Studio,images,/screenshot-studio,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-compress,Image Compressor,images,/image-compress,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-convert,Image Converter,images,/image-convert,,KitImageEngine,js/engines/engine-images.js,shared-engine-branch,IMPLEMENTED_LOCAL,BETA
+image-resize,Image Resizer,images,/image-resize,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-crop,Image Cropper,images,/image-crop,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-rotate,Image Rotator,images,/image-rotate,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-metadata,Image Metadata,images,/image-metadata,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-metadata,Remove Metadata,images,/remove-metadata,,KitImageEngine,js/engines/engine-images.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+image-optimizer,Image Optimizer,images,/image-optimizer,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+batch-resize,Batch Resize,images,/batch-resize,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+batch-convert,Batch Converter,images,/batch-convert,,KitImageEngine,js/engines/engine-images.js,shared-engine-branch,IMPLEMENTED_LOCAL,BETA
+batch-compress,Batch Compressor,images,/batch-compress,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-redact,Blur & Redact,images,/image-redact,,KitImageEngine,js/engines/engine-images.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+image-pixelate,Pixelate,images,/image-pixelate,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-split,Image Splitter,images,/image-split,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-combine,Image Combiner,images,/image-combine,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+contact-sheet,Contact Sheet,images,/contact-sheet,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+color-extractor,Color Extractor,images,/color-extractor,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-palette,Palette from Image,images,/image-palette,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-dimensions,Image Dimensions,images,/image-dimensions,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-compare,Image Compare,images,/image-compare,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-watermark,Image Watermark,images,/image-watermark,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-watermark-remover,Remove Watermark from Image,images,/image-watermark-remover,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-filters,Image Filters,images,/image-filters,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-effects,Image Effects,images,/image-effects,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+grayscale-image,Grayscale Image,images,/grayscale-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sepia-filter,Sepia Filter,images,/sepia-filter,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+invert-image,Invert Colors,images,/invert-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+duotone-generator,Duotone Effect,images,/duotone-generator,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+posterize-image,Posterize Image,images,/posterize-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+threshold-image,Black & White Threshold,images,/threshold-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+emboss-image,Emboss Effect,images,/emboss-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+edge-detection,Edge Detection,images,/edge-detection,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+photo-to-sketch,Photo to Pencil Sketch,images,/photo-to-sketch,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+halftone-generator,Halftone Generator,images,/halftone-generator,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pixel-art-maker,Pixelate Image,images,/pixel-art-maker,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+colorize-image,Colorize Image,images,/colorize-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+vignette-effect,Vignette,images,/vignette-effect,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+film-grain,Film Grain,images,/film-grain,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+blur-image,Blur Image,images,/blur-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sharpen-image,Sharpen Image,images,/sharpen-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gamma-correction,Gamma Correction,images,/gamma-correction,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+hue-shift,Hue Shift,images,/hue-shift,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+solarize-image,Solarize,images,/solarize-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-color-blindness,Color Blindness Check (Image),images,/image-color-blindness,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-viewer,Image Viewer,images,/image-viewer,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-transform,"Rotate, Flip & Crop (Batch)",images,/image-transform,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-flip,Image Flipper,images,/image-flip,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+batch-rotate,Batch Rotate,images,/batch-rotate,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+batch-crop,Batch Crop to Ratio,images,/batch-crop,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-border,Add Border & Frame,images,/image-border,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+rounded-corners,Rounded Corners,images,/rounded-corners,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+circle-crop,Circle Crop,images,/circle-crop,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+screenshot-stitch-vertical,Stitch Screenshots (Vertical),images,/screenshot-stitch-vertical,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+screenshot-stitch-horizontal,Stitch Images (Side by Side),images,/screenshot-stitch-horizontal,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+browser-mockup,Browser Mockup,images,/browser-mockup,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+macos-window-frame,macOS Window Frame,images,/macos-window-frame,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+windows-window-frame,Windows Window Frame,images,/windows-window-frame,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+phone-mockup,Phone Mockup,images,/phone-mockup,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+laptop-mockup,Laptop Mockup,images,/laptop-mockup,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+jpg-to-png,JPG to PNG,images,/jpg-to-png,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+png-to-jpg,PNG to JPG,images,/png-to-jpg,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+jpg-to-webp,JPG to WebP,images,/jpg-to-webp,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+png-to-webp,PNG to WebP,images,/png-to-webp,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+webp-to-jpg,WebP to JPG,images,/webp-to-jpg,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+webp-to-png,WebP to PNG,images,/webp-to-png,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+avif-to-jpg,AVIF to JPG,images,/avif-to-jpg,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+avif-to-png,AVIF to PNG,images,/avif-to-png,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+bmp-to-png,BMP to PNG,images,/bmp-to-png,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gif-to-png,GIF to PNG,images,/gif-to-png,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gif-maker,GIF Maker,images,/gif-maker,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+favicon-generator,Favicon Generator,images,/favicon-generator,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-favicon,Letter / Emoji Favicon,images,/text-favicon,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-to-ico,Image to ICO,images,/image-to-ico,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+app-icon-generator,App Icon Generator,images,/app-icon-generator,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-background,Remove Solid Background,images,/remove-background,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-white-background,Remove White Background,images,/remove-white-background,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+signature-extractor,Signature Extractor,images,/signature-extractor,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+green-screen-remover,Green Screen Remover,images,/green-screen-remover,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+meme-generator,Meme Generator,images,/meme-generator,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+add-caption,Add Caption to Image,images,/add-caption,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+add-text-to-image,Add Text to Image,images,/add-text-to-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-to-ascii,Image to ASCII Art,images,/image-to-ascii,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sprite-sheet-generator,Sprite Sheet Generator,images,/sprite-sheet-generator,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+placeholder-image,Placeholder Image Generator,images,/placeholder-image,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+image-to-base64,Image to Base64,images,/image-to-base64,,KitImageEngine,js/engines/engine-images.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-editor,PDF Editor,pdf,/pdf-editor,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-studio,PDF Studio,pdf,/pdf-studio,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-viewer,PDF Viewer,pdf,/pdf-viewer,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-duplicate,Duplicate Pages,pdf,/pdf-duplicate,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-reverse,Reverse Pages,pdf,/pdf-reverse,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-remove-metadata,Remove PDF Metadata,pdf,/pdf-remove-metadata,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+pdf-size-analyzer,PDF Size Analyzer,pdf,/pdf-size-analyzer,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-watermark-remover,Remove Watermark Annotations,pdf,/pdf-watermark-remover,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-images,Extract PDF Images,pdf,/pdf-images,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-screenshot,PDF Screenshot,pdf,/pdf-screenshot,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-delete-blank,Remove Pages by Range,pdf,/pdf-delete-blank,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-header-footer,PDF Header & Footer,pdf,/pdf-header-footer,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-add-date,Add Date to PDF,pdf,/pdf-add-date,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-bates,Bates Numbering,pdf,/pdf-bates,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-flatten,Flatten PDF Form,pdf,/pdf-flatten,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-structure,PDF Structure Inspector,pdf,/pdf-structure,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-page-counter,PDF Page Counter,pdf,/pdf-page-counter,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-page-dimensions,PDF Page Size & Orientation,pdf,/pdf-page-dimensions,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-version,PDF Version Checker,pdf,/pdf-version,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-fonts,PDF Font Inspector,pdf,/pdf-fonts,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-attachments,PDF Attachment Extractor,pdf,/pdf-attachments,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-color-space,PDF Color Space Inspector,pdf,/pdf-color-space,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-to-pdf,Text to PDF,pdf,/text-to-pdf,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-to-pdf,Markdown to PDF,pdf,/markdown-to-pdf,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+docx-to-pdf,Word to PDF,pdf,/docx-to-pdf,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pptx-to-pdf,PowerPoint to PDF,pdf,/pptx-to-pdf,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+xlsx-to-pdf,Excel to PDF,pdf,/xlsx-to-pdf,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-word-counter,PDF Word Counter,pdf,/pdf-word-counter,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-html,PDF to HTML,pdf,/pdf-to-html,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-presentation,PDF Presentation Mode,pdf,/pdf-presentation,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-webp,PDF to WebP,pdf,/pdf-to-webp,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-to-png,PDF to PNG,pdf,/pdf-to-png,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-extract-odd-even,Extract Odd or Even Pages,pdf,/pdf-extract-odd-even,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-change-password,Change PDF Password,pdf,/pdf-change-password,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+pdf-restrict,Restrict PDF Permissions,pdf,/pdf-restrict,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+pdf-n-up,N-up PDF (Pages per Sheet),pdf,/pdf-n-up,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-booklet,PDF Booklet Maker,pdf,/pdf-booklet,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-resize,Resize PDF Pages,pdf,/pdf-resize,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-margins,Add Margins to PDF,pdf,/pdf-margins,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pdf-interleave,Merge Front & Back Scans,pdf,/pdf-interleave,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-studio,CSV Studio,data,/csv-studio,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-studio,JSON Studio,data,/json-studio,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-analyzer,CSV Analyzer,data,/csv-analyzer,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-cleaner,CSV Cleaner,data,/csv-cleaner,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-chart,CSV Charts,data,/csv-chart,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-duplicates,Duplicate Row Finder,data,/csv-duplicates,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-missing,Missing Value Analyzer,data,/csv-missing,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-split-column,Column Splitter,data,/csv-split-column,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-merge-columns,Column Merger,data,/csv-merge-columns,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-sort-filter,Sort & Filter Data,data,/csv-sort-filter,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-to-json,CSV to JSON,data,/csv-to-json,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-to-csv,JSON to CSV,data,/json-to-csv,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-formatter,JSON Formatter,data,/json-formatter,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-validator,JSON Validator,data,/json-validator,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-viewer,JSON Viewer,data,/json-viewer,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-schema,JSON Schema Generator,data,/json-schema,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-diff,JSON Diff,data,/json-diff,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+tsv-to-csv,TSV to CSV,data,/tsv-to-csv,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-to-tsv,CSV to TSV,data,/csv-to-tsv,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-delimiter-converter,CSV Delimiter Converter,data,/csv-delimiter-converter,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-validator,CSV Validator,data,/csv-validator,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-formatter,CSV Formatter,data,/csv-formatter,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+statistics-calculator,Statistics Calculator,data,/statistics-calculator,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+standard-deviation,Standard Deviation Calculator,data,/standard-deviation,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+percentile-calculator,Percentile Calculator,data,/percentile-calculator,,KitDataEngine,js/engines/engine-data.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+regex-tester,Regex Tester,developer,/regex-tester,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+regex-library,Regex Patterns,developer,/regex-library,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+diff-checker,Diff Checker,developer,/diff-checker,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+jwt-decoder,JWT Decoder,developer,/jwt-decoder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+base64,Base64 Encoder,developer,/base64,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+base64-decode,Base64 Decoder,developer,/base64-decode,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+url-encoder,URL Encoder,developer,/url-encoder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+url-decoder,URL Decoder,developer,/url-decoder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-entities,HTML Encoder,developer,/html-entities,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-decode,HTML Decoder,developer,/html-decode,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+hash-generator,Hash Generator,developer,/hash-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+uuid-generator,UUID Generator,developer,/uuid-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+nanoid-generator,Nano ID Generator,developer,/nanoid-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+timestamp-converter,Timestamp Converter,developer,/timestamp-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sql-formatter,SQL Formatter,developer,/sql-formatter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sql-minifier,SQL Minifier,developer,/sql-minifier,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+yaml-formatter,YAML Formatter,developer,/yaml-formatter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+yaml-json,YAML ⇄ JSON,developer,/yaml-json,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+xml-formatter,XML Formatter,developer,/xml-formatter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+xml-validator,XML Validator,developer,/xml-validator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cron-helper,Cron Expression Helper,developer,/cron-helper,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+http-status,HTTP Status Codes,developer,/http-status,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+mime-lookup,MIME Type Lookup,developer,/mime-lookup,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+user-agent,User-Agent Inspector,developer,/user-agent,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+browser-info,Browser Info,developer,/browser-info,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+keyboard-tester,Keyboard Inspector,developer,/keyboard-tester,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+hex-encoder,Hex Encoder,developer,/hex-encoder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+hex-decoder,Hex Decoder,developer,/hex-decoder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+binary-converter,Text ⇄ Binary,developer,/binary-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ascii-converter,Text ⇄ ASCII Codes,developer,/ascii-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+octal-converter,Text ⇄ Octal,developer,/octal-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+unicode-converter,Unicode Escape Converter,developer,/unicode-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+code-point-converter,Text ⇄ Unicode Code Points,developer,/code-point-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+base32-encoder,Base32 Encode / Decode,developer,/base32-encoder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+rot13,ROT13,developer,/rot13,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+morse-code,Morse Code Translator,developer,/morse-code,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+unicode-inspector,Unicode Character Inspector,developer,/unicode-inspector,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-minifier,JSON Minifier,developer,/json-minifier,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-sort-keys,JSON Sort Keys,developer,/json-sort-keys,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-flatten,JSON Flatten,developer,/json-flatten,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-unflatten,JSON Unflatten,developer,/json-unflatten,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-escape,JSON Escape,developer,/json-escape,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-unescape,JSON Unescape,developer,/json-unescape,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-path,JSONPath Tester,developer,/json-path,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-to-typescript,JSON to TypeScript,developer,/json-to-typescript,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+url-parser,URL Parser,developer,/url-parser,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+url-cleaner,URL Cleaner,developer,/url-cleaner,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+utm-cleaner,UTM Cleaner,developer,/utm-cleaner,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+query-string-builder,Query String Builder,developer,/query-string-builder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+query-string-parser,Query String Parser,developer,/query-string-parser,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+utm-builder,UTM Link Builder,developer,/utm-builder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+http-client,HTTP Client,developer,/http-client,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+curl-converter,cURL Converter,developer,/curl-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+curl-generator,cURL Generator,developer,/curl-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+fetch-generator,fetch() Code Generator,developer,/fetch-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+axios-generator,Axios Code Generator,developer,/axios-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+httpie-generator,HTTPie Command Generator,developer,/httpie-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+http-headers-reference,HTTP Headers Reference,developer,/http-headers-reference,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+git-commands,Git Command Reference,developer,/git-commands,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ascii-table,ASCII Table,developer,/ascii-table,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gitignore-generator,Gitignore Generator,developer,/gitignore-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+conventional-commit,Conventional Commit Builder,developer,/conventional-commit,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+git-branch-name,Git Branch Name Generator,developer,/git-branch-name,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+semver-calculator,SemVer Calculator,developer,/semver-calculator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+semver-parser,SemVer Parser,developer,/semver-parser,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+github-url-parser,GitHub URL Parser,developer,/github-url-parser,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+csv-to-sql,CSV to SQL INSERT,developer,/csv-to-sql,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-to-sql,JSON to SQL INSERT,developer,/json-to-sql,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sql-insert-generator,SQL INSERT Generator,developer,/sql-insert-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sql-in-clause,SQL IN Clause Generator,developer,/sql-in-clause,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+mock-data-generator,Mock Data Generator,developer,/mock-data-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+mock-json,Mock JSON Generator,developer,/mock-json,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+mock-csv,Mock CSV Generator,developer,/mock-csv,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-formatter,HTML Formatter,developer,/html-formatter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-minifier,HTML Minifier,developer,/html-minifier,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-formatter,CSS Formatter,developer,/css-formatter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-minifier,CSS Minifier,developer,/css-minifier,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-playground,HTML / CSS / JS Playground,developer,/html-playground,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+css-playground,CSS Playground,developer,/css-playground,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+javascript-playground,JavaScript Playground,developer,/javascript-playground,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+regex-escape,Regex Escape,developer,/regex-escape,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+regex-splitter,Regex Splitter,developer,/regex-splitter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+regex-match-extractor,Regex Match Extractor,developer,/regex-match-extractor,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+jwt-generator,JWT Generator / Signer,developer,/jwt-generator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+subnet-calculator,Subnet / CIDR Calculator,developer,/subnet-calculator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cidr-splitter,Subnet Splitter,developer,/cidr-splitter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ip-range-to-cidr,IP Range to CIDR,developer,/ip-range-to-cidr,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ipv6-calculator,IPv6 Calculator,developer,/ipv6-calculator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ip-converter,IP Address Converter,developer,/ip-converter,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+chmod-calculator,chmod Calculator,developer,/chmod-calculator,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+code-to-image,Code to Image,developer,/code-to-image,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-editor,Markdown Editor,text,/markdown-editor,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-preview,Markdown Preview,text,/markdown-preview,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+latex-editor,LaTeX Editor,text,/latex-editor,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-cleaner,Text Cleaner,text,/text-cleaner,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-analyzer,Text Analyzer,text,/text-analyzer,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+word-counter,Word Counter,text,/word-counter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+character-counter,Character Counter,text,/character-counter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+reading-time,Reading Time,text,/reading-time,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-duplicate-lines,Remove Duplicate Lines,text,/remove-duplicate-lines,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sort-lines,Sort Lines,text,/sort-lines,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+reverse-lines,Reverse Lines,text,/reverse-lines,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-empty-lines,Remove Empty Lines,text,/remove-empty-lines,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-urls,Extract URLs,text,/extract-urls,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-emails,Extract Emails,text,/extract-emails,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-hashtags,Extract Hashtags,text,/extract-hashtags,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-mentions,Extract Mentions,text,/extract-mentions,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+case-converter,Case Converter,text,/case-converter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+camel-case,camelCase,text,/camel-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pascal-case,PascalCase,text,/pascal-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+snake-case,snake_case,text,/snake-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+kebab-case,kebab-case,text,/kebab-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+slug-generator,Slug Generator,text,/slug-generator,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+lorem-ipsum,Lorem Ipsum,text,/lorem-ipsum,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-diff,Text Diff,text,/text-diff,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+find-replace,Find & Replace,text,/find-replace,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+line-numbers,Line Numbers,text,/line-numbers,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+whitespace-visualizer,Whitespace Visualizer,text,/whitespace-visualizer,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-to-html,Markdown to HTML,text,/markdown-to-html,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+html-to-markdown,HTML to Markdown,text,/html-to-markdown,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-toc,Markdown TOC Generator,text,/markdown-toc,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-link-extractor,Markdown Link Extractor,text,/markdown-link-extractor,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-formatter,Markdown Formatter,text,/markdown-formatter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+duplicate-word-finder,Duplicate Word Finder,text,/duplicate-word-finder,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+repeated-phrase-finder,Repeated Phrase Finder,text,/repeated-phrase-finder,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+shuffle-lines,Shuffle Lines,text,/shuffle-lines,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+trim-whitespace,Trim Whitespace,text,/trim-whitespace,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-extra-spaces,Remove Extra Spaces,text,/remove-extra-spaces,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+strip-html-tags,Strip HTML Tags,text,/strip-html-tags,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+smart-quotes,Smart Quotes to Straight,text,/smart-quotes,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-numbers,Extract Numbers,text,/extract-numbers,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-phone-numbers,Extract Phone Numbers,text,/extract-phone-numbers,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+constant-case,CONSTANT_CASE,text,/constant-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+dot-case,dot.case,text,/dot-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+path-case,path/case,text,/path-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+lowercase,lowercase,text,/lowercase,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+uppercase,UPPERCASE,text,/uppercase,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+title-case,Title Case,text,/title-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sentence-case,Sentence case,text,/sentence-case,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sentence-counter,Sentence Counter,text,/sentence-counter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+paragraph-counter,Paragraph Counter,text,/paragraph-counter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+line-counter,Line Counter,text,/line-counter,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markdown-diff,Markdown Diff,text,/markdown-diff,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+fancy-text-generator,Fancy Text Generator,text,/fancy-text-generator,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+bold-text-generator,Bold Text Generator,text,/bold-text-generator,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+italic-text-generator,Italic Text Generator,text,/italic-text-generator,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cursive-text-generator,Cursive Text Generator,text,/cursive-text-generator,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+strikethrough-text,Strikethrough Text,text,/strikethrough-text,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+upside-down-text,Upside Down Text,text,/upside-down-text,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+small-caps-text,Small Caps Text,text,/small-caps-text,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+bubble-text,Bubble Text,text,/bubble-text,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+fancy-to-plain-text,Fancy Text to Plain Text,text,/fancy-to-plain-text,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+color-tools,Color Picker,design,/color-tools,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+palette-generator,Palette Generator,design,/palette-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gradient-generator,Gradient Generator,design,/gradient-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-shadow,Shadow Generator,design,/css-shadow,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+border-radius,Border Radius,design,/border-radius,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+contrast-checker,Contrast Checker,design,/contrast-checker,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+type-scale,Type Scale,design,/type-scale,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+font-pairing,Font Pairing,design,/font-pairing,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+font-inspector,Font Preview,design,/font-inspector,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+svg-tools,SVG Viewer,design,/svg-tools,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+svg-optimizer,SVG Optimizer,design,/svg-optimizer,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+svg-to-png,SVG to PNG,design,/svg-to-png,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+svg-inspector,SVG Inspector,design,/svg-inspector,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+spacing-calculator,Spacing Calculator,design,/spacing-calculator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-shadow-generator,Text Shadow Generator,design,/text-shadow-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+glassmorphism-generator,Glassmorphism Generator,design,/glassmorphism-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+neumorphism-generator,Neumorphism Generator,design,/neumorphism-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+neo-brutalism-generator,Neo-Brutalism Generator,design,/neo-brutalism-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-button-generator,CSS Button Generator,design,/css-button-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-blob-generator,CSS Blob Generator,design,/css-blob-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-noise-generator,CSS Noise Generator,design,/css-noise-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+clamp-generator,CSS clamp() Generator,design,/clamp-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+responsive-font-calculator,Responsive Font Calculator,design,/responsive-font-calculator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+color-blindness-simulator,Color Blindness Simulator,design,/color-blindness-simulator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+background-generator,Background Generator,design,/background-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+mesh-gradient-generator,Mesh Gradient Generator,design,/mesh-gradient-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pattern-generator,Pattern Generator,design,/pattern-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+noise-texture-generator,Noise Texture Generator,design,/noise-texture-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-pattern-generator,CSS Pattern Generator,design,/css-pattern-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+px-to-rem,px ⇄ rem / em Converter,design,/px-to-rem,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+viewport-calculator,Viewport Unit Calculator,design,/viewport-calculator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+grid-calculator,8px Grid Calculator,design,/grid-calculator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+golden-ratio,Golden Ratio Calculator,design,/golden-ratio,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+batch-images,Batch Image Processor,files,/batch-images,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+file-inspector,File Inspector,files,/file-inspector,,KitFilesEngine,js/engines/engine-files.js,shared-engine-branch,IMPLEMENTED_LOCAL,BETA
+zip-tool,ZIP Extractor,files,/zip-tool,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+zip-create,ZIP Creator,files,/zip-create,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+file-type-detector,File Type Detector,files,/file-type-detector,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+file-size-analyzer,File Size Analyzer,files,/file-size-analyzer,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+batch-rename,Batch Rename,files,/batch-rename,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+duplicate-files,Duplicate File Finder,files,/duplicate-files,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+file-compare,File Compare,files,/file-compare,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+folder-inspector,Folder Overview,files,/folder-inspector,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+zip-browser,Archive Browser,files,/zip-browser,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+hex-viewer,Hex Viewer,files,/hex-viewer,,KitFilesEngine,js/engines/engine-files.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+unix-timestamp,Unix Timestamp,utilities,/unix-timestamp,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+aspect-ratio,Aspect Ratio Calculator,utilities,/aspect-ratio,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+scientific-calculator-pro,Scientific Calculator Pro,utilities,/scientific-calculator-pro,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+unit-converter,Unit Converter,utilities,/unit-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+length-converter,Length Converter,utilities,/length-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+weight-converter,Weight Converter,utilities,/weight-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+temperature-converter,Temperature Converter,utilities,/temperature-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+speed-converter,Speed Converter,utilities,/speed-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+area-converter,Area Converter,utilities,/area-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+volume-converter,Volume Converter,utilities,/volume-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+bytes-converter,Bytes Converter,utilities,/bytes-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+percentage-calculator,Percentage Calculator,utilities,/percentage-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+percentage-change,Percentage Change,utilities,/percentage-change,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ratio-calculator,Ratio Calculator,utilities,/ratio-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+compound-interest,Compound Interest,utilities,/compound-interest,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cagr-calculator,CAGR Calculator,utilities,/cagr-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+loan-calculator,Loan Calculator,utilities,/loan-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+emi-calculator,EMI Calculator,utilities,/emi-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+discount-calculator,Discount Calculator,utilities,/discount-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+tip-calculator,Tip Calculator,utilities,/tip-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+time-calculator,Time Calculator,utilities,/time-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+date-difference,Date Difference,utilities,/date-difference,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+timezone-converter,Time Zone Converter,utilities,/timezone-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+dpi-calculator,DPI & Print Size,utilities,/dpi-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+resolution-calculator,Resolution Calculator,utilities,/resolution-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+scientific-calculator,Scientific Calculator,utilities,/scientific-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+simple-interest,Simple Interest,utilities,/simple-interest,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+sip-calculator,SIP Calculator,utilities,/sip-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+inflation-calculator,Inflation Calculator,utilities,/inflation-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+savings-goal,Savings Goal Calculator,utilities,/savings-goal,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+rule-of-72,Rule of 72,utilities,/rule-of-72,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+unit-price,Unit Price Comparison,utilities,/unit-price,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+vat-calculator,VAT / GST / Sales Tax,utilities,/vat-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+average-calculator,Average Calculator,utilities,/average-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+weighted-average,Weighted Average,utilities,/weighted-average,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+prime-checker,Prime Number Checker,utilities,/prime-checker,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gcd-lcm,GCD & LCM Calculator,utilities,/gcd-lcm,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+factorial-calculator,Factorial Calculator,utilities,/factorial-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+exponent-calculator,Exponent & Root Calculator,utilities,/exponent-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+logarithm-calculator,Logarithm Calculator,utilities,/logarithm-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+modulo-calculator,Modulo Calculator,utilities,/modulo-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+quadratic-solver,Quadratic Equation Solver,utilities,/quadratic-solver,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+fraction-calculator,Fraction Calculator,utilities,/fraction-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+split-bill,Split Bill Calculator,utilities,/split-bill,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+proportion-calculator,Proportion Calculator,utilities,/proportion-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+mortgage-calculator,Mortgage Calculator,utilities,/mortgage-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+world-clock,World Clock,utilities,/world-clock,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+qr-generator,QR Code Generator,utilities,/qr-generator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+wifi-qr,Wi-Fi QR Code,utilities,/wifi-qr,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+vcard-qr,Contact QR Code (vCard),utilities,/vcard-qr,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+qr-scanner,QR Code Scanner,utilities,/qr-scanner,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+barcode-generator,Barcode Generator,utilities,/barcode-generator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ean-barcode,EAN-13 Barcode,utilities,/ean-barcode,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+upc-barcode,UPC-A Barcode,utilities,/upc-barcode,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+week-number,Week Number,utilities,/week-number,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+iso-8601-formatter,ISO 8601 Formatter,utilities,/iso-8601-formatter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+relative-time,Relative Time,utilities,/relative-time,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+countdown-timer,Countdown,utilities,/countdown-timer,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+duration-calculator,Duration Calculator,utilities,/duration-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+working-days,Working Days Calculator,utilities,/working-days,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+add-days,Add / Subtract Days,utilities,/add-days,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-number,Random Number Generator,utilities,/random-number,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-color,Random Color Generator,utilities,/random-color,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-name,Random Name Generator,utilities,/random-name,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-picker,Random Picker,utilities,/random-picker,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+dice-roller,Dice Roller & Coin Flip,utilities,/dice-roller,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+number-base-converter,Number Base Converter,utilities,/number-base-converter,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+roman-numerals,Roman Numeral Converter,utilities,/roman-numerals,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+number-to-words,Number to Words,utilities,/number-to-words,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+amount-in-words,Amount in Words (Cheque Writer),utilities,/amount-in-words,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+stopwatch,Stopwatch,utilities,/stopwatch,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+timer,Countdown Timer,utilities,/timer,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pomodoro-timer,Pomodoro Timer,utilities,/pomodoro-timer,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+bmi-calculator,BMI Calculator,utilities,/bmi-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+calorie-calculator,Calorie Calculator (TDEE),utilities,/calorie-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+age-calculator,Age Calculator,utilities,/age-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+fuel-cost-calculator,Fuel Cost Calculator,utilities,/fuel-cost-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+electricity-cost-calculator,Electricity Cost Calculator,utilities,/electricity-cost-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pace-calculator,Running Pace Calculator,utilities,/pace-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+invoice-generator,Invoice Generator,business,/invoice-generator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+receipt-generator,Receipt Generator,business,/receipt-generator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+quote-generator,Quote / Estimate Generator,business,/quote-generator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+bill-generator,Simple Bill Generator,business,/bill-generator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+expense-report,Expense Report,business,/expense-report,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+packing-slip,Packing Slip,business,/packing-slip,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+profit-margin,Profit Margin Calculator,business,/profit-margin,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+markup-calculator,Markup Calculator,business,/markup-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+break-even-calculator,Break-even Calculator,business,/break-even-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+revenue-calculator,Revenue Calculator,business,/revenue-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+commission-calculator,Commission Calculator,business,/commission-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+salary-calculator,Hourly ↔ Annual Salary,business,/salary-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+roi-calculator,ROI Calculator,business,/roi-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+roas-calculator,ROAS Calculator,business,/roas-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+conversion-rate,Conversion Rate Calculator,business,/conversion-rate,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ctr-calculator,CTR Calculator,business,/ctr-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cpm-calculator,CPM Calculator,business,/cpm-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cpc-calculator,CPC Calculator,business,/cpc-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+invoice-hours,Timesheet to Invoice,business,/invoice-hours,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+purchase-order,Purchase Order Generator,business,/purchase-order,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+proforma-invoice,Proforma Invoice,business,/proforma-invoice,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+credit-note,Credit Note,business,/credit-note,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+freelance-rate-calculator,Freelance Rate Calculator,business,/freelance-rate-calculator,,KitBusinessEngine,js/engines/engine-business.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+social-image-maker,Social Image Maker,social,/social-image-maker,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+social-image-resizer,Social Image Resizer,social,/social-image-resizer,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+instagram-post-image,Instagram Post (1080×1080),social,/instagram-post-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+instagram-story-image,Instagram Story (1080×1920),social,/instagram-story-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+x-post-image,X / Twitter Post Image (1600×900),social,/x-post-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+x-header-image,X / Twitter Header (1500×500),social,/x-header-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+linkedin-post-image,LinkedIn Post (1200×627),social,/linkedin-post-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+linkedin-banner-image,LinkedIn Banner (1584×396),social,/linkedin-banner-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+youtube-thumbnail-image,YouTube Thumbnail (1280×720),social,/youtube-thumbnail-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+youtube-banner-image,YouTube Banner (2560×1440),social,/youtube-banner-image,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+og-image-maker,Open Graph Image (1200×630),social,/og-image-maker,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+profile-picture-maker,Profile Picture Maker,social,/profile-picture-maker,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+social-character-counter,Social Character Counter,social,/social-character-counter,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+caption-formatter,Caption Formatter,social,/caption-formatter,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+line-break-formatter,Line Break Formatter,social,/line-break-formatter,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+hashtag-formatter,Hashtag Formatter,social,/hashtag-formatter,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+thread-splitter,Thread Splitter,social,/thread-splitter,,KitSocialEngine,js/engines/engine-social.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+password-generator,Password Generator,security,/password-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+passphrase-generator,Passphrase Generator,security,/passphrase-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-string,Random String Generator,security,/random-string,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+secret-generator,Secret Key Generator,security,/secret-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+exif-viewer,EXIF Viewer,security,/exif-viewer,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+exif-remover,EXIF Remover,security,/exif-remover,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+text-redactor,Text Redactor,security,/text-redactor,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+jwt-inspect,Token Inspector,security,/jwt-inspect,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-hex,Random Hex Generator,security,/random-hex,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+random-base64,Random Base64 / Key Generator,security,/random-base64,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+pin-generator,PIN Generator,security,/pin-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+file-hash,File Hash / Checksum,security,/file-hash,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+encrypt-file,Encrypt File,security,/encrypt-file,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+decrypt-file,Decrypt File,security,/decrypt-file,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+encrypt-text,Encrypt Text,security,/encrypt-text,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+decrypt-text,Decrypt Text,security,/decrypt-text,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+totp-generator,2FA Code Generator (TOTP),security,/totp-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+key-pair-generator,Key Pair Generator,security,/key-pair-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+ssh-key-generator,SSH Key Generator,security,/ssh-key-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+rsa-key-generator,RSA Key Generator,security,/rsa-key-generator,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-inspector,Audio Inspector,media,/audio-inspector,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-waveform,Waveform Viewer,media,/audio-waveform,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-trimmer,Audio Trimmer,media,/audio-trimmer,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+video-inspector,Video Metadata,media,/video-inspector,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+video-frames,Video Frame Extractor,media,/video-frames,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+video-thumbnails,Video Thumbnails,media,/video-thumbnails,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+video-to-gif,Video to GIF,media,/video-to-gif,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+gif-frames,GIF Frame Extractor,media,/gif-frames,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-spectrogram,Audio Spectrogram,media,/audio-spectrogram,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+extract-audio,Extract Audio from Video,media,/extract-audio,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-volume,Change Audio Volume,media,/audio-volume,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-fade,Audio Fade In / Out,media,/audio-fade,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+video-trim,Trim Video,media,/video-trim,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+video-crop,Crop Video,media,/video-crop,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+video-compress,Compress Video,media,/video-compress,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+video-resize,Resize Video,media,/video-resize,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+mute-video,Remove Audio from Video,media,/mute-video,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,REVIEW_HOLD,REVIEW_HOLD
+gif-maker-media,Images to GIF,media,/gif-maker-media,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+screen-recorder,Screen Recorder,media,/screen-recorder,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
+webcam-recorder,Webcam Recorder,media,/webcam-recorder,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
+voice-recorder,Voice Recorder,media,/voice-recorder,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
+webcam-photo,Webcam Photo,media,/webcam-photo,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,HARDWARE_OR_BROWSER_API,BETA
+audio-speed,Change Audio Speed,media,/audio-speed,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-tempo,Change Tempo (Keep Pitch),media,/audio-tempo,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-pitch,Pitch Shifter,media,/audio-pitch,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+reverse-audio,Reverse Audio,media,/reverse-audio,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+normalize-audio,Normalize Audio,media,/normalize-audio,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+remove-silence,Remove Silence,media,/remove-silence,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+stereo-to-mono,Stereo ↔ Mono,media,/stereo-to-mono,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-converter,Audio to WAV Converter,media,/audio-converter,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-joiner,Audio Joiner,media,/audio-joiner,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+tone-generator,Tone Generator,media,/tone-generator,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+noise-generator,White / Pink / Brown Noise,media,/noise-generator,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+frequency-sweep,Frequency Sweep,media,/frequency-sweep,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+binaural-beats,Binaural Beats,media,/binaural-beats,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+dtmf-generator,DTMF Tone Generator,media,/dtmf-generator,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+metronome,Metronome,media,/metronome,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+video-rotate,Rotate / Flip Video,media,/video-rotate,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+video-speed,Change Video Speed,media,/video-speed,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+video-converter,Video Converter (WebM / MP4),media,/video-converter,,KitMediaEngine,js/engines/engine-media.js,shared-engine-branch,REVIEW_HOLD,REVIEW_HOLD
+pdf-signature-verify,PDF Signature Verifier,pdf,/pdf-signature-verify,,KitPdfProEngine,js/engines/engine-pdf-pro.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+json-to-pydantic-zod,JSON to Zod & Pydantic,developer,/json-to-pydantic-zod,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+toml-to-json,TOML to JSON Converter,developer,/toml-to-json,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+env-to-json,.env Config to JSON,developer,/env-to-json,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+cidr-ip-lookup,CIDR & Scope Classifier,developer,/cidr-ip-lookup,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+crontab-builder,Crontab Next-Run Tester,developer,/crontab-builder,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+browser-storage-inspector,Browser Storage & Capabilities,developer,/browser-storage-inspector,,KitDevEngine,js/engines/engine-dev.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+text-to-speech-studio,Text-to-Speech Reader Pro,text,/text-to-speech-studio,,KitTextEngine,js/engines/engine-text.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+palette-contrast-matrix,Brand Contrast Matrix,design,/palette-contrast-matrix,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+svg-wave-generator,SVG Wave Divider Maker,design,/svg-wave-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+css-grid-generator,CSS Grid Layout Builder,design,/css-grid-generator,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+flexbox-playground,CSS Flexbox Playground,design,/flexbox-playground,,KitDesignEngine,js/engines/engine-design.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+qr-batch-generator,Batch QR Generator (ZIP),utilities,/qr-batch-generator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+vcard-generator,vCard (.vcf) Contact File,utilities,/vcard-generator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+matrix-calculator,Linear Algebra Matrix Calc,utilities,/matrix-calculator,,KitUtilityEngine,js/engines/engine-utilities.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+password-strength-audit,Password Entropy Auditor,security,/password-strength-audit,,KitSecurityEngine,js/engines/engine-security.js,explicit-branch,IMPLEMENTED_LOCAL,BETA
+audio-equalizer,Audio Clarity Equalizer,media,/audio-equalizer,,KitMediaEngine,js/engines/engine-media.js,explicit-branch,IMPLEMENTED_LOCAL,BETA

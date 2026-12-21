@@ -62,7 +62,7 @@ const CATEGORY_SEO_META = {
     faqQ2: 'Does client-side image processing degrade EXIF privacy?',
     faqA2: 'Images stay strictly on your device, preventing third-party tracking or EXIF leaks on remote servers.'
   },
-  dev: {
+  developer: {
     schemaCategory: 'DeveloperApplication',
     benefit: 'Format, minify, test, debug, and encode developer payloads cleanly without pasting secrets into web forms.',
     faqQ2: 'Is it safe to paste production JSON, SQL, or tokens here?',
@@ -146,15 +146,11 @@ function injectVerificationMetas(htmlStr) {
   return out;
 }
 
-const HOLDS_SET = (() => {
-  try {
-    const kitApp = fs.readFileSync(path.join(ROOT, 'js', 'kit-app.js'), 'utf8');
-    const m = kitApp.match(/window\.PDFZEN_HOLDS = (\[.*?\]);/);
-    return new Set(m ? JSON.parse(m[1]) : []);
-  } catch (e) {
-    return new Set();
-  }
-})();
+const POLICY = require('../js/utils/capabilities.js');
+const HOLDS_SET = new Set(POLICY.HOLDS);
+if (!HOLDS_SET.size) {
+  throw new Error('Refusing to build SEO with empty PDFZEN_HOLDS policy list.');
+}
 
 function injectSeoIntoHtml(baseHtml, routeEntry, originUrl = SITE_URL) {
   if (!routeEntry) return injectVerificationMetas(baseHtml);
@@ -219,6 +215,16 @@ function injectSeoIntoHtml(baseHtml, routeEntry, originUrl = SITE_URL) {
   );
 
   if (HOLDS_SET.has(routeEntry.canonicalSlug) || HOLDS_SET.has(routeEntry.id)) {
+    const holdTitle = `${routeEntry.name} — Temporarily Unavailable | PDFZen`;
+    const holdDesc = `${routeEntry.name} is temporarily disabled under review hold until verification completes.`;
+    out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escHtml(holdTitle)}</title>`);
+    out = out.replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escHtml(holdDesc)}"/>`);
+    if (/name="robots"/i.test(out)) {
+      out = out.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, '<meta name="robots" content="noindex, follow"/>');
+    } else {
+      out = out.replace('</head>', `  <meta name="robots" content="noindex, follow"/>\n</head>`);
+    }
+    out = out.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '');
     return out;
   }
 
@@ -323,7 +329,7 @@ if (require.main === module) {
     if (!routes[aliasSlug] && routes[targetId]) {
       routes[aliasSlug] = {
         ...routes[targetId],
-        aliasOf: aliasSlug,
+        aliasOf: targetId,
         canonicalSlug: targetId
       };
     }
@@ -370,12 +376,13 @@ Sitemap: ${SITE_URL}/sitemap.xml
   fs.writeFileSync(path.join(ROOT, 'robots.txt'), robotsTxt, 'utf8');
   console.log('Generated robots.txt');
 
-  // 4. Generate sitemap.xml covering homepage, universal, and all 572 unique tools
+  // 4. Generate sitemap.xml covering homepage, universal, and ACTIVE (non-held) tools only
   const today = new Date().toISOString().slice(0, 10);
+  const activeTools = allTools.filter(t => !HOLDS_SET.has(t.id));
   const urlEntries = [
     { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'daily' },
     { loc: `${SITE_URL}/universal`, priority: '0.95', changefreq: 'weekly' },
-    ...allTools.map(t => ({
+    ...activeTools.map(t => ({
       loc: `${SITE_URL}/${encodeURIComponent(t.id)}`,
       priority: t.isCore ? '0.9' : '0.8',
       changefreq: 'monthly'
@@ -395,22 +402,23 @@ ${urlEntries.map(u => `  <url>
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemapXml, 'utf8');
   console.log(`Generated sitemap.xml (${urlEntries.length} canonical URLs).`);
 
-  // 5. Generate llms.txt for AI search discovery (ChatGPT Search, Bing Copilot, Perplexity)
+  // 5. Generate llms.txt for AI search discovery (active tools only, honest privacy claim)
   const llmsLines = [
-    '# PDFZen — 572+ Free Privacy-First Client-Side Browser Tools',
+    '# PDFZen — Privacy-First Client-Side Browser Tools (Public Beta)',
     `> Website: ${SITE_URL}/`,
-    '> Privacy: 100% in-browser WASM, WebAudio, WebCrypto & HTML5 Canvas processing with zero server uploads, zero file size caps on general tools, and zero watermarks.',
+    `> Catalog: ${activeTools.length} active tools (+${HOLDS_SET.size} temporarily held under review) and OmniConvert.`,
+    '> Privacy: Supported workflows process documents locally in your browser. Limits depend on device memory; features requiring external resources or hardware permissions are disclosed.',
     '',
     '## Flagship Hubs',
-    `- [All ${allTools.length} Browser Tools](${SITE_URL}/)`,
-    `- [OmniConvert Any-to-Any File Converter](${SITE_URL}/universal): Convert PDF, DOCX, PPTX, XLSX, CSV, Markdown, HTML, JSON, JPG, PNG, and WebP locally.`,
+    `- [All Active Browser Tools (${activeTools.length})](${SITE_URL}/)`,
+    `- [OmniConvert File Converter](${SITE_URL}/universal): Convert between supported document, table, text, and image formats locally.`,
     '',
-    '## Core PDF Tools',
-    ...coreTools.map(t => `- [${t.name}](${SITE_URL}/${t.id}): ${t.desc}`),
+    '## Active Core PDF Tools',
+    ...coreTools.filter(t => !HOLDS_SET.has(t.id)).map(t => `- [${t.name}](${SITE_URL}/${t.id}): ${t.desc}`),
     '',
     '## Category Highlights',
     ...catsMeta.filter(c => c.id !== 'all').map(c => {
-      const top = (relatedByCat.get(c.id) || []).slice(0, 6).map(x => `[${x.name}](${SITE_URL}/${x.id})`).join(', ');
+      const top = (relatedByCat.get(c.id) || []).filter(x => !HOLDS_SET.has(x.id)).slice(0, 6).map(x => `[${x.name}](${SITE_URL}/${x.id})`).join(', ');
       return `- **${c.name}**: ${top}`;
     })
   ];
@@ -427,6 +435,7 @@ ${urlEntries.map(u => `  <url>
       if (!fs.existsSync(src)) return;
       fs.mkdirSync(dest, { recursive: true });
       for (const ent of fs.readdirSync(src, { withFileTypes: true })) {
+        if (ent.name === 'pdf-security.js') continue; // Exclude experimental module from public dist/
         const sPath = path.join(src, ent.name);
         const dPath = path.join(dest, ent.name);
         if (ent.isDirectory()) copyDir(sPath, dPath);
@@ -437,7 +446,7 @@ ${urlEntries.map(u => `  <url>
     for (const dir of ['assets', 'css', 'js', 'vendor']) {
       copyDir(path.join(ROOT, dir), path.join(DIST, dir));
     }
-    for (const file of ['docx-preview.min.js', 'robots.txt', 'sitemap.xml', 'llms.txt', `${INDEXNOW_KEY}.txt`, 'manifest.webmanifest', 'favicon.ico']) {
+    for (const file of ['docx-preview.min.js', 'sw.js', 'robots.txt', 'sitemap.xml', 'llms.txt', `${INDEXNOW_KEY}.txt`, 'manifest.webmanifest', 'favicon.ico']) {
       const p = path.join(ROOT, file);
       if (fs.existsSync(p)) fs.copyFileSync(p, path.join(DIST, file));
     }
@@ -465,7 +474,26 @@ ${urlEntries.map(u => `  <url>
       fs.writeFileSync(path.join(DIST, `${slug}.html`), injectSeoIntoHtml(indexHtml, entry, SITE_URL), 'utf8');
       preRendered++;
     }
-    console.log(`Pre-rendered ${preRendered} static SEO pages inside ./dist/`);
+    const notFoundHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <title>404 — Page Not Found | PDFZen</title>
+  <link rel="stylesheet" href="/css/tailwind.min.css"/>
+</head>
+<body style="background:#050507;color:#f5f5f7;font-family:system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
+  <main style="max-width:460px;width:100%;border:3px solid #000;background:#101015;padding:32px;border-radius:16px;box-shadow:6px 6px 0 #a3e635;text-align:center;">
+    <p style="font-size:12px;font-weight:900;letter-spacing:0.15em;color:#facc15;text-transform:uppercase;margin:0 0 8px;">HTTP 404</p>
+    <h1 style="font-size:28px;font-weight:900;margin:0 0 12px;">Page Not Found</h1>
+    <p style="font-size:14px;color:#b4b4be;margin:0 0 24px;">That PDFZen tool or route does not exist. Browse active client-side tools from the homepage.</p>
+    <a href="/" style="display:inline-block;background:#a3e635;color:#000;font-weight:900;padding:12px 24px;border-radius:10px;border:2px solid #000;text-decoration:none;">Back to PDFZen</a>
+  </main>
+</body>
+</html>`;
+    fs.writeFileSync(path.join(DIST, '404.html'), notFoundHtml, 'utf8');
+    console.log(`Pre-rendered ${preRendered} static SEO pages + 404.html inside ./dist/`);
   }
 }
 

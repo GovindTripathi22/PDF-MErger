@@ -1,0 +1,32 @@
+{
+  "map": {
+    "KitCorePdf": "index.html",
+    "KitImageEngine": "js/engines/engine-images.js",
+    "KitPdfProEngine": "js/engines/engine-pdf-pro.js",
+    "KitDataEngine": "js/engines/engine-data.js",
+    "KitDevEngine": "js/engines/engine-dev.js",
+    "KitTextEngine": "js/engines/engine-text.js",
+    "KitDesignEngine": "js/engines/engine-design.js",
+    "KitFilesEngine": "js/engines/engine-files.js",
+    "KitUtilityEngine": "js/engines/engine-utilities.js",
+    "KitBusinessEngine": "js/engines/engine-business.js",
+    "KitSocialEngine": "js/engines/engine-social.js",
+    "KitSecurityEngine": "js/engines/engine-security.js",
+    "KitMediaEngine": "js/engines/engine-media.js"
+  },
+  "counts": {
+    "KitCorePdf": 27,
+    "KitImageEngine": 87,
+    "KitPdfProEngine": 41,
+    "KitDataEngine": 25,
+    "KitDevEngine": 97,
+    "KitTextEngine": 62,
+    "KitDesignEngine": 37,
+    "KitFilesEngine": 12,
+    "KitUtilityEngine": 82,
+    "KitBusinessEngine": 23,
+    "KitSocialEngine": 17,
+    "KitSecurityEngine": 21,
+    "KitMediaEngine": 41
+  }
+}

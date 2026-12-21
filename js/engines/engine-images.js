@@ -899,7 +899,8 @@
         if (id === 'sprite-sheet-generator' || id === 'contact-sheet' || id === 'image-combine' || id === 'screenshot-stitch-vertical' || id === 'screenshot-stitch-horizontal' || id === 'image-compare') {
           const imgs = await Promise.all(files.map(loadImageFromFile));
           if (id === 'image-compare') {
-            const imgB = imgs[1] || imgs[0];
+            if (imgs.length !== 2) throw new Error('Select exactly two images to compare.');
+            const imgB = imgs[1];
             const w = Math.max(1, imgs[0].width, imgB.width), h = Math.max(1, imgs[0].height, imgB.height);
             const c = document.createElement('canvas'); c.width = w * 2 + 12; c.height = h;
             const ctx = c.getContext('2d');
@@ -950,19 +951,24 @@
           return;
         }
 
-        // Tile Split
+        // Lossless boundary Tile Split (zero dropped remainder pixels on odd dimensions)
         if (id === 'image-split') {
           const img = await loadImageFromFile(files[0]);
           const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
           const cols = Math.min(8, Math.max(1, parseInt(document.getElementById('k-sp-c')?.value || '2', 10) || 2));
           const rows = Math.min(8, Math.max(1, parseInt(document.getElementById('k-sp-r')?.value || '2', 10) || 2));
-          const tw = Math.max(1, Math.floor(iw / cols)), th = Math.max(1, Math.floor(ih / rows));
           const zip = new JSZip();
           const thumbs = [];
           for (let r = 0; r < rows; r++) {
+            const y0 = Math.floor((r * ih) / rows);
+            const y1 = Math.floor(((r + 1) * ih) / rows);
+            const th = Math.max(1, y1 - y0);
             for (let col = 0; col < cols; col++) {
+              const x0 = Math.floor((col * iw) / cols);
+              const x1 = Math.floor(((col + 1) * iw) / cols);
+              const tw = Math.max(1, x1 - x0);
               const tc = document.createElement('canvas'); tc.width = tw; tc.height = th;
-              tc.getContext('2d').drawImage(img, col * tw, r * th, tw, th, 0, 0, tw, th);
+              tc.getContext('2d').drawImage(img, x0, y0, tw, th, 0, 0, tw, th);
               const durl = tc.toDataURL('image/png');
               zip.file(`tile_${r + 1}_${col + 1}.png`, window.dataUrlToBytes(durl));
               if (thumbs.length < 12) thumbs.push(durl);
@@ -1022,9 +1028,11 @@
             ctx.save();
             ctx.translate(canvas.width / 2, canvas.height / 2);
             if (ang) ctx.rotate((ang * Math.PI) / 180);
-            const fh = document.getElementById('k-im-fliph')?.checked || id === 'image-flip' ? -1 : 1;
-            const fv = document.getElementById('k-im-flipv')?.checked ? -1 : 1;
-            if (id === 'image-flip' || document.getElementById('k-im-fliph')?.checked || fv === -1) ctx.scale(fh, fv);
+            const fliphEl = document.getElementById('k-im-fliph');
+            const flipvEl = document.getElementById('k-im-flipv');
+            const fh = (fliphEl ? fliphEl.checked : false) ? -1 : 1;
+            const fv = (flipvEl ? flipvEl.checked : false) ? -1 : 1;
+            if (fh === -1 || fv === -1) ctx.scale(fh, fv);
             if (isCrop) {
               const center = document.getElementById('k-im-center')?.checked ?? true;
               const rawX = Math.max(0, parseInt(document.getElementById('k-im-x')?.value || '0', 10) || 0);

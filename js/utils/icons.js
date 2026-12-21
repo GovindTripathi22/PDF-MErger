@@ -118,12 +118,24 @@
     obsStarted = true;
     hydrate(document);
     let queued = false;
-    const mo = new MutationObserver(() => {
-      if (queued) return;
+    const pendingRoots = new Set();
+    const mo = new MutationObserver((mutations) => {
+      for (const mut of mutations) {
+        mut.addedNodes.forEach(node => {
+          if (node && node.nodeType === 1) pendingRoots.add(node);
+        });
+      }
+      if (!pendingRoots.size || queued) return;
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
-        hydrate(document);
+        const roots = Array.from(pendingRoots);
+        pendingRoots.clear();
+        for (const r of roots) {
+          if (!r.isConnected) continue;
+          if (r.matches && r.matches('.material-symbols-outlined')) hydrate(r.parentElement || r);
+          else hydrate(r);
+        }
       });
     });
     mo.observe(document.body, { childList: true, subtree: true });

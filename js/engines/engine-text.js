@@ -202,7 +202,14 @@
           case 'sort-lines': return [...lines].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })).join('\n');
           case 'reverse-lines': return [...lines].reverse().join('\n');
           case 'remove-empty-lines': return lines.filter(l => l.trim().length > 0).join('\n');
-          case 'shuffle-lines': return [...lines].sort(() => Math.random() - 0.5).join('\n');
+          case 'shuffle-lines': {
+            const arr = [...lines];
+            for (let i = arr.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr.join('\n');
+          }
           case 'trim-whitespace': return lines.map(l => l.trim()).join('\n');
           case 'remove-extra-spaces': return lines.map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n');
           case 'strip-html-tags': {
@@ -242,22 +249,40 @@
           case 'text-diff':
           case 'markdown-diff': {
             const l2 = (b || '').replace(/\r\n/g, '\n').split('\n');
-            const out = [], htmlLines = [];
-            for (let i = 0; i < Math.max(lines.length, l2.length); i++) {
-              if (lines[i] === l2[i]) {
-                out.push(`  ${lines[i] ?? ''}`);
-                htmlLines.push(`<div class="opacity-70">  ${esc(lines[i] ?? '')}</div>`);
-              } else {
-                if (lines[i] !== undefined) {
-                  out.push(`- ${lines[i]}`);
-                  htmlLines.push(`<div style="background:rgba(239,68,68,0.2);color:#fca5a5;">- ${esc(lines[i])}</div>`);
-                }
-                if (l2[i] !== undefined) {
-                  out.push(`+ ${l2[i]}`);
-                  htmlLines.push(`<div style="background:rgba(163,230,53,0.2);color:#bef264;">+ ${esc(l2[i])}</div>`);
+            let pfx = 0;
+            while (pfx < lines.length && pfx < l2.length && lines[pfx] === l2[pfx]) pfx++;
+            let sfx = 0;
+            while (sfx < lines.length - pfx && sfx < l2.length - pfx && lines[lines.length - 1 - sfx] === l2[l2.length - 1 - sfx]) sfx++;
+            const aMid = lines.slice(pfx, lines.length - sfx);
+            const bMid = l2.slice(pfx, l2.length - sfx);
+            const ops = [];
+            for (let k = 0; k < pfx; k++) ops.push({ t: '=', s: lines[k] });
+            if (aMid.length * bMid.length <= 250000) {
+              const dp = Array.from({ length: aMid.length + 1 }, () => new Int32Array(bMid.length + 1));
+              for (let i = aMid.length - 1; i >= 0; i--) {
+                for (let j = bMid.length - 1; j >= 0; j--) {
+                  dp[i][j] = aMid[i] === bMid[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
                 }
               }
+              let i = 0, j = 0;
+              while (i < aMid.length && j < bMid.length) {
+                if (aMid[i] === bMid[j]) { ops.push({ t: '=', s: aMid[i++] }); j++; }
+                else if (dp[i + 1][j] >= dp[i][j + 1]) ops.push({ t: '-', s: aMid[i++] });
+                else ops.push({ t: '+', s: bMid[j++] });
+              }
+              while (i < aMid.length) ops.push({ t: '-', s: aMid[i++] });
+              while (j < bMid.length) ops.push({ t: '+', s: bMid[j++] });
+            } else {
+              aMid.forEach(s => ops.push({ t: '-', s }));
+              bMid.forEach(s => ops.push({ t: '+', s }));
             }
+            for (let k = lines.length - sfx; k < lines.length; k++) ops.push({ t: '=', s: lines[k] });
+            const out = ops.map(o => o.t === '=' ? `  ${o.s}` : `${o.t} ${o.s}`);
+            const htmlLines = ops.map(o => o.t === '='
+              ? `<div class="opacity-70">  ${esc(o.s)}</div>`
+              : o.t === '-'
+              ? `<div style="background:rgba(239,68,68,0.2);color:#fca5a5;">- ${esc(o.s)}</div>`
+              : `<div style="background:rgba(163,230,53,0.2);color:#bef264;">+ ${esc(o.s)}</div>`);
             return { text: out.join('\n'), html: `<div class="p-3 rounded-xl border-2 border-black bg-black/40 font-mono text-xs max-h-48 overflow-auto">${htmlLines.join('')}</div>` };
           }
           case 'find-replace': {
@@ -290,7 +315,7 @@
           case 'small-caps-text': return P.toFancyText(a, 'smallcaps');
           case 'bubble-text': return P.toFancyText(a, 'bubble');
           case 'fancy-to-plain-text': return P.fancyToPlainText(a);
-          default: return a;
+          default: throw new Error(`No implementation registered for tool "${id}".`);
         }
       }
     });

@@ -268,7 +268,15 @@
                 return;
               }
               const b = new Blob(chunks, { type: mime });
-              showPreviewAndResult(b, `${id}.webm`);
+              const baseMime = mime.split(';')[0].trim().toLowerCase();
+              const extMap = { 'video/webm': 'webm', 'audio/webm': 'webm', 'video/mp4': 'mp4', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'video/ogg': 'ogv' };
+              const ext = extMap[baseMime];
+              if (!ext) {
+                showError(`Unsupported recording container format (${mime}).`);
+                stopTracks();
+                return;
+              }
+              showPreviewAndResult(b, `${id}.${ext}`);
               statusEl.textContent = `Saved ${b.size.toLocaleString()} bytes (${mime}).`;
               stopTracks();
             };
@@ -326,20 +334,20 @@
           <div id="k-met-leds" class="flex justify-center gap-3 py-2"></div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-bold">
-            <label class="space-y-1">
-              <span>Tempo (30–260 BPM)</span>
+            <div class="space-y-1">
+              <label for="k-met-bpm" class="block">Tempo (30–260 BPM)</label>
               <input id="k-met-bpm" type="range" min="30" max="260" value="120" class="w-full"/>
-              <input id="k-met-bpm-num" type="number" min="30" max="260" value="120" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/>
-            </label>
-            <label class="space-y-1">
-              <span>Beats per Measure (1–12)</span>
+              <input id="k-met-bpm-num" aria-label="Tempo BPM numeric input" type="number" min="30" max="260" value="120" class="w-full px-2 py-1 rounded border-2 border-black bg-black/15"/>
+            </div>
+            <div class="space-y-1">
+              <label for="k-met-beats" class="block">Beats per Measure (1–12)</label>
               <input id="k-met-beats" type="number" min="1" max="12" value="4" class="w-full px-2 py-1.5 rounded border-2 border-black bg-black/15"/>
-            </label>
-            <label class="space-y-1">
-              <span>Click Volume</span>
+            </div>
+            <div class="space-y-1">
+              <label for="k-met-vol" class="block">Click Volume</label>
               <input id="k-met-vol" type="range" min="0.1" max="1" step="0.05" value="0.75" class="w-full"/>
-              <label class="flex items-center gap-2 pt-1"><input id="k-met-acc" type="checkbox" checked/> Accent Beat 1</label>
-            </label>
+              <label for="k-met-acc" class="flex items-center gap-2 pt-1"><input id="k-met-acc" type="checkbox" checked/> Accent Beat 1</label>
+            </div>
           </div>
 
           <div class="flex justify-center gap-3 flex-wrap">
@@ -915,8 +923,10 @@
               }
             }
             ctx.fillStyle = '#a1a1aa'; ctx.font = '10px monospace';
-            ctx.fillText(`${Math.round(sr / 2000)}kHz`, 4, 20);
-            ctx.fillText(`${Math.round(sr / 4000)}kHz`, 4, 10 + plotH / 2);
+            const topHz = Math.round(((bins - 1) * sr) / fftSize);
+            const midHz = Math.round((topHz) / 2);
+            ctx.fillText(topHz >= 1000 ? `${(topHz / 1000).toFixed(1)}kHz` : `${topHz}Hz`, 2, 20);
+            ctx.fillText(midHz >= 1000 ? `${(midHz / 1000).toFixed(1)}kHz` : `${midHz}Hz`, 2, 10 + plotH / 2);
             ctx.fillText('0Hz', 10, 10 + plotH);
           }
           // Time axis footer
@@ -954,9 +964,10 @@
           ch = ch.map(a => a.map(v => v * mul));
         } else if (id === 'remove-silence') {
           const thr = 0.01;
+          const isSilentAt = (idx) => ch.every(a => Math.abs(a[idx] || 0) < thr);
           let st = 0, en = ch[0].length - 1;
-          while (st < en && Math.abs(ch[0][st]) < thr) st++;
-          while (en > st && Math.abs(ch[0][en]) < thr) en--;
+          while (st < en && isSilentAt(st)) st++;
+          while (en > st && isSilentAt(en)) en--;
           if (st >= en) { st = 0; en = ch[0].length - 1; }
           ch = ch.map(a => a.slice(st, Math.max(st + 1, en + 1)));
         } else if (id === 'stereo-to-mono') {

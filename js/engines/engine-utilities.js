@@ -705,7 +705,16 @@
             return Array.from({ length: cnt }, () => C.secureRandomInt(mn, mx)).join(', ');
           }
           case 'random-color': return Array.from({ length: 5 }, () => '#' + C.bytesToHex(crypto.getRandomValues(new Uint8Array(3)))).join('\n');
-          case 'random-name': return ['Nova Spark', 'Arlo Vance', 'Maya Zen', 'Liam Pulse', 'Kira Matrix'].join('\n');
+          case 'random-name': {
+            const firsts = ['Aarav','Ananya','Arlo','Clara','Dev','Elena','Felix','Gauri','Hana','Ishaan','Jonas','Kabir','Leila','Maya','Nikhil','Nora','Omar','Priya','Rohan','Sana','Tariq','Uma','Vikram','Zoya'];
+            const lasts = ['Bhat','Chen','Desai','Gupta','Iyer','Kapoor','Khan','Kim','Mehta','Nair','Patel','Rao','Reddy','Roy','Sen','Shah','Sharma','Singh','Silva','Vance','Verma','Weber','Zhang'];
+            const cnt = Math.min(50, Math.max(1, Math.round(nums[0] ?? 5)));
+            const out = new Set();
+            while (out.size < cnt && out.size < firsts.length * lasts.length) {
+              out.add(`${firsts[C.secureRandomInt(0, firsts.length - 1)]} ${lasts[C.secureRandomInt(0, lasts.length - 1)]}`);
+            }
+            return Array.from(out).join('\n');
+          }
           case 'random-picker': { const items = a.split('\n').filter(Boolean); return `Winner: ${items[C.secureRandomInt(0, Math.max(0, items.length - 1))] || 'N/A'}`; }
           case 'dice-roller': {
             const m = a.match(/(\d*)d(\d+)/i);
@@ -715,13 +724,47 @@
             return `Rolls (${cnt}d${sides}): [${rolls.join(', ')}] | Sum: ${rolls.reduce((s,x)=>s+x,0)} | Coin: ${C.secureRandomInt(0,1) ? 'HEADS' : 'TAILS'}`;
           }
           case 'number-base-converter': {
-            const [numStr='255', fromBaseStr='10'] = a.split(',').map(s => s.trim());
-            const radix = Math.min(36, Math.max(2, parseInt(fromBaseStr, 10) || 10));
-            const v = parseInt(numStr || '0', radix);
-            if (Number.isNaN(v)) return `Invalid number "${numStr}" for base ${radix}.`;
-            return `Decimal (10): ${v}\nHex (16)    : ${v.toString(16).toUpperCase()}\nOctal (8)   : ${v.toString(8)}\nBinary (2)  : ${v.toString(2)}\nBase36      : ${v.toString(36).toUpperCase()}`;
+            const [numStr = '', fromBaseStr = '10'] = a.split(',').map(s => s.trim());
+            const radix = parseInt(fromBaseStr, 10);
+            if (!Number.isInteger(radix) || radix < 2 || radix > 36) {
+              throw new Error(`Invalid base "${fromBaseStr}". Expected integer 2–36.`);
+            }
+            const clean = numStr.trim();
+            if (!clean) throw new Error('Enter a number to convert.');
+            const neg = clean.startsWith('-');
+            const body = clean.replace(/^[+-]/, '').toLowerCase();
+            if (!body) throw new Error(`Invalid number "${numStr}" for base ${radix}.`);
+            const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz'.slice(0, radix);
+            let big = 0n;
+            for (const ch of body) {
+              const d = alphabet.indexOf(ch);
+              if (d < 0) throw new Error(`Invalid digit "${ch}" in "${numStr}" for base ${radix}.`);
+              big = big * BigInt(radix) + BigInt(d);
+            }
+            if (neg && big > 0n) big = -big;
+            const fmt = (r) => (big < 0n ? '-' : '') + (big < 0n ? -big : big).toString(r).toUpperCase();
+            return `Decimal (10): ${fmt(10)}\nHex (16)    : ${fmt(16)}\nOctal (8)   : ${fmt(8)}\nBinary (2)  : ${fmt(2)}\nBase36      : ${fmt(36)}`;
           }
-          case 'roman-numerals': return `Roman: ${toRoman(nums[0] || 2026)}`;
+          case 'roman-numerals': {
+            const raw = a.trim();
+            if (!raw) throw new Error('Enter an integer (1–3999) or a Roman numeral.');
+            if (/^\d+$/.test(raw)) {
+              const n = parseInt(raw, 10);
+              if (n < 1 || n > 3999) throw new Error('Roman numerals support integers from 1 to 3999.');
+              return `Roman: ${toRoman(n)}`;
+            }
+            const up = raw.toUpperCase();
+            if (!/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(up)) {
+              throw new Error(`Invalid Roman numeral "${raw}".`);
+            }
+            const vals = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+            let total = 0;
+            for (let i = 0; i < up.length; i++) {
+              const v = vals[up[i]], next = vals[up[i + 1]] || 0;
+              total += v < next ? -v : v;
+            }
+            return `Decimal: ${total}`;
+          }
           case 'number-to-words': return P.numberToWords(a.trim() || '0');
           case 'amount-in-words': { const [amt='100', cur='USD'] = a.split(',').map(s => s.trim()); return P.amountToWords(amt, cur.toUpperCase()); }
           case 'bmi-calculator': {

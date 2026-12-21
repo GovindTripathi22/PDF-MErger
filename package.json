@@ -11,7 +11,7 @@
     "build:seo": "node scripts/build-seo.js",
     "build:static": "npm run build:css && node scripts/build-seo.js --dist",
     "build": "npm run build:css && node scripts/build-seo.js --dist",
-    "lint": "node --check server.js && node --check scripts/build-seo.js && node --check js/kit-app.js && node --check js/catalog-registry.js && for f in js/utils/*.js js/engines/*.js; do node --check \"$f\" || exit 1; done",
+    "lint": "node scripts/lint.js",
     "seo:indexnow": "node scripts/submit-indexnow.js"
   },
   "keywords": [
