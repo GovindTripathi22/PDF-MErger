@@ -443,6 +443,7 @@ test('Static guards: no fake utility default return, no undeclared outEl in soci
   const test572 = fs.readFileSync(path.join(__dirname, '..', 'test_all_572_tools_e2e.js'), 'utf8');
   assert.ok(!test572.includes('passedCount - heldCount'), 'E2E summary must not double-subtract heldCount');
   assert.ok(!test572.includes('window.__TEST_WEBM = window.__TEST_PNG'), 'E2E fixture must not substitute PNG for failed WebM');
+  assert.ok(!/getElementById\('univ-file-icon'\)\.innerText\s*=/.test(coreSrc), 'OmniConvert file icon must use KitIcons.set(), not raw innerText');
 });
 
 

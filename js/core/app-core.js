@@ -5772,7 +5772,15 @@ ${rowsXml}  </sheetData>
         md: 'article',
         html: 'code'
       };
-      document.getElementById('univ-file-icon').innerText = iconMap[univState.sourceFormat] || 'description';
+      const univIconEl = document.getElementById('univ-file-icon');
+      const univIconKey = iconMap[univState.sourceFormat] || 'description';
+      if (univIconEl) {
+        if (window.KitIcons && typeof window.KitIcons.set === 'function') {
+          window.KitIcons.set(univIconEl, univIconKey, { className: 'w-6 h-6' });
+        } else {
+          univIconEl.innerText = univIconKey;
+        }
+      }
 
       // Switch view steps
       document.getElementById('univ-upload-step').classList.add('hidden');
@@ -5802,7 +5810,7 @@ ${rowsXml}  </sheetData>
         btn.innerHTML = `
           <div class="flex items-center justify-between mb-2">
             <div class="w-10 h-10 rounded-xl ${target.color} text-black border-2 border-black flex items-center justify-center font-black">
-              <span class="material-symbols-outlined text-xl font-black">${target.icon}</span>
+              <span class="kit-icon-slot text-xl font-black" aria-hidden="true">${window.KitIcons ? window.KitIcons.svg(target.icon, 'w-5 h-5') : target.icon}</span>
             </div>
             <span class="sticker-badge px-2 py-0.5 rounded bg-black text-white text-[10px] uppercase font-black">.${target.ext}</span>
           </div>
@@ -5876,7 +5884,7 @@ ${rowsXml}  </sheetData>
         wrapper.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-black text-xs uppercase text-brand-lime">
-              <span class="material-symbols-outlined text-base font-black">${isDocx ? 'description' : 'settings'}</span>
+              <span class="kit-icon-slot text-base font-black" aria-hidden="true">${window.KitIcons ? window.KitIcons.svg(isDocx ? 'description' : 'settings', 'w-4 h-4') : (isDocx ? 'description' : 'settings')}</span>
               <span>${isDocx ? 'Visual Word Document Rendering (Best-Effort)' : 'PDF Output Settings'}</span>
             </div>
             ${isDocx ? '<span class="sticker-badge px-2.5 py-1 rounded bg-brand-yellow text-black text-[11px] font-black uppercase">Image-Based Visual PDF • Non-Selectable Text</span>' : ''}
@@ -5932,7 +5940,7 @@ ${rowsXml}  </sheetData>
       } else if (['jpg', 'png', 'webp'].includes(targetFmt)) {
         wrapper.innerHTML = `
           <div class="flex items-center gap-2 font-black text-xs uppercase text-brand-yellow">
-            <span class="material-symbols-outlined text-base font-black">photo_camera</span>
+            <span class="kit-icon-slot text-base font-black" aria-hidden="true">${window.KitIcons ? window.KitIcons.svg('photo_camera', 'w-4 h-4') : 'photo_camera'}</span>
             <span>Image Rendering Quality</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -5959,7 +5967,7 @@ ${rowsXml}  </sheetData>
         const isTable = ['csv', 'json'].includes(sourceFmt);
         wrapper.innerHTML = `
           <div class="flex items-center gap-2 font-black text-xs uppercase text-brand-cyan">
-            <span class="material-symbols-outlined text-base font-black">article</span>
+            <span class="kit-icon-slot text-base font-black" aria-hidden="true">${window.KitIcons ? window.KitIcons.svg('article', 'w-4 h-4') : 'article'}</span>
             <span>Word (.docx) Formatting</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -6007,7 +6015,7 @@ ${rowsXml}  </sheetData>
       } else if (targetFmt === 'pptx') {
         wrapper.innerHTML = `
           <div class="flex items-center gap-2 font-black text-xs uppercase text-brand-orange">
-            <span class="material-symbols-outlined text-base font-black">co_present</span>
+            <span class="kit-icon-slot text-base font-black" aria-hidden="true">${window.KitIcons ? window.KitIcons.svg('co_present', 'w-4 h-4') : 'co_present'}</span>
             <span>PowerPoint (.pptx) Slide Presentation</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -6032,7 +6040,7 @@ ${rowsXml}  </sheetData>
       } else if (targetFmt === 'xlsx') {
         wrapper.innerHTML = `
           <div class="flex items-center gap-2 font-black text-xs uppercase text-brand-lime">
-            <span class="material-symbols-outlined text-base font-black">table_chart</span>
+            <span class="kit-icon-slot text-base font-black" aria-hidden="true">${window.KitIcons ? window.KitIcons.svg('table_chart', 'w-4 h-4') : 'table_chart'}</span>
             <span>Excel Spreadsheet Settings</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
