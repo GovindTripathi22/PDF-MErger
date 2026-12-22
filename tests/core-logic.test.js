@@ -446,5 +446,139 @@ test('Static guards: no fake utility default return, no undeclared outEl in soci
   assert.ok(!/getElementById\('univ-file-icon'\)\.innerText\s*=/.test(coreSrc), 'OmniConvert file icon must use KitIcons.set(), not raw innerText');
 });
 
+// ---------------------------------------------------------------------------
+// 9. Regression Tests for PDF2.1.html Fix, Offline HTML Exports & Polish Pass
+// ---------------------------------------------------------------------------
+const PdfTextLayout = require('../js/utils/pdf-text-layout.js');
+
+test('KitPdfTextLayout prevents mid-word splits, detects headings, lists, code, tables, and escapes XSS', () => {
+  const items = [
+    // Large H1 title at y=750
+    { str: 'Report', transform: [20, 0, 0, 20, 50, 750], width: 62, height: 20 },
+    { str: 'Title', transform: [20, 0, 0, 20, 118, 750], width: 42, height: 20 },
+    // Body prose with kerning split ("i" + "mage", "o" + "verflow-auto") at y=710
+    { str: 'i', transform: [10, 0, 0, 10, 50, 710], width: 3, height: 10 },
+    { str: 'mage', transform: [10, 0, 0, 10, 53.2, 710], width: 22, height: 10 },
+    { str: 'uses', transform: [10, 0, 0, 10, 79.5, 710], width: 20, height: 10 },
+    { str: 'o', transform: [10, 0, 0, 10, 103.5, 710], width: 5, height: 10 },
+    { str: 'verflow-auto', transform: [10, 0, 0, 10, 108.8, 710], width: 55, height: 10 },
+    // XSS payload at y=696 (same paragraph)
+    { str: '<script>alert(1)</script>', transform: [10, 0, 0, 10, 50, 696], width: 120, height: 10 },
+    // Bullet list items at y=660, y=646
+    { str: '- First item', transform: [10, 0, 0, 10, 50, 660], width: 60, height: 10 },
+    { str: '- Second item', transform: [10, 0, 0, 10, 50, 646], width: 65, height: 10 },
+    // Code block with monospace font at y=610, y=596
+    { str: 'const x = 42;', transform: [10, 0, 0, 10, 50, 610], width: 70, height: 10, fontName: 'Courier' },
+    { str: 'return x * 2;', transform: [10, 0, 0, 10, 50, 596], width: 70, height: 10, fontName: 'Courier' },
+    // Tabular aligned rows at y=560, y=546
+    { str: 'Name', transform: [10, 0, 0, 10, 50, 560], width: 30, height: 10 },
+    { str: 'Score', transform: [10, 0, 0, 10, 200, 560], width: 30, height: 10 },
+    { str: 'Alice', transform: [10, 0, 0, 10, 50, 546], width: 25, height: 10 },
+    { str: '98', transform: [10, 0, 0, 10, 200, 546], width: 14, height: 10 }
+  ];
+
+  const layout = PdfTextLayout.reconstructPdfPageLayout(items);
+  assert.equal(layout.hasText, true);
+  assert.ok(layout.blocks.some(b => b.type === 'h1' && b.text === 'Report Title'), 'Expected H1 Report Title');
+  const para = layout.blocks.find(b => b.type === 'p');
+  assert.ok(para, 'Expected merged paragraph block');
+  assert.ok(para.text.includes('image uses overflow-auto'), `Expected joined words, got: ${para.text}`);
+  assert.ok(!para.text.includes('i mage') && !para.text.includes('o verflow-auto'));
+  assert.ok(layout.blocks.some(b => b.type === 'ul' && b.items.length === 2), 'Expected 2-item unordered list');
+  assert.ok(layout.blocks.some(b => b.type === 'pre' && b.text.includes('const x = 42;')), 'Expected code block');
+  assert.ok(layout.blocks.some(b => b.type === 'table' && b.rows.length === 2 && b.rows[0][0] === 'Name'), 'Expected 2-row table');
+
+  const html = PdfTextLayout.layoutToHtml(layout.blocks);
+  assert.ok(!html.includes('<script>alert(1)</script>'), 'Raw <script> tag must be escaped');
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('<h2>Report Title</h2>'));
+  assert.ok(html.includes('<ul><li>First item</li><li>Second item</li></ul>'));
+  assert.ok(html.includes('<pre><code>'));
+  assert.ok(html.includes('<table><thead><tr><th>Name</th><th>Score</th></tr></thead>'));
+
+  const txt = PdfTextLayout.layoutToPlainText(layout.blocks);
+  assert.ok(txt.includes('# Report Title') && txt.includes('- First item') && txt.includes('Name\tScore'));
+
+  // Empty/scanned-only input returns hasText=false
+  const empty = PdfTextLayout.reconstructPdfPageLayout([{ str: '   ', transform: [10, 0, 0, 10, 0, 0] }]);
+  assert.equal(empty.hasText, false);
+  assert.equal(empty.blocks.length, 0);
+});
+
+test('KitPdfTextLayout.buildStandaloneHtmlDoc is 100% offline, responsive, print-friendly, and XSS-safe', () => {
+  const doc = PdfTextLayout.buildStandaloneHtmlDoc({
+    title: 'Bad <script>"\' Title',
+    subtitle: 'Offline export',
+    bodyHtml: '<section class="pdf-page"><p>Clean body</p></section>'
+  });
+  assert.ok(!/https?:\/\/fonts\.googleapis\.com/i.test(doc));
+  assert.ok(!/https?:\/\/fonts\.gstatic\.com/i.test(doc));
+  assert.ok(doc.includes('@media print'));
+  assert.ok(doc.includes('overflow-wrap: anywhere'));
+  assert.ok(doc.includes('Bad &lt;script&gt;&quot;&#39; Title'));
+  assert.ok(doc.includes('<meta name="viewport" content="width=device-width, initial-scale=1.0"/>'));
+});
+
+test('KitPdfTextLayout.extractDocxBlocks preserves headings, lists, and tables', () => {
+  const xml = `
+    <w:document><w:body>
+      <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Overview</w:t></w:r></w:p>
+      <w:p><w:r><w:t>Intro paragraph.</w:t></w:r></w:p>
+      <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:t>Bullet A</w:t></w:r></w:p>
+      <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:t>Bullet B</w:t></w:r></w:p>
+      <w:tbl>
+        <w:tr><w:tc><w:p><w:r><w:t>Col1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Col2</w:t></w:r></w:p></w:tc></w:tr>
+        <w:tr><w:tc><w:p><w:r><w:t>Val1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Val2</w:t></w:r></w:p></w:tc></w:tr>
+      </w:tbl>
+    </w:body></w:document>`;
+  const blocks = PdfTextLayout.extractDocxBlocks(xml);
+  assert.deepEqual(blocks.map(b => b.type), ['h1', 'p', 'ul', 'table']);
+  assert.equal(blocks[0].text, 'Overview');
+  assert.deepEqual(blocks[2].items, ['Bullet A', 'Bullet B']);
+  assert.deepEqual(blocks[3].rows[1], ['Val1', 'Val2']);
+});
+
+test('Parsers.markdownToHtml handles ordered lists, pipe tables, safe URLs, and single-quote escaping', () => {
+  assert.equal(Parsers.escapeHtml(`a'b"c<d>`), 'a&#39;b&quot;c&lt;d&gt;');
+  const md = [
+    '# Heading',
+    '',
+    '1. First',
+    '2. Second',
+    '',
+    '| Key | Value |',
+    '| --- | --- |',
+    '| Host | Local |',
+    '',
+    '[Evil](javascript:alert(1))'
+  ].join('\n');
+  const html = Parsers.markdownToHtml(md);
+  assert.ok(html.includes('<ol class="list-decimal'));
+  assert.ok(html.includes('<li>First</li>'));
+  assert.ok(html.includes('<table><thead><tr><th>Key</th><th>Value</th></tr></thead>'));
+  assert.ok(html.includes('<td>Host</td><td>Local</td>'));
+  assert.ok(!html.includes('javascript:alert'), 'Unsafe javascript: URL must be neutralized');
+});
+
+test('Static guards: zero Google Fonts CDNs, SW v5, zero raw material icons in app-core, OperationManager wired, 22 fancy styles copy', () => {
+  const fs = require('node:fs');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'app-core.js'), 'utf8');
+  const swSrc = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const regSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'catalog-registry.js'), 'utf8');
+
+  assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/i.test(indexHtml), 'index.html must not load external Google Fonts');
+  assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/i.test(coreSrc), 'app-core.js exports must not embed external Google Fonts');
+  assert.ok(swSrc.includes("CACHE_NAME = 'pdfzen-shell-v5'"), 'sw.js must be bumped to pdfzen-shell-v5');
+  assert.ok(swSrc.includes('/js/utils/pdf-text-layout.js'), 'sw.js must precache pdf-text-layout.js');
+  assert.ok(!coreSrc.includes('material-symbols-outlined'), 'app-core.js must use KitIcons inline SVGs instead of material-symbols-outlined');
+  assert.ok(coreSrc.includes("opMgr.start('core-'"), 'executeCurrentTool must wire OperationManager');
+  assert.ok(coreSrc.includes('opMgr.start(`univ-'), 'executeUniversalConversion must wire OperationManager');
+  assert.ok(coreSrc.includes('univ-opt-html-mode'), 'PDF -> HTML must offer Semantic vs Visual mode selector');
+  assert.equal(Parsers.FANCY_STYLES.length, 22);
+  assert.ok(regSrc.includes('"22 Unicode styles:'), 'catalog-registry.js must match actual 22 Unicode fancy styles');
+});
+
+
 
 

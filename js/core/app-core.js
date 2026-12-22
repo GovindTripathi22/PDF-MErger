@@ -1,3 +1,15 @@
+    // Shared zero-flash inline SVG icon & canvas memory cleanup helpers
+    function kitIconHtml(name, cls = 'w-4 h-4') {
+      if (typeof window !== 'undefined' && window.KitIcons && typeof window.KitIcons.svg === 'function') {
+        return `<span class="kit-icon-slot inline-flex items-center justify-center" aria-hidden="true">${window.KitIcons.svg(name, cls)}</span>`;
+      }
+      return `<span class="kit-icon-slot inline-flex items-center justify-center" aria-hidden="true">${String(name || '')}</span>`;
+    }
+    function releaseCanvas(canvas) {
+      if (!canvas) return;
+      try { canvas.width = 0; canvas.height = 0; } catch (_) {}
+    }
+
     // ==========================================
     // MULTI-COLOR TOOL MATRIX (27 Tools)
     // ==========================================
@@ -607,11 +619,6 @@
       updateDockActive(currentRoute);
     }
 
-    if (document.readyState === 'loading') {
-      window.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
     window.addEventListener('hashchange', checkHash);
     window.addEventListener('popstate', checkHash);
 
@@ -945,14 +952,14 @@
           ${loadedFiles.map((file, idx) => `
             <div data-index="${idx}" class="p-4 rounded-xl bg-card-bg border-3 border-black boxy-shadow flex items-center justify-between cursor-move hover:bg-brand-lime hover:text-black transition-colors" style="background-color: var(--card-bg)">
               <div class="flex items-center gap-3">
-                <span class="material-symbols-outlined font-black">drag_indicator</span>
+                ${kitIconHtml('drag_indicator', 'w-4 h-4')}
                 <span class="w-7 h-7 rounded-lg bg-black text-white text-xs font-mono font-black flex items-center justify-center">${idx + 1}</span>
                 <span class="text-sm font-black uppercase truncate max-w-xs sm:max-w-md">${escapeXml(file.name)}</span>
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-xs font-mono font-black">${file.numPages || '?'} PGS</span>
                 <button type="button" aria-label="Remove file" onclick="removeLoadedFile(${idx})" class="w-8 h-8 rounded-lg bg-red-500 text-white border-2 border-black flex items-center justify-center hover:scale-105">
-                  <span class="material-symbols-outlined text-sm font-black">close</span>
+                  ${kitIconHtml('close', 'w-4 h-4')}
                 </button>
               </div>
             </div>
@@ -1090,10 +1097,10 @@
                 <span class="text-xs text-brand-lime">#${i}</span>
                 <div class="flex items-center gap-1">
                   <button type="button" aria-label="Rotate page 90 degrees" onclick="rotateThumbCard(this)" class="w-6 h-6 rounded bg-brand-yellow text-black border border-black flex items-center justify-center hover:scale-105" title="Rotate 90°">
-                    <span class="material-symbols-outlined text-sm font-black">rotate_right</span>
+                    ${kitIconHtml('rotate_right', 'w-4 h-4')}
                   </button>
                   <button type="button" aria-label="Delete page" onclick="deleteThumbCard(this)" class="w-6 h-6 rounded bg-red-500 text-white border border-black flex items-center justify-center hover:scale-105" title="Delete page">
-                    <span class="material-symbols-outlined text-sm font-black">delete</span>
+                    ${kitIconHtml('delete', 'w-4 h-4')}
                   </button>
                 </div>
               </div>
@@ -1215,7 +1222,7 @@
             card.innerHTML = `
               <div class="w-full flex items-center justify-between mb-1.5 px-1 font-mono font-black">
                 <span class="text-xs text-brand-lime">#${i}</span>
-                <span class="material-symbols-outlined text-sm font-black text-red-500">delete</span>
+                ${kitIconHtml('delete', 'w-4 h-4 text-red-500')}
               </div>
               <div class="overflow-hidden rounded-xl border-2 border-black bg-black flex items-center justify-center w-full" style="height: 140px;">
                 <img src="${canvas.toDataURL()}" class="max-h-full max-w-full object-contain"/>
@@ -1291,7 +1298,7 @@
       wrapper.className = "boxy-card p-6 space-y-4 text-center py-8";
       wrapper.innerHTML = `
         <div class="w-16 h-16 rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center text-4xl mx-auto mb-2 font-black">
-          <span class="material-symbols-outlined text-4xl font-black">build_circle</span>
+          ${kitIconHtml('build_circle', 'w-10 h-10')}
         </div>
         <h4 class="text-xl font-black uppercase">Automated Cross-Reference Reconstruction</h4>
         <p class="text-xs text-neutral-300 font-bold max-w-md mx-auto">
@@ -1380,15 +1387,15 @@
         <div class="text-sm font-black uppercase mb-4">Choose Rotation Angle</div>
         <div class="grid grid-cols-3 gap-4 max-w-md mx-auto">
           <button type="button" data-deg="90" aria-label="Rotate plus 90 degrees clockwise" onclick="setRotateAngle(90, this)" class="rot-btn active btn-boxy p-4 bg-brand-yellow text-black flex flex-col items-center">
-            <span class="material-symbols-outlined text-3xl font-black mb-1">rotate_right</span>
+            ${kitIconHtml('rotate_right', 'w-8 h-8 mb-1')}
             <span>+90° CW</span>
           </button>
           <button type="button" data-deg="180" aria-label="Rotate 180 degrees flip" onclick="setRotateAngle(180, this)" class="rot-btn btn-boxy p-4 bg-card-bg flex flex-col items-center" style="background-color: var(--card-bg)">
-            <span class="material-symbols-outlined text-3xl font-black mb-1">screen_rotation</span>
+            ${kitIconHtml('screen_rotation', 'w-8 h-8 mb-1')}
             <span>180° Flip</span>
           </button>
           <button type="button" data-deg="270" aria-label="Rotate 270 degrees clockwise (90 degrees counter-clockwise)" onclick="setRotateAngle(270, this)" class="rot-btn btn-boxy p-4 bg-card-bg flex flex-col items-center" style="background-color: var(--card-bg)">
-            <span class="material-symbols-outlined text-3xl font-black mb-1">rotate_left</span>
+            ${kitIconHtml('rotate_left', 'w-8 h-8 mb-1')}
             <span>+270° CW (90° CCW)</span>
           </button>
         </div>
@@ -1524,7 +1531,7 @@
 
         <div class="p-4 rounded-xl bg-brand-lime/15 border-2 border-black text-xs font-bold space-y-1">
           <div class="font-black uppercase flex items-center gap-1.5 text-brand-lime">
-            <span class="material-symbols-outlined text-sm font-black">lock</span>
+            ${kitIconHtml('lock', 'w-4 h-4')}
             <span>Real ISO 32000-1 RC4-128 Encryption</span>
           </div>
           <p class="opacity-90">
@@ -1696,27 +1703,27 @@
           <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button type="button" aria-label="Pen draw tool" onclick="setAnnotMode('draw', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-sm font-black">edit</span>
+                ${kitIconHtml('edit', 'w-4 h-4')}
                 <span>PEN DRAW</span>
               </button>
               <button type="button" aria-label="Highlighter tool" onclick="setAnnotMode('highlight', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
-                <span class="material-symbols-outlined text-sm font-black">ink_highlighter</span>
+                ${kitIconHtml('ink_highlighter', 'w-4 h-4')}
                 <span>HIGHLIGHTER</span>
               </button>
               <button type="button" aria-label="Rectangle box tool" onclick="setAnnotMode('rect', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
-                <span class="material-symbols-outlined text-sm font-black">crop_square</span>
+                ${kitIconHtml('crop_square', 'w-4 h-4')}
                 <span>RECTANGLE</span>
               </button>
               <button type="button" aria-label="Arrow tool" onclick="setAnnotMode('arrow', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
-                <span class="material-symbols-outlined text-sm font-black">arrow_outward</span>
+                ${kitIconHtml('arrow_outward', 'w-4 h-4')}
                 <span>ARROW</span>
               </button>
               <button type="button" aria-label="Text stamp tool" onclick="setAnnotMode('text', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
-                <span class="material-symbols-outlined text-sm font-black">title</span>
+                ${kitIconHtml('title', 'w-4 h-4')}
                 <span>TEXT STAMP</span>
               </button>
               <button type="button" aria-label="Eraser tool" onclick="setAnnotMode('eraser', this)" class="annot-tool-btn btn-boxy px-2.5 sm:px-3 py-2 min-h-[38px] bg-card-bg text-xs font-black flex items-center gap-1.5" style="background-color: var(--card-bg)">
-                <span class="material-symbols-outlined text-sm font-black">backspace</span>
+                ${kitIconHtml('backspace', 'w-4 h-4')}
                 <span>ERASER</span>
               </button>
             </div>
@@ -2059,7 +2066,7 @@
       wrapper.className = "boxy-card p-6 space-y-4 text-center py-8";
       wrapper.innerHTML = `
         <div class="w-16 h-16 rounded-2xl bg-brand-purple text-black border-3 border-black boxy-shadow flex items-center justify-center text-4xl mx-auto mb-2 font-black">
-          <span class="material-symbols-outlined text-4xl font-black">document_scanner</span>
+          ${kitIconHtml('document_scanner', 'w-10 h-10')}
         </div>
         <h4 class="text-xl font-black uppercase">Extract Unicode Text Layer</h4>
         <p class="text-xs text-neutral-300 font-bold max-w-md mx-auto">
@@ -2075,7 +2082,7 @@
       wrapper.className = "boxy-card p-6 space-y-4 text-center py-8";
       wrapper.innerHTML = `
         <div class="w-16 h-16 rounded-2xl bg-brand-cyan text-black border-3 border-black boxy-shadow flex items-center justify-center text-4xl mx-auto mb-2 font-black">
-          <span class="material-symbols-outlined text-4xl font-black">description</span>
+          ${kitIconHtml('description', 'w-10 h-10')}
         </div>
         <h4 class="text-xl font-black uppercase">Convert to Editable Word File (.docx)</h4>
         <p class="text-xs text-neutral-300 font-bold max-w-md mx-auto">
@@ -2194,7 +2201,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-orange text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">co_present</span>
+            ${kitIconHtml('co_present', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">PDF to PowerPoint Presentation (.pptx)</h4>
@@ -2219,7 +2226,7 @@
           </div>
         </div>
         <div class="p-3.5 rounded-xl bg-brand-orange/15 border-2 border-black text-xs font-mono font-bold flex items-center gap-2">
-          <span class="material-symbols-outlined text-brand-orange font-black">verified</span>
+          ${kitIconHtml('verified', 'w-4 h-4 text-brand-orange')}
           <span>Each PDF page converts to an OpenXML slide with high-DPI raster background and extracted vector text boxes.</span>
         </div>
       `;
@@ -2233,7 +2240,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-lime text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">table_chart</span>
+            ${kitIconHtml('table_chart', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">PDF to Excel &amp; Spreadsheet Grid (.xlsx / .csv)</h4>
@@ -2258,7 +2265,7 @@
           </div>
         </div>
         <div class="p-3.5 rounded-xl bg-brand-lime/15 border-2 border-black text-xs font-mono font-bold flex items-center gap-2">
-          <span class="material-symbols-outlined text-brand-lime font-black">grid_on</span>
+          ${kitIconHtml('grid_on', 'w-4 h-4 text-brand-lime')}
           <span>PDF.js text transforms analyze horizontal coordinates to isolate spreadsheet columns without cloud upload.</span>
         </div>
       `;
@@ -2277,7 +2284,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-cyan text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">compare</span>
+            ${kitIconHtml('compare', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">Compare PDF Revisions Side-by-Side</h4>
@@ -2368,7 +2375,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-3.5 sm:gap-4 pb-3.5 sm:pb-4 border-b-2 border-black/30">
           <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-brand-pink text-black border-2 border-black flex items-center justify-center text-2xl font-black shrink-0">
-            <span class="material-symbols-outlined text-2xl font-black">ink_eraser</span>
+            ${kitIconHtml('ink_eraser', 'w-6 h-6')}
           </div>
           <div class="min-w-0">
             <h4 class="text-base sm:text-lg font-black uppercase">Permanent Redact &amp; Sanitize</h4>
@@ -2380,19 +2387,19 @@
           <label class="block text-xs font-black uppercase mb-2">Automated Pattern Sanitize Presets</label>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="window.applyRedactPreset('ssn')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-pink text-white text-xs font-black flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm font-black">badge</span>
+              ${kitIconHtml('badge', 'w-4 h-4')}
               <span>SSN / Tax IDs</span>
             </button>
             <button type="button" onclick="window.applyRedactPreset('email')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-cyan text-black text-xs font-black flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm font-black">email</span>
+              ${kitIconHtml('email', 'w-4 h-4')}
               <span>Email Addresses</span>
             </button>
             <button type="button" onclick="window.applyRedactPreset('phone')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-lime text-black text-xs font-black flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm font-black">phone</span>
+              ${kitIconHtml('phone', 'w-4 h-4')}
               <span>Phone Numbers</span>
             </button>
             <button type="button" onclick="window.applyRedactPreset('creditcard')" class="btn-boxy px-3 py-2 min-h-[38px] bg-brand-yellow text-black text-xs font-black flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm font-black">credit_card</span>
+              ${kitIconHtml('credit_card', 'w-4 h-4')}
               <span>Credit Cards</span>
             </button>
           </div>
@@ -2574,7 +2581,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-yellow text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">crop</span>
+            ${kitIconHtml('crop', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">Crop PDF Viewport &amp; Margins</h4>
@@ -2625,7 +2632,7 @@
         </div>
 
         <div class="p-3.5 rounded-xl bg-brand-yellow/15 border-2 border-black text-xs font-mono font-bold flex items-center gap-2">
-          <span class="material-symbols-outlined text-brand-yellow font-black">aspect_ratio</span>
+          ${kitIconHtml('aspect_ratio', 'w-4 h-4 text-brand-yellow')}
           <span>Only visible page boundaries change. Hidden content remains recoverable. This is not redaction.</span>
         </div>
       `;
@@ -2696,7 +2703,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-purple text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">monochrome_photos</span>
+            ${kitIconHtml('monochrome_photos', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">Grayscale &amp; Monochrome Conversion</h4>
@@ -2728,7 +2735,7 @@
           </label>
         </div>
         <div class="p-3.5 rounded-xl bg-brand-purple/15 border-2 border-black text-xs font-mono font-bold flex items-center gap-2">
-          <span class="material-symbols-outlined text-brand-purple font-black">print</span>
+          ${kitIconHtml('print', 'w-4 h-4 text-brand-purple')}
           <span>Reduces printer ink consumption, unifies presentation tone, and ensures archival compliance.</span>
         </div>
       `;
@@ -2757,7 +2764,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-cyan text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">badge</span>
+            ${kitIconHtml('badge', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">PDF Metadata &amp; Document Properties Editor</h4>
@@ -2813,7 +2820,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center gap-4 pb-4 border-b-2 border-black/30">
           <div class="w-12 h-12 rounded-xl bg-brand-orange text-black border-2 border-black flex items-center justify-center text-2xl font-black">
-            <span class="material-symbols-outlined text-2xl font-black">volume_up</span>
+            ${kitIconHtml('volume_up', 'w-6 h-6')}
           </div>
           <div>
             <h4 class="text-lg font-black uppercase">In-Browser Text-to-Speech Voice Reader</h4>
@@ -2837,19 +2844,19 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="window.playTtsSpeech()" class="btn-boxy px-4 py-2 bg-brand-lime text-black text-xs font-black flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-base font-black">play_arrow</span>
+            ${kitIconHtml('play_arrow', 'w-4 h-4')}
             <span>Play / Resume</span>
           </button>
           <button type="button" onclick="window.pauseTtsSpeech()" class="btn-boxy px-4 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-base font-black">pause</span>
+            ${kitIconHtml('pause', 'w-4 h-4')}
             <span>Pause</span>
           </button>
           <button type="button" onclick="window.stopTtsSpeech()" class="btn-boxy px-4 py-2 bg-brand-pink text-white text-xs font-black flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-base font-black">stop</span>
+            ${kitIconHtml('stop', 'w-4 h-4')}
             <span>Stop</span>
           </button>
           <button type="button" onclick="window.skipTtsSentence(1)" class="btn-boxy px-4 py-2 bg-neutral-800 text-white text-xs font-black flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-base font-black">skip_next</span>
+            ${kitIconHtml('skip_next', 'w-4 h-4')}
             <span>Skip Sentence</span>
           </button>
         </div>
@@ -2986,6 +2993,10 @@
     // ==========================================
     async function executeCurrentTool() {
     window.executeCurrentTool = executeCurrentTool;
+      const opMgr = (typeof window !== 'undefined' && window.pdfzenOpManager) ? window.pdfzenOpManager : null;
+      const op = opMgr ? opMgr.start('core-' + (currentTool?.id || 'tool')) : null;
+      const isCurrentOp = () => !opMgr || !op || opMgr.isCurrent(op);
+
       processedBlob = window.processedBlob = null;
       const oldDownload = document.getElementById('main-download-btn');
       if (oldDownload && oldDownload.href && oldDownload.href.startsWith('blob:')) URL.revokeObjectURL(oldDownload.href);
@@ -3028,14 +3039,18 @@
           default: throw new Error("Tool pipeline not configured");
         }
 
+        if (!isCurrentOp()) return;
         if (!(processedBlob instanceof Blob) || processedBlob.size === 0) {
           throw new Error('The operation produced no valid output.');
         }
+        if (opMgr && op) opMgr.complete(op, processedBlob);
         updateProgress(100, "Done!");
         showDownloadStep();
         try { triggerConfetti(); } catch(e) {}
 
       } catch (err) {
+        if (!isCurrentOp()) return;
+        if (opMgr && op) opMgr.fail(op, err);
         console.error("Tool execution failed", err);
         showToast(`Error: ${err.message}`, "error");
         document.getElementById('progress-step').classList.add('hidden');
@@ -3086,7 +3101,7 @@
         hostEl.innerHTML = `
           <div class="kit-preview-pdf-card boxy-card p-3 flex items-center gap-4 flex-wrap">
             <div class="shell-pdf-thumb w-16 h-24 rounded-lg border-2 border-black bg-white text-black flex flex-col items-center justify-center shrink-0 overflow-hidden">
-              <span class="material-symbols-outlined text-2xl text-red-600 font-black">picture_as_pdf</span>
+              ${kitIconHtml('picture_as_pdf', 'w-6 h-6 text-red-600')}
               <span class="text-[9px] font-mono font-black">PDF</span>
             </div>
             <div class="min-w-0 flex-1 space-y-1">
@@ -3097,7 +3112,7 @@
               <div class="text-[11px] font-mono opacity-80">${formatBytes(blob.size)} • Ready locally</div>
             </div>
             <a target="_blank" rel="noopener" class="btn-boxy px-3.5 py-2 bg-card-bg text-xs font-black flex items-center gap-1" style="background:var(--card-bg);color:var(--fg)">
-              <span class="material-symbols-outlined text-sm font-black">open_in_new</span>
+              ${kitIconHtml('open_in_new', 'w-4 h-4')}
               <span>Preview</span>
             </a>
           </div>`;
@@ -3351,6 +3366,7 @@
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const imgBytes = dataUrlToBytes(canvas.toDataURL('image/jpeg', quality));
+          releaseCanvas(canvas);
           const embeddedImg = await newDoc.embedJpg(imgBytes);
           const pdfPage = newDoc.addPage([viewport.width / scale, viewport.height / scale]);
           pdfPage.drawImage(embeddedImg, {
@@ -3364,7 +3380,7 @@
         const rasterBytes = await newDoc.save({ useObjectStreams: true });
         if (rasterBytes.length < bestBytes.length) {
           bestBytes = rasterBytes;
-          methodLabel = level === 'extreme' ? 'High Compression Downsample' : 'Balanced Quality Downsample';
+          methodLabel = level === 'extreme' ? 'High Compression Downsample (Rasterized)' : 'Balanced Quality Downsample (Rasterized)';
         }
       }
 
@@ -3373,11 +3389,12 @@
       const verified = await PDFLib.PDFDocument.load(bestBytes);
       if (verified.getPageCount() !== loadedFiles[0].numPages) throw new Error('Output page count mismatch.');
       processedBlob = new Blob([bestBytes], { type: 'application/pdf' });
-      processedFilename = `compressed_${loadedFiles[0].name}`;
+      const origBase = String(loadedFiles[0].name || 'document').replace(/\.pdf$/i, '');
+      processedFilename = `compressed_${origBase}.pdf`;
       const savedPercent = ((1 - processedBlob.size / origSize) * 100).toFixed(2);
       const badgeText = `REDUCED BY ${savedPercent}% (${methodLabel})`;
       document.getElementById('download-info').innerHTML = `
-        <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-xs sm:text-sm font-black inline-block mb-2">${badgeText}</span><br/>
+        <span class="sticker-badge px-3 py-1 rounded bg-brand-lime text-black text-xs sm:text-sm font-black inline-block mb-2">${escapeXml(badgeText)}</span><br/>
         Original: ${formatBytes(origSize)} &rarr; Output: ${formatBytes(processedBlob.size)}
       `;
     }
@@ -4024,13 +4041,14 @@ ${rowsXml}  </sheetData>
     async function runPdfToWord() {
       updateProgress(40, "Parsing layout blocks, headings, and paragraphs...");
       const pdf = await pdfjsLib.getDocument({ data: safePdfData(loadedFiles[0].bytes) }).promise;
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
       let bodyXml = "";
+      let totalBlocks = 0;
 
       for (let i = 1; i <= pdf.numPages; i++) {
         updateProgress(40 + Math.floor((i / pdf.numPages) * 45), `Extracting structured layout from page ${i} of ${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
-        const items = (textContent.items || []).filter(it => (it.str || '').trim());
 
         bodyXml += `
           <w:p>
@@ -4049,59 +4067,42 @@ ${rowsXml}  </sheetData>
           </w:p>
         `;
 
-        // Group PDF text items into Y-sorted visual lines with heading detection
-        const buckets = [];
-        const heights = items.map(it => Math.abs(it.height || it.transform?.[3] || 11)).sort((a, b) => a - b);
-        const medianH = heights.length ? heights[Math.floor(heights.length / 2)] : 11;
-
-        for (const it of items) {
-          const y = it.transform?.[5] ?? 0;
-          const x = it.transform?.[4] ?? 0;
-          const h = Math.abs(it.height || it.transform?.[3] || 11);
-          let b = buckets.find(bk => Math.abs(bk.y - y) <= 4);
-          if (!b) {
-            b = { y, maxH: h, items: [] };
-            buckets.push(b);
-          }
-          if (h > b.maxH) b.maxH = h;
-          b.items.push({ x, w: it.width || 0, str: it.str });
-        }
-
-        buckets.sort((a, b) => b.y - a.y);
-
-        for (const b of buckets) {
-          b.items.sort((a, c) => a.x - c.x);
-          let lineText = '';
-          let prevEnd = null;
-          for (const it of b.items) {
-            const gap = prevEnd === null ? 0 : (it.x - prevEnd);
-            if (prevEnd !== null) {
-              lineText += gap > 14 ? '\t' : gap > 2 ? ' ' : '';
+        if (layoutMod && typeof layoutMod.reconstructPdfPageLayout === 'function') {
+          const layout = layoutMod.reconstructPdfPageLayout(textContent.items || [], { styles: textContent.styles });
+          totalBlocks += layout.blocks.length;
+          for (const blk of layout.blocks) {
+            if (blk.type === 'h1' || blk.type === 'h2' || blk.type === 'h3') {
+              const sz = blk.type === 'h1' ? 32 : (blk.type === 'h2' ? 28 : 24);
+              bodyXml += `<w:p><w:pPr><w:spacing w:before="180" w:after="100" w:line="260" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escapeXml(blk.text)}</w:t></w:r></w:p>`;
+            } else if (blk.type === 'ul' || blk.type === 'ol') {
+              blk.items.forEach((it, idx) => {
+                const prefix = blk.type === 'ol' ? `${idx + 1}. ` : '• ';
+                bodyXml += `<w:p><w:pPr><w:ind w:left="360"/><w:spacing w:before="0" w:after="80"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escapeXml(prefix + it)}</w:t></w:r></w:p>`;
+              });
+            } else if (blk.type === 'pre') {
+              blk.text.split('\n').forEach(ln => {
+                bodyXml += `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${escapeXml(ln)}</w:t></w:r></w:p>`;
+              });
+            } else if (blk.type === 'table') {
+              blk.rows.forEach(r => {
+                bodyXml += `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${escapeXml(r.join('\t'))}</w:t></w:r></w:p>`;
+              });
+            } else {
+              bodyXml += `<w:p><w:pPr><w:spacing w:before="0" w:after="140" w:line="260" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escapeXml(blk.text)}</w:t></w:r></w:p>`;
             }
-            lineText += it.str;
-            prevEnd = it.x + it.w;
           }
-          lineText = lineText.trim();
-          if (!lineText) continue;
-
-          const isHeading = b.maxH >= medianH * 1.22;
-          const szHalfPt = isHeading ? 28 : 22;
-          bodyXml += `
-            <w:p>
-              <w:pPr>
-                <w:spacing w:before="${isHeading ? 180 : 0}" w:after="${isHeading ? 100 : 140}" w:line="260" w:lineRule="auto"/>
-              </w:pPr>
-              <w:r>
-                <w:rPr>
-                  <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
-                  ${isHeading ? '<w:b/>' : ''}
-                  <w:sz w:val="${szHalfPt}"/>
-                </w:rPr>
-                <w:t xml:space="preserve">${escapeXml(lineText)}</w:t>
-              </w:r>
-            </w:p>
-          `;
+        } else {
+          const items = (textContent.items || []).filter(it => (it.str || '').trim());
+          const fallbackText = items.map(it => it.str).join(' ').trim();
+          if (fallbackText) {
+            totalBlocks++;
+            bodyXml += `<w:p><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escapeXml(fallbackText)}</w:t></w:r></w:p>`;
+          }
         }
+      }
+
+      if (totalBlocks === 0) {
+        throw new Error('No extractable text layer found in this PDF. Scanned image-only PDFs require OCR (not yet bundled offline).');
       }
 
       updateProgress(90, "Assembling authentic OpenXML Word document...");
@@ -4161,20 +4162,44 @@ ${rowsXml}  </sheetData>
         text = sanitizeWinAnsi(text, false);
 
         const textWidth = font.widthOfTextAtSize(text, size);
-        const { width, height } = page.getSize();
+        const box = page.getCropBox() || page.getMediaBox() || { x: 0, y: 0, ...page.getSize() };
+        const bx = box.x || 0;
+        const by = box.y || 0;
+        const bw = box.width || page.getSize().width;
+        const bh = box.height || page.getSize().height;
+        const rot = (((page.getRotation()?.angle || 0) % 360) + 360) % 360;
+        const isSideways = rot === 90 || rot === 270;
+        const visW = isSideways ? bh : bw;
+        const visH = isSideways ? bw : bh;
 
-        let x = width - textWidth - 30;
-        let y = 25;
+        let vx = visW - textWidth - 30;
+        let vy = 25;
+        if (pos.includes('left')) vx = 30;
+        else if (pos.includes('center')) vx = (visW - textWidth) / 2;
+        if (pos.includes('top')) vy = visH - 30;
 
-        if (pos.includes('left')) x = 30;
-        else if (pos.includes('center')) x = (width - textWidth) / 2;
-
-        if (pos.includes('top')) y = height - 30;
+        let x = bx + vx;
+        let y = by + vy;
+        let drawRot = 0;
+        if (rot === 90) {
+          x = bx + bw - vy;
+          y = by + vx;
+          drawRot = 90;
+        } else if (rot === 180) {
+          x = bx + bw - vx;
+          y = by + bh - vy;
+          drawRot = 180;
+        } else if (rot === 270) {
+          x = bx + vy;
+          y = by + bh - vx;
+          drawRot = 270;
+        }
 
         page.drawText(text, {
           x, y,
           size,
           font,
+          rotate: PDFLib.degrees(drawRot),
           color: PDFLib.rgb(0.1, 0.1, 0.1)
         });
       }
@@ -4189,6 +4214,7 @@ ${rowsXml}  </sheetData>
     async function runWatermark() {
       const rawWatermark = document.getElementById('watermark-text').value.trim();
       if (!rawWatermark) throw new Error('Enter watermark text before applying.');
+      warnWinAnsiLossIfAny(rawWatermark, 'Watermark');
       const text = sanitizeWinAnsi(rawWatermark, false);
       const opacity = parseFloat(document.getElementById('watermark-opacity').value);
       const angle = parseFloat(document.getElementById('watermark-angle').value);
@@ -4493,13 +4519,16 @@ ${rowsXml}  </sheetData>
         await page.render({ canvasContext: ctx, viewport }).promise;
 
         const pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        const imgW = canvas.width;
+        const imgH = canvas.height;
+        releaseCanvas(canvas);
         const pngBuf = await pngBlob.arrayBuffer();
 
         slidesData.push({
           text: slideText,
           imageBytes: new Uint8Array(pngBuf),
-          imageWidth: canvas.width,
-          imageHeight: canvas.height
+          imageWidth: imgW,
+          imageHeight: imgH
         });
       }
 
@@ -5317,8 +5346,12 @@ ${rowsXml}  </sheetData>
     }
     window.clearModalSearch = clearModalSearch;
 
+    let lastSearchTriggerEl = null;
+
     function openSearchModal() {
       const modal = document.getElementById('search-modal');
+      if (!modal) return;
+      lastSearchTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       const dialog = modal.querySelector('.modal-spring-box');
@@ -5337,8 +5370,13 @@ ${rowsXml}  </sheetData>
 
     function closeSearchModal() {
       const modal = document.getElementById('search-modal');
+      if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      if (lastSearchTriggerEl && document.contains(lastSearchTriggerEl)) {
+        try { lastSearchTriggerEl.focus(); } catch (_) {}
+      }
+      lastSearchTriggerEl = null;
     }
 
     function initSearchBackdrop() {
@@ -5392,6 +5430,22 @@ ${rowsXml}  </sheetData>
       }
 
       if (isModalOpen) {
+        if (e.key === 'Tab') {
+          const focusable = Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+            .filter(el => el.offsetParent !== null);
+          if (focusable.length) {
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+          return;
+        }
         if (e.key === 'ArrowDown') {
           e.preventDefault();
           lockSearchHoverToPointer();
@@ -5468,7 +5522,7 @@ ${rowsXml}  </sheetData>
         omniHtml = `
           <div role="option" onclick="closeSearchModal(); router.navigate('universal')" class="search-result-item p-3.5 rounded-xl border-2 border-black bg-brand-pink/20 hover:bg-brand-pink hover:text-white flex items-center justify-between cursor-pointer transition-colors group mb-2">
             <div class="flex items-center gap-3">
-              <span class="material-symbols-outlined font-black text-xl text-brand-pink group-hover:text-white">all_inclusive</span>
+              ${kitIconHtml('all_inclusive', 'w-5 h-5 text-brand-pink group-hover:text-white shrink-0')}
               <div>
                 <span class="text-sm font-black uppercase">OmniConvert Universal Converter (Word ➔ PDF, etc.)</span>
                 <p class="text-xs font-bold opacity-80 line-clamp-1">Exact 1:1 conversion for Word (.docx), Excel, PowerPoint, Images, Text, and HTML</p>
@@ -5487,13 +5541,13 @@ ${rowsXml}  </sheetData>
       const listHtml = matches.map(t => `
         <div role="option" onclick="closeSearchModal(); router.navigate('${t.id}')" class="search-result-item p-3.5 rounded-xl border-2 border-black hover:bg-brand-lime hover:text-black flex items-center justify-between cursor-pointer transition-colors group">
           <div class="flex items-center gap-3">
-            <span class="material-symbols-outlined font-black text-xl">${t.icon}</span>
+            ${kitIconHtml(t.icon, 'w-5 h-5 shrink-0')}
             <div>
-              <span class="text-sm font-black uppercase">${t.name}</span>
-              <p class="text-xs font-bold opacity-80 line-clamp-1">${t.desc}</p>
+              <span class="text-sm font-black uppercase">${escapeXml(t.name)}</span>
+              <p class="text-xs font-bold opacity-80 line-clamp-1">${escapeXml(t.desc)}</p>
             </div>
           </div>
-          <span class="sticker-badge px-2 py-0.5 rounded bg-black text-white text-[10px] uppercase">${t.category}</span>
+          <span class="sticker-badge px-2 py-0.5 rounded bg-black text-white text-[10px] uppercase">${escapeXml(t.category)}</span>
         </div>
       `).join('');
 
@@ -6058,6 +6112,39 @@ ${rowsXml}  </sheetData>
           </div>
         `;
         container.appendChild(wrapper);
+      } else if (targetFmt === 'html' && sourceFmt === 'pdf') {
+        wrapper.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-black text-xs uppercase text-brand-cyan">
+              ${kitIconHtml('html', 'w-4 h-4')}
+              <span>PDF &rarr; HTML Export Mode</span>
+            </div>
+            <span class="sticker-badge px-2 py-0.5 rounded bg-brand-lime text-black text-[10px] font-black uppercase">100% Offline • Zero External Fonts</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5 sm:col-span-2">
+              <label for="univ-opt-html-mode" class="text-xs font-black uppercase">Conversion Mode</label>
+              <select id="univ-opt-html-mode" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)">
+                <option value="semantic" selected>Semantic Text Mode (Selectable HTML — headings, paragraphs, lists, code, tables)</option>
+                <option value="visual">Visual Page Layout Mode (Embedded page images — preserves exact layout &amp; charts, non-selectable text)</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label for="univ-opt-scale" class="text-xs font-black uppercase">Visual Mode Resolution</label>
+              <select id="univ-opt-scale" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)">
+                <option value="1.25">Compact (1.25x — smaller HTML)</option>
+                <option value="1.5" selected>Balanced (1.5x)</option>
+                <option value="2.0">Sharp (2.0x — larger HTML)</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label for="univ-opt-doc-title" class="text-xs font-black uppercase">Document Title</label>
+              <input type="text" id="univ-opt-doc-title" value="${escapeXml(docDefaultTitle)}" class="w-full bg-black/10 border-2 border-black rounded-lg p-2 text-xs font-bold outline-none" style="color: var(--fg)"/>
+            </div>
+          </div>
+          <p class="text-[11px] font-bold opacity-80">Semantic mode reconstructs lines, paragraphs, headings, lists, and code blocks offline. Scanned image-only PDFs require Visual mode (or OCR).</p>
+        `;
+        container.appendChild(wrapper);
       }
     }
 
@@ -6109,6 +6196,10 @@ ${rowsXml}  </sheetData>
         }
         return;
       }
+
+      const opMgr = (typeof window !== 'undefined' && window.pdfzenOpManager) ? window.pdfzenOpManager : null;
+      const op = opMgr ? opMgr.start(`univ-${src}-${tgt}`) : null;
+      const isCurrentOp = () => !opMgr || !op || opMgr.isCurrent(op);
 
       try {
         // --- 1. PDF ➔ TARGET ---
@@ -6212,15 +6303,21 @@ ${rowsXml}  </sheetData>
           throw new Error(`Format ${src} conversion pipeline not recognized.`);
         }
 
+        if (!isCurrentOp()) return;
         if (!univState.convertedBlob?.size) throw new Error('No output was produced.');
+        if (opMgr && op) opMgr.complete(op, univState.convertedBlob);
         updateUnivProgress(100, "Done!", "Conversion successful!");
         if (univState.downloadTimer) clearTimeout(univState.downloadTimer);
         univState.downloadTimer = setTimeout(() => {
+          if (op && op.signal.aborted) return;
+          if (opMgr && opMgr.current && opMgr.current !== op) return;
           showUnivDownloadStep();
           triggerConfetti();
         }, 300);
 
       } catch (err) {
+        if (!isCurrentOp()) return;
+        if (opMgr && op) opMgr.fail(op, err);
         univState.convertedBlob = null;
         showToast(`Conversion failed: ${err.message}`, "error");
         document.getElementById('univ-progress-step').classList.add('hidden');
@@ -6509,31 +6606,30 @@ ${rowsXml}  </sheetData>
 
     // PPTX to HTML
     async function runUnivPptxToHtml(baseName) {
-      updateUnivProgress(50, "Generating HTML presentation deck...", "Building responsive slide views");
+      updateUnivProgress(50, "Generating HTML presentation deck...", "Building responsive offline slide views");
       const zip = await JSZip.loadAsync(univState.bytes);
       const slides = await parsePptxSlidesText(zip);
-      const html = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8"/>
-<title>${escapeXml(baseName)} — Presentation</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #fff; padding: 40px; margin: 0; }
-  .slide { background: #1e293b; border: 3px solid #000; border-radius: 16px; box-shadow: 6px 6px 0 #000; padding: 32px; margin-bottom: 32px; max-width: 900px; margin-left: auto; margin-right: auto; }
-  h2 { color: #a3e635; margin-top: 0; font-size: 24px; text-transform: uppercase; border-bottom: 2px solid #334155; padding-bottom: 8px; }
-  p { font-size: 16px; line-height: 1.7; color: #e2e8f0; }
-</style>
-</head>
-<body>
-  <h1 style="text-align:center; color:#fb923c; text-transform:uppercase; font-size:32px;">${escapeXml(baseName)}</h1>
-  ${slides.map((s, i) => `
-    <div class="slide">
-      <h2>Slide ${i + 1}</h2>
-      <p>${escapeXml(s).replace(/\n/g, '<br/>')}</p>
-    </div>
-  `).join('\n')}
-</body>
-</html>`;
+      if (!slides.length) {
+        throw new Error('No slides found in this PowerPoint file.');
+      }
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
+      const esc = layoutMod ? layoutMod.escapeHtmlSafe : escapeXml;
+      const slidesHtml = slides.map((s, i) => {
+        const body = String(s || '').trim()
+          ? String(s).split(/\r?\n/).filter(Boolean).map(ln => `<p>${esc(ln)}</p>`).join('\n')
+          : '<p style="opacity:0.75;font-style:italic;">No extractable text found on this slide (it may contain only images, charts, or shapes).</p>';
+        return `<section class="slide"><div class="page-label">Slide ${i + 1} of ${slides.length}</div>${body}</section>`;
+      }).join('\n');
+
+      const html = layoutMod
+        ? layoutMod.buildStandaloneHtmlDoc({
+            title: `${baseName} — Presentation`,
+            subtitle: `${slides.length} slide(s) exported locally (offline, self-contained HTML)`,
+            bodyHtml: slidesHtml,
+            darkDeck: true
+          })
+        : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${esc(baseName)} — Presentation</title></head><body><h1>${esc(baseName)}</h1>${slidesHtml}</body></html>`;
+
       univState.convertedBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
       univState.convertedFilename = `${baseName}.html`;
     }
@@ -6869,22 +6965,9 @@ ${rowsXml}  </sheetData>
 
     // PDF to Word (.docx)
     async function runUnivPdfToDocx(baseName) {
-      updateUnivProgress(40, "Parsing layout & text layers...", "Extracting Unicode text content via PDF.js");
+      updateUnivProgress(40, "Parsing layout & text layers...", "Extracting structured Unicode text content via PDF.js");
       const pdf = await pdfjsLib.getDocument({ data: safePdfData(univState.bytes) }).promise;
-      const paragraphs = [];
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        updateUnivProgress(40 + Math.floor((i / pdf.numPages) * 45), `Reading page ${i} of ${pdf.numPages}...`);
-        const page = await pdf.getPage(i);
-        const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(' ').trim();
-        if (pageText) {
-          paragraphs.push(`--- PAGE ${i} ---`);
-          paragraphs.push(pageText);
-        }
-      }
-
-      updateUnivProgress(90, "Assembling Word (.docx) archive...", "Writing OpenXML structure");
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
       const font = document.getElementById('univ-opt-doc-font')?.value || 'Calibri';
       const docTitle = document.getElementById('univ-opt-doc-title')?.value || baseName;
       const orientation = document.getElementById('univ-opt-orientation')?.value || 'portrait';
@@ -6892,33 +6975,63 @@ ${rowsXml}  </sheetData>
 
       let bodyXml = `
         <w:p>
-          <w:pPr>
-            <w:spacing w:before="0" w:after="240"/>
-          </w:pPr>
+          <w:pPr><w:spacing w:before="0" w:after="240"/></w:pPr>
           <w:r>
             <w:rPr>
               <w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/>
-              <w:b/>
-              <w:sz w:val="32"/>
-              <w:color w:val="0F172A"/>
+              <w:b/><w:sz w:val="32"/><w:color w:val="0F172A"/>
             </w:rPr>
             <w:t xml:space="preserve">${escapeXml(docTitle)}</w:t>
           </w:r>
         </w:p>
       `;
 
-      bodyXml += paragraphs.map(p => `
-        <w:p>
-          <w:r>
-            <w:rPr>
-              <w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/>
-              <w:sz w:val="24"/>
-            </w:rPr>
-            <w:t xml:space="preserve">${escapeXml(p)}</w:t>
-          </w:r>
-        </w:p>
-      `).join('');
+      let extractedBlocks = 0;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        updateUnivProgress(40 + Math.floor((i / pdf.numPages) * 45), `Reading page ${i} of ${pdf.numPages}...`);
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        if (layoutMod && typeof layoutMod.reconstructPdfPageLayout === 'function') {
+          const layout = layoutMod.reconstructPdfPageLayout(textContent.items || [], { styles: textContent.styles });
+          if (layout.hasText) {
+            extractedBlocks += layout.blocks.length;
+            bodyXml += `<w:p><w:pPr><w:spacing w:before="200" w:after="80"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/><w:b/><w:sz w:val="22"/><w:color w:val="64748B"/></w:rPr><w:t xml:space="preserve">Page ${i} of ${pdf.numPages}</w:t></w:r></w:p>`;
+            for (const blk of layout.blocks) {
+              if (blk.type === 'h1' || blk.type === 'h2' || blk.type === 'h3') {
+                const sz = blk.type === 'h1' ? 30 : (blk.type === 'h2' ? 26 : 24);
+                bodyXml += `<w:p><w:pPr><w:spacing w:before="140" w:after="80"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/><w:b/><w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${escapeXml(blk.text)}</w:t></w:r></w:p>`;
+              } else if (blk.type === 'ul' || blk.type === 'ol') {
+                blk.items.forEach((it, idx) => {
+                  const prefix = blk.type === 'ol' ? `${idx + 1}. ` : '• ';
+                  bodyXml += `<w:p><w:pPr><w:ind w:left="360"/><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escapeXml(prefix + it)}</w:t></w:r></w:p>`;
+                });
+              } else if (blk.type === 'pre') {
+                blk.text.split('\n').forEach(ln => {
+                  bodyXml += `<w:p><w:pPr><w:spacing w:after="30"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${escapeXml(ln)}</w:t></w:r></w:p>`;
+                });
+              } else if (blk.type === 'table') {
+                blk.rows.forEach(r => {
+                  bodyXml += `<w:p><w:pPr><w:spacing w:after="50"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${escapeXml(r.join('\t'))}</w:t></w:r></w:p>`;
+                });
+              } else {
+                bodyXml += `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escapeXml(blk.text)}</w:t></w:r></w:p>`;
+              }
+            }
+          }
+        } else {
+          const pageText = (textContent.items || []).map(item => item.str).join(' ').trim();
+          if (pageText) {
+            extractedBlocks++;
+            bodyXml += `<w:p><w:r><w:rPr><w:rFonts w:ascii="${escapeXml(font)}" w:hAnsi="${escapeXml(font)}"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escapeXml(pageText)}</w:t></w:r></w:p>`;
+          }
+        }
+      }
 
+      if (extractedBlocks === 0) {
+        throw new Error('No extractable text layer found in this PDF. Scanned image-only PDFs require OCR (not yet bundled offline).');
+      }
+
+      updateUnivProgress(90, "Assembling Word (.docx) archive...", "Writing OpenXML structure");
       const docxBlob = await createOpenXmlDocxBlob(bodyXml, { orientation, pageSize });
       univState.convertedBlob = docxBlob;
       univState.convertedFilename = `${baseName}.docx`;
@@ -6949,6 +7062,7 @@ ${rowsXml}  </sheetData>
         await page.render({ canvasContext: ctx, viewport }).promise;
 
         const blob = await new Promise(resolve => canvas.toBlob(resolve, mimeType, quality));
+        releaseCanvas(canvas);
         univState.convertedBlob = blob;
         univState.convertedFilename = `${baseName}_page_1.${ext}`;
       } else {
@@ -6968,6 +7082,7 @@ ${rowsXml}  </sheetData>
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const pageBlob = await new Promise(resolve => canvas.toBlob(resolve, mimeType, quality));
+          releaseCanvas(canvas);
           zip.file(`page_${i}.${ext}`, pageBlob);
         }
         updateUnivProgress(95, "Packaging ZIP archive...");
@@ -6979,58 +7094,117 @@ ${rowsXml}  </sheetData>
 
     // PDF to Plain Text (.txt)
     async function runUnivPdfToTxt(baseName) {
-      updateUnivProgress(40, "Extracting text layers...");
+      updateUnivProgress(40, "Extracting structured text layers...");
       const pdf = await pdfjsLib.getDocument({ data: safePdfData(univState.bytes) }).promise;
-      let text = "";
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
+      const sections = [];
 
       for (let i = 1; i <= pdf.numPages; i++) {
-        updateUnivProgress(40 + Math.floor((i / pdf.numPages) * 50), `Extracting page ${i}...`);
+        updateUnivProgress(40 + Math.floor((i / pdf.numPages) * 50), `Extracting page ${i} of ${pdf.numPages}...`);
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(' ');
-        text += `=== PAGE ${i} ===\n\n${pageText}\n\n`;
+        let pageText = '';
+        if (layoutMod && typeof layoutMod.reconstructPdfPageLayout === 'function') {
+          const layout = layoutMod.reconstructPdfPageLayout(textContent.items || [], { styles: textContent.styles });
+          pageText = layoutMod.layoutToPlainText(layout.blocks);
+        } else {
+          pageText = (textContent.items || []).map(item => item.str + (item.hasEOL ? '\n' : '')).join('').trim();
+        }
+        if (pageText) {
+          sections.push(`=== PAGE ${i} OF ${pdf.numPages} ===\n\n${pageText}`);
+        }
       }
 
-      univState.convertedBlob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      if (!sections.length) {
+        throw new Error('No extractable text layer found in this PDF. Scanned image-only PDFs require OCR (not yet bundled offline).');
+      }
+
+      univState.convertedBlob = new Blob([sections.join('\n\n') + '\n'], { type: 'text/plain;charset=utf-8' });
       univState.convertedFilename = `${baseName}.txt`;
     }
 
-    // PDF to HTML (.html)
+    // PDF to HTML (.html) — Semantic Text Mode or Visual Page Layout Mode (100% Offline)
     async function runUnivPdfToHtml(baseName) {
-      updateUnivProgress(40, "Extracting text into semantic layout...");
+      const mode = document.getElementById('univ-opt-html-mode')?.value || 'semantic';
+      const titleInput = (document.getElementById('univ-opt-doc-title')?.value || '').trim() || baseName;
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
+      const esc = layoutMod ? layoutMod.escapeHtmlSafe : escapeXml;
       const pdf = await pdfjsLib.getDocument({ data: safePdfData(univState.bytes) }).promise;
-      let pagesHtml = "";
+      let pagesHtml = '';
 
-      for (let i = 1; i <= pdf.numPages; i++) {
-        updateUnivProgress(40 + Math.floor((i / pdf.numPages) * 50), `Processing page ${i}...`);
-        const page = await pdf.getPage(i);
-        const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(' ');
-        pagesHtml += `
-          <div class="pdf-page" style="background:#ffffff; border:3px solid #000; box-shadow:5px 5px 0px #000; border-radius:16px; padding:32px; margin-bottom:24px;">
-            <div style="font-size:11px; font-weight:800; color:#f43f5e; text-transform:uppercase; margin-bottom:12px;">PAGE ${i} OF ${pdf.numPages}</div>
-            <p style="font-size:15px; line-height:1.7; color:#1e293b; white-space:pre-wrap;">${escapeXml(pageText)}</p>
-          </div>
-        `;
+      if (mode === 'visual') {
+        const scale = Math.min(2.5, Math.max(0.75, parseFloat(document.getElementById('univ-opt-scale')?.value || '1.5') || 1.5));
+        updateUnivProgress(30, "Rendering visual layout pages...", `Embedding ${pdf.numPages} page(s) at ${scale}x scale`);
+        for (let i = 1; i <= pdf.numPages; i++) {
+          updateUnivProgress(30 + Math.floor((i / pdf.numPages) * 60), `Rendering page ${i} of ${pdf.numPages}...`);
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const imgDataUri = canvas.toDataURL('image/jpeg', 0.88);
+          releaseCanvas(canvas);
+          pagesHtml += `
+    <section class="pdf-page" data-page="${i}" style="padding:14px;">
+      <div class="page-label">Page ${i} of ${pdf.numPages}</div>
+      <img src="${imgDataUri}" alt="Page ${i} of ${esc(titleInput)}" style="width:100%;height:auto;border:1px solid var(--border);"/>
+    </section>`;
+        }
+        const htmlContent = layoutMod
+          ? layoutMod.buildStandaloneHtmlDoc({
+              title: titleInput,
+              subtitle: `${pdf.numPages} page(s) • Visual Page Layout Mode (offline self-contained HTML)`,
+              notice: 'Visual Page Layout Mode preserves exact layout, tables, charts, and styling by embedding rendered page images. Text inside visual page images is not selectable; choose Semantic Text Mode for selectable text.',
+              bodyHtml: pagesHtml
+            })
+          : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${esc(titleInput)}</title></head><body><h1>${esc(titleInput)}</h1>${pagesHtml}</body></html>`;
+        univState.convertedBlob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        univState.convertedFilename = `${baseName}.html`;
+        return;
       }
 
-      const htmlContent = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>${escapeXml(baseName)} — PDFZen Export</title>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet"/>
-  <style>
-    body { font-family: 'Space Grotesk', sans-serif; background: #faf5ee; color: #0f172a; padding: 40px 20px; max-width: 800px; margin: 0 auto; }
-    h1 { font-weight: 800; text-transform: uppercase; border-bottom: 4px solid #000; padding-bottom: 12px; margin-bottom: 24px; }
-  </style>
-</head>
-<body>
-  <h1>${escapeXml(baseName)}</h1>
-  ${pagesHtml}
-</body>
-</html>`;
+      // Semantic Text Mode (default)
+      updateUnivProgress(35, "Reconstructing headings, paragraphs, lists & code blocks...");
+      let pagesWithText = 0;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        updateUnivProgress(35 + Math.floor((i / pdf.numPages) * 55), `Processing page ${i} of ${pdf.numPages}...`);
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        if (layoutMod && typeof layoutMod.reconstructPdfPageLayout === 'function') {
+          const layout = layoutMod.reconstructPdfPageLayout(textContent.items || [], { styles: textContent.styles });
+          if (layout.hasText && layout.blocks.length) {
+            pagesWithText++;
+            pagesHtml += `
+    <section class="pdf-page" data-page="${i}">
+      <div class="page-label">Page ${i} of ${pdf.numPages}</div>
+      ${layoutMod.layoutToHtml(layout.blocks, esc)}
+    </section>`;
+          }
+        } else {
+          const raw = (textContent.items || []).map(item => item.str + (item.hasEOL ? '\n' : '')).join('').trim();
+          if (raw) {
+            pagesWithText++;
+            const paras = raw.split(/\n{2,}/).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br/>')}</p>`).join('\n');
+            pagesHtml += `<section class="pdf-page" data-page="${i}"><div class="page-label">Page ${i} of ${pdf.numPages}</div>${paras}</section>`;
+          }
+        }
+      }
+
+      if (pagesWithText === 0) {
+        throw new Error('This PDF contains no selectable text layer (it appears empty or scanned-image only). Scanned PDFs require OCR to extract text — switch to "Visual Page Layout Mode" to export page images into HTML.');
+      }
+
+      const htmlContent = layoutMod
+        ? layoutMod.buildStandaloneHtmlDoc({
+            title: titleInput,
+            subtitle: `${pagesWithText} of ${pdf.numPages} page(s) with selectable text • Semantic Text Mode (offline self-contained HTML)`,
+            bodyHtml: pagesHtml
+          })
+        : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${esc(titleInput)}</title></head><body><h1>${esc(titleInput)}</h1>${pagesHtml}</body></html>`;
 
       univState.convertedBlob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
       univState.convertedFilename = `${baseName}.html`;
@@ -7375,29 +7549,32 @@ ${rowsXml}  </sheetData>
     }
 
     async function runUnivDocxToHtml(baseName) {
-      updateUnivProgress(40, "Transforming DOCX paragraphs to HTML...");
+      updateUnivProgress(40, "Transforming DOCX structure to offline HTML...");
       const zip = await JSZip.loadAsync(univState.bytes);
       const docXmlFile = zip.file("word/document.xml");
       if (!docXmlFile) throw new Error("Invalid .docx file.");
       const docXml = await docXmlFile.async("text");
-      const paragraphs = extractDocxParagraphs(docXml);
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
+      const esc = layoutMod ? layoutMod.escapeHtmlSafe : escapeXml;
 
-      const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <title>${escapeXml(baseName)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet"/>
-  <style>
-    body { font-family: 'Space Grotesk', sans-serif; background: #faf5ee; color: #0f172a; padding: 40px 20px; max-width: 800px; margin: 0 auto; line-height: 1.6; }
-    p { margin-bottom: 16px; background: #fff; padding: 14px 18px; border: 2px solid #000; box-shadow: 3px 3px 0px #000; border-radius: 12px; }
-  </style>
-</head>
-<body>
-  <h1 style="font-weight: 800; text-transform: uppercase;">${escapeXml(baseName)}</h1>
-  ${paragraphs.map(p => `<p>${escapeXml(p)}</p>`).join('\n')}
-</body>
-</html>`;
+      let innerHtml = '';
+      if (layoutMod && typeof layoutMod.extractDocxBlocks === 'function') {
+        const blocks = layoutMod.extractDocxBlocks(docXml);
+        if (!blocks.length) throw new Error('No readable content found in Word document.');
+        innerHtml = `<article class="doc-card">${layoutMod.layoutToHtml(blocks, esc)}</article>`;
+      } else {
+        const paragraphs = extractDocxParagraphs(docXml);
+        if (!paragraphs.length) throw new Error('No readable text paragraphs found in Word document.');
+        innerHtml = `<article class="doc-card">${paragraphs.map(p => `<p>${esc(p)}</p>`).join('\n')}</article>`;
+      }
+
+      const html = layoutMod
+        ? layoutMod.buildStandaloneHtmlDoc({
+            title: baseName,
+            subtitle: 'Exported from Word (.docx) • Offline self-contained HTML',
+            bodyHtml: innerHtml
+          })
+        : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${esc(baseName)}</title></head><body><h1>${esc(baseName)}</h1>${innerHtml}</body></html>`;
 
       univState.convertedBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
       univState.convertedFilename = `${baseName}.html`;
@@ -7760,35 +7937,35 @@ ${rowsXml}  </sheetData>
       univState.convertedFilename = `${baseName}.docx`;
     }
 
-    // Text to HTML
+    // Text / Markdown / HTML to self-contained offline HTML
     async function runUnivTextToHtml(srcFormat, baseName) {
-      updateUnivProgress(40, "Converting text to styled HTML...");
+      updateUnivProgress(40, "Converting text to offline styled HTML...");
       const text = new TextDecoder().decode(univState.bytes);
-      const lines = text.split(/\r?\n/);
+      const layoutMod = (typeof window !== 'undefined' && window.KitPdfTextLayout) ? window.KitPdfTextLayout : null;
+      const esc = layoutMod ? layoutMod.escapeHtmlSafe : escapeXml;
+      let bodyHtml = '';
 
-      const bodyHtml = lines.map(line => {
-        if (line.startsWith('# ')) return `<h1 style="font-weight:800; text-transform:uppercase; border-bottom:3px solid #000; padding-bottom:8px;">${escapeXml(line.slice(2))}</h1>`;
-        if (line.startsWith('## ')) return `<h2 style="font-weight:700; margin-top:20px;">${escapeXml(line.slice(3))}</h2>`;
-        if (line.startsWith('### ')) return `<h3 style="font-weight:700;">${escapeXml(line.slice(4))}</h3>`;
-        if (!line.trim()) return `<br/>`;
-        return `<p style="margin-bottom:12px; line-height:1.7;">${escapeXml(line)}</p>`;
-      }).join('\n');
+      if (srcFormat === 'md' && typeof window !== 'undefined' && window.KitParsers && typeof window.KitParsers.markdownToHtml === 'function') {
+        bodyHtml = `<article class="doc-card">${window.KitParsers.markdownToHtml(text)}</article>`;
+      } else if (srcFormat === 'html') {
+        // Export source safely escaped so untrusted scripts cannot execute when opened
+        bodyHtml = `<article class="doc-card"><p class="page-label">Escaped HTML Source (Safe Preview)</p><pre><code>${esc(text)}</code></pre></article>`;
+      } else {
+        const blocks = text.replace(/\r\n/g, '\n').split(/\n{2,}/)
+          .map(p => p.trim())
+          .filter(Boolean)
+          .map(p => `<p>${esc(p).replace(/\n/g, '<br/>')}</p>`)
+          .join('\n');
+        bodyHtml = `<article class="doc-card">${blocks || '<p>(Empty document)</p>'}</article>`;
+      }
 
-      const fullHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>${escapeXml(baseName)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet"/>
-  <style>
-    body { font-family: 'Space Grotesk', sans-serif; background: #faf5ee; color: #0f172a; padding: 40px 20px; max-width: 800px; margin: 0 auto; }
-  </style>
-</head>
-<body>
-  ${bodyHtml}
-</body>
-</html>`;
+      const fullHtml = layoutMod
+        ? layoutMod.buildStandaloneHtmlDoc({
+            title: baseName,
+            subtitle: `Exported from ${String(srcFormat || 'txt').toUpperCase()} • Offline self-contained HTML`,
+            bodyHtml
+          })
+        : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>${esc(baseName)}</title></head><body><h1>${esc(baseName)}</h1>${bodyHtml}</body></html>`;
 
       univState.convertedBlob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
       univState.convertedFilename = `${baseName}.html`;
@@ -7942,6 +8119,33 @@ ${rowsXml}  </sheetData>
         }
       }
       return out;
+    }
+
+    function detectWinAnsiLoss(str) {
+      if (str == null) return [];
+      const s = String(str);
+      const lost = new Set();
+      for (const ch of s) {
+        if (ch === '\n' || ch === '\r' || ch === '\t') continue;
+        const code = ch.codePointAt(0);
+        if (code < 32) continue;
+        if (code > 255 || !WIN_ANSI_SET[code]) {
+          lost.add(ch);
+          if (lost.size >= 8) break;
+        }
+      }
+      return Array.from(lost);
+    }
+
+    function warnWinAnsiLossIfAny(str, contextLabel = 'PDF export') {
+      const lost = detectWinAnsiLoss(str);
+      if (!lost.length) return false;
+      const sample = lost.join(' ');
+      const msg = `${contextLabel}: Standard PDF fonts cannot embed non-Latin/Unicode glyphs (${sample}). They will be transliterated or replaced with "?".`;
+      try {
+        if (typeof showToast === 'function') showToast(msg, 'error');
+      } catch (_) {}
+      return true;
     }
 
     // Defensive protection: patch PDFLib.PDFPage.prototype.drawText and PDFLib.PDFFont.prototype.widthOfTextAtSize
@@ -8244,6 +8448,9 @@ ${rowsXml}  </sheetData>
       drawTableHeader(currentPage, y);
       y -= headerHeight;
 
+      const maxBodyHeight = Math.max(40, pageHeight - margin - headerHeight - (margin + 15));
+      const maxLinesPerChunk = Math.max(1, Math.floor((maxBodyHeight - 10) / 10));
+
       for (let r = 0; r < rows.length; r++) {
         const row = rows[r] || [];
         const wrappedCells = [];
@@ -8253,39 +8460,45 @@ ${rowsXml}  </sheetData>
           wrappedCells.push(lines);
           if (lines.length > maxLines) maxLines = lines.length;
         }
-        const rowH = Math.max(20, maxLines * 10 + 10);
 
-        if (y - rowH < margin + 15) {
-          currentPage = doc.addPage([pageWidth, pageHeight]);
-          y = pageHeight - margin - 15;
-          drawTableHeader(currentPage, y);
-          y -= headerHeight;
-        }
+        // Split extra-tall rows cleanly across continuation pages instead of overflowing bottom margin
+        for (let startLine = 0; startLine < maxLines; startLine += maxLinesPerChunk) {
+          const chunkLines = Math.min(maxLinesPerChunk, maxLines - startLine);
+          const rowH = Math.max(20, chunkLines * 10 + 10);
 
-        const isEven = r % 2 === 0;
-        currentPage.drawRectangle({
-          x: margin,
-          y: y - rowH,
-          width: tableWidth,
-          height: rowH,
-          color: isEven ? PDFLib.rgb(0.97, 0.98, 1.0) : PDFLib.rgb(1, 1, 1),
-          borderColor: PDFLib.rgb(0.85, 0.85, 0.88),
-          borderWidth: 1
-        });
+          if (y - rowH < margin + 15) {
+            currentPage = doc.addPage([pageWidth, pageHeight]);
+            y = pageHeight - margin - 15;
+            drawTableHeader(currentPage, y);
+            y -= headerHeight;
+          }
 
-        for (let c = 0; c < colCount; c++) {
-          const cellX = margin + (c * colWidth) + 5;
-          wrappedCells[c].forEach((ln, li) => {
-            currentPage.drawText(ln, {
-              x: cellX,
-              y: y - 12 - (li * 10),
-              size: 8,
-              font,
-              color: PDFLib.rgb(0.1, 0.1, 0.15)
-            });
+          const isEven = r % 2 === 0;
+          currentPage.drawRectangle({
+            x: margin,
+            y: y - rowH,
+            width: tableWidth,
+            height: rowH,
+            color: isEven ? PDFLib.rgb(0.97, 0.98, 1.0) : PDFLib.rgb(1, 1, 1),
+            borderColor: PDFLib.rgb(0.85, 0.85, 0.88),
+            borderWidth: 1
           });
+
+          for (let c = 0; c < colCount; c++) {
+            const cellX = margin + (c * colWidth) + 5;
+            const slice = wrappedCells[c].slice(startLine, startLine + chunkLines);
+            slice.forEach((ln, li) => {
+              currentPage.drawText(ln, {
+                x: cellX,
+                y: y - 12 - (li * 10),
+                size: 8,
+                font,
+                color: PDFLib.rgb(0.1, 0.1, 0.15)
+              });
+            });
+          }
+          y -= rowH;
         }
-        y -= rowH;
       }
 
       return await doc.save();
@@ -8404,3 +8617,9 @@ ${rowsXml}  </sheetData>
       return await doc.save();
     }
     window.generateTextPdf = generateTextPdf;
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }

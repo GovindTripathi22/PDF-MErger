@@ -158,6 +158,9 @@
       outputLabel: 'Output Result',
       actionLabel: `Run ${tool.name}`,
       outputFilename: id.includes('markdown-to-html') ? 'output.html' : id.includes('markdown') ? 'output.md' : `${id}.txt`,
+      controlsHtml: id === 'find-replace'
+        ? `<div class="flex flex-wrap items-center gap-4 text-xs font-bold"><label class="flex items-center gap-1.5"><input type="checkbox" id="k-fr-regex"/> Regex mode</label><label class="flex items-center gap-1.5"><input type="checkbox" id="k-fr-case" checked/> Case-sensitive</label></div>`
+        : '',
       transformFn: async (a, b) => {
         const lines = String(a || '').replace(/\r\n/g, '\n').split('\n');
         switch (id) {
@@ -289,8 +292,11 @@
             const spec = String(b ?? '');
             const sepIdx = spec.indexOf('=>');
             const find = sepIdx >= 0 ? spec.slice(0, sepIdx).trimEnd() : spec;
-            const rep = sepIdx >= 0 ? spec.slice(sepIdx + 2) : '';
+            const rawRep = sepIdx >= 0 ? spec.slice(sepIdx + 2) : '';
+            const rep = rawRep.startsWith(' ') ? rawRep.slice(1) : rawRep;
             if (!find) return a;
+            const useRegex = Boolean(document.getElementById('k-fr-regex')?.checked);
+            const caseSensitive = document.getElementById('k-fr-case')?.checked !== false;
             if (find.startsWith('/') && find.lastIndexOf('/') > 0) {
               const lastSlash = find.lastIndexOf('/');
               const pattern = find.slice(1, lastSlash);
@@ -300,7 +306,14 @@
                 return a.replace(re, rep);
               }
             }
-            return a.split(find).join(rep.startsWith(' ') ? rep.slice(1) : rep);
+            if (useRegex) {
+              return a.replace(new RegExp(find, caseSensitive ? 'g' : 'gi'), rep);
+            }
+            if (!caseSensitive) {
+              const escRe = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              return a.replace(new RegExp(escRe, 'gi'), rep);
+            }
+            return a.split(find).join(rep);
           }
           case 'line-numbers': return lines.map((l, i) => `${String(i + 1).padStart(3, ' ')} | ${l}`).join('\n');
           case 'whitespace-visualizer': return a.replace(/ /g, '·').replace(/\t/g, '→   ').replace(/\u00A0/g, '[NBSP]').replace(/\n/g, '↵\n');

@@ -2,6 +2,21 @@
 
 All notable engineering changes to PDFZen are documented in this file.
 
+## [Unreleased] — 2026-12-22 Master Remediation Pass
+### Added
+- Shared UMD layout reconstruction helper `js/utils/pdf-text-layout.js` (`KitPdfTextLayout`): font-height-aware Y-bucketing, gap-aware text joining (preventing mid-word splits), heading/list/code/table detection, `extractDocxBlocks`, `buildStandaloneHtmlDoc` (zero external CDNs, responsive, `@media print`, dark-mode safe, `overflow-wrap: anywhere`), and `estimateCanvasMemory`.
+- Explicit **Semantic Text Mode** and **Visual Page Layout Mode** selector in OmniConvert `PDF → HTML` (`univ-opt-html-mode`).
+- Pre-export `detectWinAnsiLoss()` / `warnWinAnsiLossIfAny()` warning helper and `releaseCanvas(canvas)` cleanup helper in `js/core/app-core.js`.
+- 5 new regression tests in `tests/core-logic.test.js` (`32/32` passing).
+
+### Fixed
+- **Offline HTML/Text Exporters (`PDF2.1.html` Defect)**: Rewrote `runUnivPdfToHtml()`, `runUnivPdfToTxt()`, `runUnivPdfToDocx()`, `runPdfToWord()`, `runUnivDocxToHtml()`, `runUnivTextToHtml()`, and `runUnivPptxToHtml()` to reuse structured layout reconstruction, reject empty/scanned-only PDFs clearly in Semantic mode, delegate `md` to `KitParsers.markdownToHtml()`, escape XSS payloads, and eliminate all `fonts.googleapis.com` / `fonts.gstatic.com` links across both exported documents and `index.html`.
+- **Live Browser Bugs Caught in E2E**:
+  - Fixed `executeUniversalConversion()` download timer exiting early after `opMgr.complete(op)` cleared `current` (checked `!op.signal.aborted` and `opMgr.current !== op`).
+  - Fixed top-level TDZ `ReferenceError` on direct core tool deep-links (e.g., `/page-numbers`) by moving `init()` invocation to the end of `js/core/app-core.js` after `activeRedactions` and `WIN_ANSI_SET`/`UNICODE_TO_WINANSI_MAP` initialize.
+  - Fixed `markdownToHtml()` in `js/utils/parsers.js` to accept single-dash GFM table separators (`| - | - |`) and handle balanced parentheses in safe URL neutralization without leaving stray `)`.
+- **Icons, A11y, PDF & Engine Polish**: Migrated all 40 dynamic `material-symbols-outlined` spans in `js/core/app-core.js` to inline SVG (`KitIcons.svg`), wired `window.pdfzenOpManager`, added `Ctrl+K` modal focus trap/restoration, `prefers-reduced-motion` scroll behavior, CropBox + rotation (`0/90/180/270`) support in `runPageNumbers()`, tall-row page splitting in `generateTablePdf()`, and bumped `sw.js` to `pdfzen-shell-v5` (precaching `/js/utils/pdf-text-layout.js`). Enhanced `remove-silence`, `stereo-to-mono`, `gif-maker`, `hex-viewer` (4 KB paginated `file.slice()`), `find-replace` (Regex/Case-sensitive checkboxes), and `fancy-text-generator` copy (`22 Unicode styles`).
+
 ## [Unreleased] — Branch `feat/audit-5f02ae3-remediation` (from `5f02ae3`)
 ### Fixed
 - **Critical Runtime & Regressions**: Fixed undeclared `outEl` `ReferenceError` in `js/engines/engine-social.js` and rendered real preview-only CSS safe-area guide overlays (never baked into PNG). Removed fake utility fallback `default: return 'Computed ... OK'` in `js/engines/engine-utilities.js` (now throws). Fixed `setRotateAngle(deg, btn)` implicit global `event` usage and corrected `+270° CW (90° CCW)` label in `js/core/app-core.js`.

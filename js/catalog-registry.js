@@ -3281,7 +3281,7 @@
     "theme": "card-theme-pink",
     "accentBg": "bg-brand-pink",
     "badge": "TEXT",
-    "desc": "30 Unicode styles: bold, script, bubbles, upside-down, that paste anywhere",
+    "desc": "22 Unicode styles: bold, script, bubbles, upside-down, that paste anywhere",
     "engine": "KitTextEngine"
   },
   {

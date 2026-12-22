@@ -15,13 +15,34 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
   function svgIcon(name, cls = '', opts = {}) {
     return window.KitIcons ? window.KitIcons.svg(name, cls, opts) : `<span class="material-symbols-outlined ${cls}">${esc(name)}</span>`;
   }
+  function getScrollBehavior() {
+    try {
+      return (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+    } catch (_) { return 'auto'; }
+  }
 
   const HOME_META = {
     title: 'PDFZen — 572+ Free Browser Tools (PDF, Image, Audio, Dev & Converter)',
     desc: 'Free privacy-first browser suite with 572+ tools for PDF merge/split/compress/sign, images, audio/video, developer formatters, cryptography, and OmniConvert with zero server uploads.'
   };
 
-  function updateSeoHead(route, toolObj) {
+  const HUB_SLUGS = {
+    pdf: 'pdf-tools',
+    images: 'image-tools',
+    developer: 'developer-tools',
+    utilities: 'utility-tools',
+    text: 'text-tools',
+    media: 'audio-video-tools',
+    design: 'design-tools',
+    data: 'data-tools',
+    business: 'business-tools',
+    security: 'security-tools',
+    social: 'social-media-tools',
+    files: 'file-tools'
+  };
+  const CAT_BY_HUB_SLUG = Object.fromEntries(Object.entries(HUB_SLUGS).map(([k, v]) => [v, k]));
+
+  function updateSeoHead(route, toolObj, hubMeta) {
     try {
       const origin = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? window.location.origin : 'https://pdfzen.org';
       let title = HOME_META.title;
@@ -32,6 +53,11 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         title = 'OmniConvert Universal File Converter (Free, In-Browser) — PDFZen';
         desc = 'Convert Word (.docx), PDF, Excel, CSV, Markdown, HTML, JSON, and images cleanly in local browser RAM with zero server uploads.';
         cleanPath = '/universal';
+      } else if (hubMeta) {
+        const displayName = /\b(tools|suite|media)\b/i.test(hubMeta.name) ? hubMeta.name : `${hubMeta.name} Tools`;
+        title = `Free ${displayName} Online (${hubMeta.count}+ Tools, No Upload) — PDFZen`;
+        desc = `Use ${hubMeta.count}+ free ${displayName.toLowerCase()} directly in browser RAM with zero server uploads, zero ads, and zero watermarks.`;
+        cleanPath = `/${hubMeta.slug}`;
       } else if (toolObj) {
         title = `${toolObj.name} Free Online (No Upload, In-Browser) — PDFZen`;
         desc = `${toolObj.desc} Processed locally in your browser memory with no server uploads; capacity depends on device memory.`;
@@ -254,6 +280,18 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         </button>`;
     }
 
+    // Populate real crawlable Category Hub strip linking all 12 dedicated hubs
+    const hubStrip = document.getElementById('category-hub-strip');
+    if (hubStrip) {
+      hubStrip.innerHTML = `<span class="text-[10px] uppercase opacity-70 shrink-0 mr-1" style="color: var(--muted);">Hub Guides:</span>` +
+        catsMeta.filter(c => c.id !== 'all' && HUB_SLUGS[c.id]).map(c => {
+          const slug = HUB_SLUGS[c.id];
+          return `<a href="/${slug}" onclick="event.preventDefault(); window.router.navigate('${slug}')"
+            class="px-2.5 py-1 rounded-lg border whitespace-nowrap shrink-0 font-bold hover:border-brand-yellow transition-colors"
+            style="background-color: var(--card-bg); border-color: var(--border-color); color: var(--fg);">${esc(c.name)} (${counts[c.id] || 0})</a>`;
+        }).join('');
+    }
+
     // Update UI Total Count Displays dynamically
     const totalCountEl = document.getElementById('nav-tools-count');
     if (totalCountEl) totalCountEl.innerText = `Tools (${allTools.length})`;
@@ -384,7 +422,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         if (targetCard && targetCard !== active) {
           e.preventDefault();
           targetCard.focus({ preventScroll: true });
-          targetCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          targetCard.scrollIntoView({ block: 'nearest', behavior: getScrollBehavior() });
         }
       });
     }
@@ -481,7 +519,35 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
       applyGridFilters();
     };
 
+    let gridFilterRaf = 0;
     window.filterGridByQuery = function () {
+      if (gridFilterRaf) cancelAnimationFrame(gridFilterRaf);
+      gridFilterRaf = requestAnimationFrame(() => {
+        gridFilterRaf = 0;
+        applyGridFilters();
+      });
+    };
+
+    // Quick '/' shortcut to focus the tool filter input from anywhere on homepage
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+      if (window.currentRoute !== 'home') return;
+      const inp = document.getElementById('grid-search-input');
+      if (inp) {
+        e.preventDefault();
+        inp.focus();
+        inp.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' });
+      }
+    });
+
+    window.applyQuickSearchChip = function (term) {
+      const inp = document.getElementById('grid-search-input');
+      if (inp) {
+        inp.value = term;
+        inp.focus();
+      }
       applyGridFilters();
     };
 
@@ -495,7 +561,12 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
       }
 
       const favSet = new Set(window.getFavorites ? window.getFavorites() : []);
-      const cards = document.querySelectorAll('#tools-grid > .tool-item-card');
+      const ranker = window.KitSearchRank;
+      const matchedOrder = q && ranker
+        ? new Map(ranker.rankTools(allTools, q).map((t, i) => [t.id, i]))
+        : null;
+
+      const cards = Array.from(document.querySelectorAll('#tools-grid > .tool-item-card'));
       let vis = 0;
       cards.forEach(card => {
         const tid = card.getAttribute('data-tool-id');
@@ -504,16 +575,22 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         const catMatch = activeCat === 'all' || c1 === activeCat || c2 === activeCat || (activeCat === 'favorites' && favSet.has(tid));
         let textMatch = true;
         if (q) {
-          const tObj = allMap.get(tid);
-          textMatch = tObj
-            ? (tObj.name.toLowerCase().includes(q) || tObj.desc.toLowerCase().includes(q) || tObj.id.includes(q) || String(tObj.category || '').toLowerCase().includes(q))
-            : card.innerText.toLowerCase().includes(q);
+          if (matchedOrder) {
+            textMatch = matchedOrder.has(tid);
+          } else {
+            const tObj = allMap.get(tid);
+            textMatch = tObj
+              ? (tObj.name.toLowerCase().includes(q) || tObj.desc.toLowerCase().includes(q) || tObj.id.includes(q) || String(tObj.category || '').toLowerCase().includes(q))
+              : card.innerText.toLowerCase().includes(q);
+          }
         }
         if (catMatch && textMatch) {
           card.style.display = 'flex';
+          card.style.order = matchedOrder ? String(matchedOrder.get(tid)) : '';
           vis++;
         } else {
           card.style.display = 'none';
+          card.style.order = '';
         }
       });
 
@@ -527,12 +604,20 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
           const desc = isFavEmpty
             ? 'Tap the star icon on any tool card to pin your go-to utilities here.'
             : `No tools matched ${q ? `"${esc(rawQ.trim())}"` : 'this category filter'} across ${allTools.length} tools.`;
+          const suggestions = isFavEmpty ? '' : `
+            <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[11px]">
+              <span class="opacity-70 font-mono">Try:</span>
+              ${['Merge PDF', 'Compress Image', 'JSON Formatter', 'QR Generator'].map(s =>
+                `<button type="button" onclick="window.applyQuickSearchChip('${s}')" class="px-2.5 py-1 rounded-lg border font-bold hover:border-brand-yellow" style="background-color: var(--card-bg); border-color: var(--border-color); color: var(--fg);">${s}</button>`
+              ).join('')}
+            </div>`;
           emptyStateEl.innerHTML = `
             <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-yellow text-black border-3 border-black boxy-shadow flex items-center justify-center">
               ${svgIcon(isFavEmpty ? 'star' : 'search', 'w-7 h-7')}
             </div>
             <h3 class="text-xl sm:text-2xl font-black uppercase font-dotmatrix">${title}</h3>
             <p class="text-xs sm:text-sm font-bold opacity-80 max-w-md mx-auto">${desc}</p>
+            ${suggestions}
             <div class="pt-2">
               <button type="button" id="grid-reset-filters-btn" onclick="window.resetGridFilters()" class="btn-boxy btn-primary-nothing px-6 py-2.5 bg-brand-yellow text-black text-xs font-black inline-flex items-center gap-2">
                 ${svgIcon('rotate-ccw', 'w-4 h-4')}
@@ -568,6 +653,8 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
       let matches;
       if (!q) {
         matches = allTools.slice(0, 30);
+      } else if (window.KitSearchRank) {
+        matches = window.KitSearchRank.rankTools(allTools, q, 50);
       } else {
         const scored = [];
         for (const t of allTools) {
@@ -704,6 +791,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
       if (window.closeMobileDrawer) window.closeMobileDrawer();
       const cleaned = String(rawTarget || '').replace(/^#\/?/, '').replace(/^tool-/, '').trim();
       const target = aliases[cleaned] || cleaned || 'home';
+      const hubCatId = CAT_BY_HUB_SLUG[target] || null;
       const kitView = document.getElementById('view-kit-tool');
       const extTool = extTools.find(t => t.id === target);
       const favBtn = document.getElementById('kit-tool-fav-btn');
@@ -746,9 +834,38 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
             void kitView.offsetWidth;
             kitView.classList.add('view-enter');
           }
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: getScrollBehavior() });
           return;
         }
+      }
+
+      // Handle 12 dedicated Category Hub pages cleanly
+      if (hubCatId) {
+        if (typeof window.kitCleanupCurrent === 'function') {
+          try { window.kitCleanupCurrent(); } catch (_) {}
+          window.kitCleanupCurrent = null;
+        }
+        if (kitView) kitView.classList.add('hidden');
+        origNavigate('home', false);
+        window.currentRoute = target;
+        const catInfo = catsMeta.find(c => c.id === hubCatId) || { id: hubCatId, name: hubCatId };
+        const pill = document.querySelector(`.ext-cat-pill[onclick*="'${hubCatId}'"]`);
+        window.filterCategory(hubCatId, pill);
+        if (updateHash && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+          const targetUrl = `/${target}`;
+          if (window.location.pathname !== targetUrl || window.location.hash) {
+            history.pushState(null, '', targetUrl);
+          }
+        }
+        if (updateHash) document.getElementById('seo-route-guide')?.remove();
+        updateSeoHead(target, null, { slug: target, name: catInfo.name, count: counts[hubCatId] || 0 });
+        syncSidebarActive(hubCatId);
+        setTimeout(() => {
+          const guideEl = document.getElementById('seo-route-guide');
+          if (guideEl && !updateHash) window.scrollTo({ top: 0, behavior: 'auto' });
+          else document.getElementById('tools')?.scrollIntoView({ behavior: getScrollBehavior() });
+        }, 60);
+        return;
       }
 
       if (extTool && kitView) {
@@ -767,6 +884,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         kitView.classList.add('view-enter');
 
         if (updateHash) {
+          document.getElementById('seo-route-guide')?.remove();
           if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
             const targetUrl = `/${extTool.id}`;
             if (window.location.pathname !== targetUrl || window.location.hash) {
@@ -837,7 +955,7 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
         }
 
         if (window.recordRecentTool) window.recordRecentTool(extTool.id);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: getScrollBehavior() });
       } else {
         cleanupKitStage();
         if (kitView) kitView.classList.add('hidden');
@@ -892,7 +1010,9 @@ if (!Array.isArray(window.PDFZEN_HOLDS)) {
     const rawSlug = h || pSlug;
     const initSlug = aliases[rawSlug] || rawSlug;
     const homeAnchors = new Set(['', 'index.html', 'tools', 'features', 'faq']);
-    if (initSlug && extTools.some(t => t.id === initSlug)) {
+    if (initSlug && CAT_BY_HUB_SLUG[initSlug]) {
+      window.router.navigate(initSlug, false);
+    } else if (initSlug && extTools.some(t => t.id === initSlug)) {
       window.router.navigate(initSlug, false);
     } else if (initSlug === 'universal' || initSlug === 'omniconvert' || initSlug === 'word-to-pdf' || initSlug === 'doc-to-pdf') {
       window.router.navigate('universal', false);

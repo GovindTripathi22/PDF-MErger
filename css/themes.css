@@ -399,7 +399,8 @@ html[data-theme="nothing-light"] #mobile-drawer-btn:hover {
 
 .tool-item-card {
   content-visibility: auto;
-  contain-intrinsic-size: 230px;
+  contain-intrinsic-size: auto 240px;
+  contain: layout style;
 }
 
 /* Staggered card reveal animation (always starts visible-safe on GPU transform) */

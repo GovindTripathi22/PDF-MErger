@@ -3,7 +3,7 @@
  * Caches ONLY static application shell assets — never user documents, outputs, or secrets.
  */
 const CACHE_PREFIX = 'pdfzen-shell-';
-const CACHE_NAME = 'pdfzen-shell-v4';
+const CACHE_NAME = 'pdfzen-shell-v5';
 const SHELL_ASSETS = [
   '/',
   '/css/tailwind.min.css',
@@ -17,6 +17,7 @@ const SHELL_ASSETS = [
   '/js/utils/theme-engine.js',
   '/js/utils/workspace-ui.js',
   '/js/utils/parsers.js',
+  '/js/utils/pdf-text-layout.js',
   '/js/utils/crypto-codec.js',
   '/js/utils/barcode-qr.js',
   '/js/utils/media-codecs.js',

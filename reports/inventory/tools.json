@@ -11395,7 +11395,7 @@
     "sourceLines": [],
     "handler": "explicit-branch",
     "advertisedCapabilities": [
-      "30 Unicode styles: bold, script, bubbles, upside-down, that paste anywhere"
+      "22 Unicode styles: bold, script, bubbles, upside-down, that paste anywhere"
     ],
     "implementedCapabilities": [
       "handler-present-unverified"

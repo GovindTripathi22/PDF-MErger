@@ -846,7 +846,9 @@
     else if (id === 'audio-pitch') innerAudioCtrl += `<label>Semitones (-12 to +12): <input id="k-ap-s" type="number" min="-12" max="12" value="3" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     else if (id === 'audio-converter') innerAudioCtrl += `<label>Bit Depth: <select id="k-ac-b" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="16">16-bit PCM</option><option value="24">24-bit PCM</option><option value="32">32-bit IEEE Float</option></select></label>`;
     else if (id === 'audio-equalizer') innerAudioCtrl += `<label>Low (-12..+12dB): <input id="k-eq-l" type="number" min="-12" max="12" value="4" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>Mid (dB): <input id="k-eq-m" type="number" min="-12" max="12" value="0" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><label>High (dB): <input id="k-eq-h" type="number" min="-12" max="12" value="3" class="w-16 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
-    const controlsHtml = innerAudioCtrl ? `<div class="flex flex-wrap gap-3 text-xs font-bold">${innerAudioCtrl}</div>` : '';
+    else if (id === 'remove-silence') innerAudioCtrl += `<label class="flex items-center gap-1.5"><input id="k-rs-internal" type="checkbox"/> Also shorten internal silence gaps (&gt;200ms)</label><label>Threshold: <input id="k-rs-thr" type="number" min="0.001" max="0.2" step="0.005" value="0.01" class="w-20 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><span class="opacity-75">Default trims leading/trailing silence.</span>`;
+    else if (id === 'stereo-to-mono') innerAudioCtrl += `<label>Channel Mode: <select id="k-stm-mode" class="px-2 py-1 rounded border-2 border-black bg-black/15"><option value="avg">Average (L+R)/2 → Mono</option><option value="left">Left Channel Only → Mono</option><option value="right">Right Channel Only → Mono</option><option value="swap">Swap L/R (Stereo)</option></select></label>`;
+    const controlsHtml = innerAudioCtrl ? `<div class="flex flex-wrap items-center gap-3 text-xs font-bold">${innerAudioCtrl}</div>` : '';
 
     mountFileTool(container, {
       accept: 'audio/*,.wav,.mp3,.ogg,.m4a,.flac',
@@ -968,17 +970,49 @@
           const mul = peak > 1e-4 ? 0.98 / peak : 1;
           ch = ch.map(a => a.map(v => v * mul));
         } else if (id === 'remove-silence') {
-          const thr = 0.01;
+          const thr = Math.min(0.2, Math.max(0.001, parseFloat(document.getElementById('k-rs-thr')?.value || '0.01') || 0.01));
+          const trimInternal = Boolean(document.getElementById('k-rs-internal')?.checked);
           const isSilentAt = (idx) => ch.every(a => Math.abs(a[idx] || 0) < thr);
           let st = 0, en = ch[0].length - 1;
           while (st < en && isSilentAt(st)) st++;
           while (en > st && isSilentAt(en)) en--;
           if (st >= en) { st = 0; en = ch[0].length - 1; }
-          ch = ch.map(a => a.slice(st, Math.max(st + 1, en + 1)));
+          if (!trimInternal) {
+            ch = ch.map(a => a.slice(st, Math.max(st + 1, en + 1)));
+          } else {
+            const minGapSamples = Math.max(1, Math.round(sr * 0.2));
+            const keepIdx = [];
+            let silentRun = 0;
+            for (let i = st; i <= en; i++) {
+              if (isSilentAt(i)) {
+                silentRun++;
+                if (silentRun <= Math.round(minGapSamples * 0.25)) keepIdx.push(i);
+              } else {
+                silentRun = 0;
+                keepIdx.push(i);
+              }
+            }
+            if (keepIdx.length > 0) {
+              ch = ch.map(a => {
+                const out = new Float32Array(keepIdx.length);
+                for (let k = 0; k < keepIdx.length; k++) out[k] = a[keepIdx[k]];
+                return out;
+              });
+            }
+          }
         } else if (id === 'stereo-to-mono') {
-          const mono = new Float32Array(ch[0].length);
-          for (let i = 0; i < mono.length; i++) mono[i] = ch.reduce((s, a) => s + a[i], 0) / ch.length;
-          ch = [mono];
+          const mode = document.getElementById('k-stm-mode')?.value || 'avg';
+          if (mode === 'left') {
+            ch = [new Float32Array(ch[0])];
+          } else if (mode === 'right') {
+            ch = [new Float32Array(ch[1] || ch[0])];
+          } else if (mode === 'swap' && ch.length >= 2) {
+            ch = [new Float32Array(ch[1]), new Float32Array(ch[0]), ...ch.slice(2)];
+          } else {
+            const mono = new Float32Array(ch[0].length);
+            for (let i = 0; i < mono.length; i++) mono[i] = ch.reduce((s, a) => s + a[i], 0) / ch.length;
+            ch = [mono];
+          }
         } else if (id === 'audio-speed') {
           const f = Math.min(4.0, Math.max(0.25, parseFloat(document.getElementById('k-as-f')?.value || '1.25') || 1.25));
           ch = ch.map(a => MC.resampleLinear(a, f));

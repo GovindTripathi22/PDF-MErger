@@ -1,14 +1,27 @@
 # Current Status
 
-- **Date**: 2026-12-21
-- **Branch**: `feat/audit-5f02ae3-remediation` (branched off `main` @ `5f02ae3`, NOT merged/pushed)
-- **Stage**: Remediation pass for `5f02ae3` technical audit complete (First Priority + P0/PDF/OmniConvert/Engine/SW/SEO/Deploy/Test fixes).
-- **Verified**: `npm run lint` (`0` errors across `38` JS files, `4` JSON files, inline HTML), `npm run build` (`594` SEO pages + `404.html`, `551` active sitemap URLs, `pdf-security.js` absent from `dist/`, `html-to-pdf` absent from homepage Quick Tool Links, no fake `<lastmod>`), `npm test` (`22/22`), `node --test tests/core-logic.test.js` (`27/27`), `node scripts/inventory.js` (reconciled sum `572`: `VERIFIED_PASS: 0, PARTIAL: 5, FAILED: 0, HARDWARE_PENDING: 5, REVIEW_HOLD: 23, UNSUPPORTED: 0, UNTESTED: 539`), targeted Chromium regression verification (`socialOk=true, utilOk=true, bizOk=true, ocrRenamed=true, rotVal=270, univHasPptx=true, sw=pdfzen-shell-v3, consoleErrors=0, pageErrors=0`).
+- **Date**: 2026-12-22
+- **Git / Branch State**: No `.git` metadata is present in this workspace snapshot (`/app/applet`). Branch/commit history could not be verified or created here; no branch or commit SHA is fabricated.
+- **Stage**: Master remediation pass complete — `PDF → HTML` / `PDF → TXT` / `PDF → DOCX` / `DOCX → HTML` / `MD → HTML` / `PPTX → HTML` reconstruction, offline self-contained fonts (`fonts.googleapis.com` / `fonts.gstatic.com` completely removed), inline SVG icon migration, `OperationManager` integration, `sw.js` `pdfzen-shell-v5`, real-browser TDZ & OmniConvert download timer bugs fixed, extended engine polish, and real Chromium semantic verification.
+- **Verified**:
+  - `npm run build` (`tailwindcss v4.3.5`, `594` SEO pages + `404.html`, `551` canonical URLs in `sitemap.xml`; `pdf-security.js` absent from `dist/`).
+  - `npm test` (`22/22` technical audit tests passing).
+  - `node --test tests/core-logic.test.js` (`32/32` passing, including 5 new layout/HTML/Markdown/static-guard tests).
+  - `node scripts/inventory.js` (`572` tools: `27` core + `545` extended, `21` non-self aliases, `0` self-aliases, `23` holds, `595` routes; sum=`572`: `VERIFIED_PASS: 0, PARTIAL: 5, FAILED: 0, HARDWARE_PENDING: 5, REVIEW_HOLD: 23, UNSUPPORTED: 0, UNTESTED: 539`).
+  - Real Chromium semantic E2E checks:
+    - `PDF → HTML` Semantic Mode (`report.html`, headings/list/code preserved, XSS escaped `&lt;script&gt;alert(1)&lt;/script&gt;`, `@media print`, zero external fonts).
+    - `PDF → HTML` Visual Mode (`report.html`, embedded `data:image/` page image, honest image-based notice, zero external fonts).
+    - Blank PDF → HTML Semantic Mode honestly rejected with OCR explanation.
+    - `PDF → TXT` (`report.txt`, 15 lines, heading/bullet preserved), `PDF → DOCX` (`report.docx`, valid 5-part OpenXML ZIP), `DOCX → HTML` (`sum.html`, `<h1>`/`<ul>`/`<table>`, zero external fonts), `MD → HTML` (`<ol>`, `<table>`, `javascript:` neutralized to `href="#"` without stray `)`, zero external fonts), `PPTX → HTML` (blank slide note, zero external fonts), OmniConvert `html:pdf` stays held (`isHeld: true`).
+    - `Compress PDF`: text-heavy PDF honestly rejected when >= original; 1.57 MB image-heavy PDF compressed to `compressed_image-heavy.pdf` (`application/pdf`, `%PDF-`, 262 KB, 83% reduction, 1 valid decoded page).
+    - `Page Numbers`: direct deep-link `/page-numbers` zero console errors after TDZ fix; rotated 90° CropBox PDF decoded with `Page 1 of 1`.
+    - Service Worker `sw.js` active with cache `pdfzen-shell-v5`; all 5 themes switch cleanly; `0px` horizontal overflow at `375px`, `768px`, `1440px`, `1920px` (visual screenshots inspected at `375px`, `768px`, `1440px`); `0` console errors / `0` warnings.
 - **Remaining Work / Honest Blockers**:
-  - Self-hosted Noto Unicode PDF fonts (`assets/fonts/pdf/`) and removal of global `PDFLib` WinAnsi prototype patch (P0-01 — no local fonts currently in repo).
-  - Genuine local OCR engine (`Tesseract.js` + `eng`/`hin` traineddata) for scanned PDFs (P0-02).
-  - Editable positioned text-box mode for PDF→PPTX + PowerPoint/LibreOffice open check (P0-03).
-  - Full semantic output-decoding automated assertions for all 539 `UNTESTED` active tools (no tool is labeled `VERIFIED_PASS` without semantic proof).
-  - Cross-browser runs (Firefox, WebKit/Safari) and physical mobile/tablet/TV hardware testing + `axe-core` audit.
-  - 23 `REVIEW_HOLD` tools + OmniConvert `html:pdf` remain intentionally disabled pending capability exit criteria.
+  - `.git` repository metadata is absent in this workspace container (must be applied on an isolated branch in the real GitHub clone before merging/pushing).
+  - Self-hosted Noto Unicode PDF fonts (`assets/fonts/pdf/`) and local display `.woff2` fonts are absent (P0-01; mitigated with pre-export WinAnsi loss warnings).
+  - Genuine local OCR engine (`Tesseract.js` + `eng`/`hin` traineddata) for scanned PDFs is absent (P0-02; `ocr-pdf` remains honestly labeled `Extract PDF Text`).
+  - Editable positioned text-box mode for `PDF → PPTX` + PowerPoint/LibreOffice open check (P0-03).
+  - 539 active tools still await full per-tool semantic output-decoding automation.
+  - Firefox, WebKit/Safari, physical mobile/tablet/TV devices, and `axe-core` audit were not executed in this Linux headless Chromium container.
+  - 23 `REVIEW_HOLD` tools + OmniConvert `html:pdf` remain intentionally disabled.
 - **Release Classification**: Public Beta (NOT certified for confidential legal/financial workflows; NOT pushed to `main` or production).

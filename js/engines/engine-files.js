@@ -32,14 +32,14 @@
     return `Binary Data (${filename.split('.').pop() || 'unknown'})`;
   }
 
-  function formatHexDump(bytes, maxBytes = 1024) {
+  function formatHexDump(bytes, maxBytes = 1024, baseOffset = 0) {
     const slice = bytes.subarray(0, maxBytes);
     const lines = [];
     for (let i = 0; i < slice.length; i += 16) {
       const row = slice.subarray(i, i + 16);
       const hex = Array.from(row, b => b.toString(16).padStart(2, '0')).join(' ').padEnd(47, ' ');
       const asc = Array.from(row, b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.').join('');
-      lines.push(`${i.toString(16).padStart(8, '0')}  ${hex}  |${asc}|`);
+      lines.push(`${(baseOffset + i).toString(16).padStart(8, '0')}  ${hex}  |${asc}|`);
     }
     return lines.join('\n') || '(Empty 0-byte file)';
   }
@@ -239,7 +239,39 @@
           return;
         }
 
-        // File Inspector / Type Detector / Hex Viewer / Folder & Size Analyzer
+        // Paginated Hex Viewer via file.slice() so multi-GB files only read 4 KB at a time
+        if (id === 'hex-viewer') {
+          const target = files[0];
+          const PAGE_SIZE = 4096;
+          let offset = 0;
+          const total = target.size || 0;
+          const renderPage = async () => {
+            const safeOff = Math.max(0, Math.min(Math.max(0, total - 1), offset));
+            const end = Math.min(total, safeOff + PAGE_SIZE);
+            const buf = new Uint8Array(await target.slice(safeOff, end).arrayBuffer());
+            const dump = formatHexDump(buf, PAGE_SIZE, safeOff);
+            const rangeLbl = total ? `Bytes ${safeOff.toLocaleString()}–${Math.max(safeOff, end - 1).toLocaleString()} of ${total.toLocaleString()}` : '0 bytes';
+            outEl.innerHTML = `
+              <div class="boxy-card p-3 space-y-2" style="background:var(--card-bg)">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                  <span class="font-mono">${esc(target.name)} • ${rangeLbl}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="k-hex-prev" class="btn-boxy px-2.5 py-1 text-[11px]" ${safeOff <= 0 ? 'disabled' : ''}>&larr; Prev 4KB</button>
+                    <button type="button" id="k-hex-next" class="btn-boxy px-2.5 py-1 text-[11px]" ${end >= total ? 'disabled' : ''}>Next 4KB &rarr;</button>
+                  </div>
+                </div>
+                <pre class="text-[11px] font-mono overflow-auto max-h-80 p-2 rounded bg-black/10">${esc(dump)}</pre>
+                <div id="k-hex-dl"></div>
+              </div>`;
+            outEl.querySelector('#k-hex-prev')?.addEventListener('click', () => { offset = Math.max(0, safeOff - PAGE_SIZE); renderPage(); });
+            outEl.querySelector('#k-hex-next')?.addEventListener('click', () => { offset = Math.min(Math.max(0, total - PAGE_SIZE), safeOff + PAGE_SIZE); renderPage(); });
+            setLastResult(new Blob([dump], { type: 'text/plain' }), `${target.name}_offset_${safeOff}.hex.txt`, outEl.querySelector('#k-hex-dl'));
+          };
+          await renderPage();
+          return;
+        }
+
+        // File Inspector / Type Detector / Folder & Size Analyzer
         const rows = [];
         let totalSize = 0;
         for (const f of files) {
@@ -250,14 +282,12 @@
           rows.push({
             name: f.name, relName, size: b.length, magic: detectMagic(b, f.name),
             sha256: sizeOnly ? '' : await C.hashData('SHA-256', b),
-            hex: id === 'hex-viewer' ? formatHexDump(b, 4096) : formatHexDump(b, 256),
+            hex: formatHexDump(b, 256),
             isImg: /\.(png|jpe?g|gif|webp|svg)$/i.test(f.name) || /^image\//.test(f.type)
           });
         }
         let outTxt = '';
-        if (id === 'hex-viewer') {
-          outTxt = rows[0].hex;
-        } else if (id === 'file-size-analyzer' || id === 'folder-inspector') {
+        if (id === 'file-size-analyzer' || id === 'folder-inspector') {
           const sorted = [...rows].sort((a, b) => b.size - a.size);
           const dirCounts = new Map();
           sorted.forEach(r => {

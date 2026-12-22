@@ -1,7 +1,7 @@
 /**
  * Pure-JS Structured Data, Language & Text Parsers
  * CSV/TSV, YAML 1.2, SQL Formatter/Minifier, JSONPath, JSON Schema, Diff, TS/Zod/Pydantic,
- * TOML, .env, cURL parser, Markdown/HTML/LaTeX-to-HTML, 30 Unicode Fancy Styles,
+ * TOML, .env, cURL parser, Markdown/HTML/LaTeX-to-HTML, 22 Unicode Fancy Styles,
  * Number/Currency-to-Words, Arbitrary-Precision Factorial & Base Conversion.
  */
 (function () {
@@ -486,48 +486,72 @@
 
   // ---------------- 6. MARKDOWN & HTML & LATEX PARSERS ----------------
   function escapeHtml(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function markdownToHtml(md) {
     const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
-    let html = '', inCode = false, codeLang = '', inList = false;
-    const safeUrl = (u) => (/^(https?:|mailto:|\/|#)/i.test(u.trim()) ? u.trim() : '#');
+    let html = '', inCode = false, listType = null;
+    const closeList = () => {
+      if (listType) { html += `</${listType}>\n`; listType = null; }
+    };
+    const safeUrl = (u) => {
+      const cleaned = String(u || '').trim();
+      return /^(https?:|mailto:|\/|#)/i.test(cleaned) ? cleaned : '#';
+    };
     const inline = (txt) => escapeHtml(txt)
       .replace(/`([^`]+)`/g, '<code style="background:rgba(128,128,128,0.2);padding:2px 5px;border-radius:4px;">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/~~([^~]+)~~/g, '<del>$1</del>')
       .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" style="max-width:100%"/>`)
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, lbl, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener" style="text-decoration:underline;color:#06b6d4;">${lbl}</a>`);
+      .replace(/\[([^\]]+)\]\(((?:[^\s()]|\([^\s()]*\))+)\)/g, (_, lbl, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;color:#0284c7;">${lbl}</a>`);
 
-    for (const raw of lines) {
+    const splitPipeRow = (ln) => ln.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
       if (raw.trim().startsWith('```')) {
-        if (!inCode) { inCode = true; codeLang = raw.trim().slice(3); html += `<pre class="p-3 rounded-xl bg-black/80 text-lime-300 font-mono text-xs overflow-x-auto my-2"><code>`; }
+        closeList();
+        if (!inCode) { inCode = true; html += `<pre class="p-3 rounded-xl bg-black/80 text-lime-300 font-mono text-xs overflow-x-auto my-2"><code>`; }
         else { inCode = false; html += '</code></pre>\n'; }
         continue;
       }
       if (inCode) { html += escapeHtml(raw) + '\n'; continue; }
       const hMatch = raw.match(/^(#{1,6})\s+(.*)$/);
       if (hMatch) {
-        if (inList) { html += '</ul>\n'; inList = false; }
+        closeList();
         const lvl = hMatch[1].length;
-        html += `<h${lvl} class="font-black mt-4 mb-2" style="font-size:${2.1 - lvl * 0.22}rem">${inline(hMatch[2])}</h${lvl}>\n`;
+        html += `<h${lvl} class="font-black mt-4 mb-2" style="font-size:${(2.1 - lvl * 0.22).toFixed(2)}rem">${inline(hMatch[2])}</h${lvl}>\n`;
       } else if (/^---+$/.test(raw.trim())) {
-        if (inList) { html += '</ul>\n'; inList = false; }
+        closeList();
         html += '<hr class="my-4 border-neutral-500"/>\n';
+      } else if (raw.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$/.test(lines[i + 1])) {
+        closeList();
+        const headers = splitPipeRow(raw);
+        i++; // skip separator row
+        const bodyRows = [];
+        while (i + 1 < lines.length && lines[i + 1].trim() && lines[i + 1].includes('|')) {
+          i++;
+          bodyRows.push(splitPipeRow(lines[i]));
+        }
+        html += `<div class="table-wrap"><table><thead><tr>${headers.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${bodyRows.map(r => `<tr>${headers.map((_, ci) => `<td>${inline(r[ci] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>\n`;
       } else if (/^>\s+/.test(raw)) {
+        closeList();
         html += `<blockquote class="border-l-4 border-pink-500 pl-3 italic opacity-85 my-2">${inline(raw.replace(/^>\s+/, ''))}</blockquote>\n`;
       } else if (/^[-*+]\s+/.test(raw.trim())) {
-        if (!inList) { html += '<ul class="list-disc pl-6 my-2 space-y-1">\n'; inList = true; }
+        if (listType !== 'ul') { closeList(); html += '<ul class="list-disc pl-6 my-2 space-y-1">\n'; listType = 'ul'; }
         html += `<li>${inline(raw.trim().replace(/^[-*+]\s+/, ''))}</li>\n`;
+      } else if (/^\d+[.)]\s+/.test(raw.trim())) {
+        if (listType !== 'ol') { closeList(); html += '<ol class="list-decimal pl-6 my-2 space-y-1">\n'; listType = 'ol'; }
+        html += `<li>${inline(raw.trim().replace(/^\d+[.)]\s+/, ''))}</li>\n`;
       } else if (raw.trim() === '') {
-        if (inList) { html += '</ul>\n'; inList = false; }
+        closeList();
       } else {
-        if (inList) { html += '</ul>\n'; inList = false; }
+        closeList();
         html += `<p class="my-2 leading-relaxed">${inline(raw)}</p>\n`;
       }
     }
-    if (inList) html += '</ul>\n';
+    closeList();
     if (inCode) html += '</code></pre>\n';
     return html;
   }
@@ -590,7 +614,7 @@
     return body;
   }
 
-  // ---------------- 7. 30 UNICODE FANCY TEXT STYLES ----------------
+  // ---------------- 7. 22 UNICODE FANCY TEXT STYLES ----------------
   const NORMAL_ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   function buildOffsetStyle(upperStart, lowerStart, digitStart) {
     const map = {};

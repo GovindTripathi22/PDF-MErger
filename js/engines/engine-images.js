@@ -442,6 +442,8 @@
       controlsHtml += `<label>Key Color: <select id="k-im-key" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"><option value="green">Green Screen</option><option value="blue">Blue Screen</option></select></label><label>Tolerance: <input id="k-im-tol" type="number" value="55" min="5" max="180" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`;
     } else if (isMockup) {
       controlsHtml += `<label>Backdrop Start: <input id="k-mk-bg1" type="color" value="#18181b"/></label><label>Backdrop End: <input id="k-mk-bg2" type="color" value="#27272a"/></label>${id === 'rounded-corners' ? `<label>Radius (px): <input id="k-mk-rad" type="number" value="32" min="0" max="200" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>` : `<label>Padding (px): <input id="k-mk-pad" type="number" value="48" min="0" max="120" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label>`}`;
+    } else if (id === 'gif-maker') {
+      controlsHtml += `<label>Frame Delay (ms, 50–2000): <input id="k-gif-delay" type="number" min="50" max="2000" step="25" value="350" class="w-full mt-1 px-2 py-1 rounded border-2 border-black bg-black/15"/></label><div class="sm:col-span-2 text-[11px] opacity-80 flex items-end pb-1">Tip: Select 2 or more images to build an animated looping GIF.</div>`;
     } else if (id === 'image-viewer') {
       controlsHtml = '';
     } else if (id === 'remove-background' || id === 'remove-white-background') {
@@ -857,6 +859,7 @@
 
         // GIF Maker / Icons / Multi-Image Stitch & Compare
         if (id === 'gif-maker') {
+          const delayMs = Math.min(2000, Math.max(50, parseInt(document.getElementById('k-gif-delay')?.value || '350', 10) || 350));
           const imgs = await Promise.all(files.map(loadImageFromFile));
           const iw = Math.max(1, imgs[0].width), ih = Math.max(1, imgs[0].height);
           const w = Math.min(480, iw), h = Math.max(1, Math.round(ih * (w / iw)));
@@ -864,11 +867,13 @@
             const c = document.createElement('canvas'); c.width = w; c.height = h;
             c.getContext('2d').drawImage(im, 0, 0, w, h); return c;
           });
-          const gifBlob = encodeAnimatedGif(frames, 350);
+          const gifBlob = encodeAnimatedGif(frames, delayMs);
+          frames.forEach(c => { try { c.width = 0; c.height = 0; } catch (_) {} });
           if (outEl._kitPreviewUrl) { try { URL.revokeObjectURL(outEl._kitPreviewUrl); } catch (_) {} }
           const gifUrl = URL.createObjectURL(gifBlob);
           outEl._kitPreviewUrl = gifUrl;
-          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gifUrl}" alt="Animated GIF preview" class="max-h-64 rounded-lg border-2 border-black"/><div class="text-xs font-mono opacity-75">${frames.length} frame(s) • ${w}×${h}px</div></div>`;
+          const note = imgs.length < 2 ? ' • Single frame (add 2+ images for animation)' : ` • ${delayMs}ms/frame`;
+          outEl.innerHTML = `<div class="boxy-card p-3 flex flex-col items-center gap-2" style="background:var(--card-bg)"><img src="${gifUrl}" alt="Animated GIF preview" class="max-h-64 rounded-lg border-2 border-black"/><div class="text-xs font-mono opacity-75">${frames.length} frame(s) • ${w}×${h}px${note}</div></div>`;
           setLastResult(gifBlob, `${base}_animated.gif`, outEl.appendChild(document.createElement('div')));
           return;
         }

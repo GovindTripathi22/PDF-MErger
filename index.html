@@ -39,10 +39,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.webmanifest"/>
 
-  <!-- Fonts & Precompiled Stylesheets (Zero Runtime CSS JIT) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet"/>
+  <!-- Offline-First System Fonts & Precompiled Stylesheets (Zero External CDN Requests) -->
   <link rel="stylesheet" href="/css/tailwind.min.css"/>
   <link rel="stylesheet" href="/css/themes.css"/>
 
@@ -232,8 +229,8 @@
           <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
           <span>OmniConvert</span>
         </a>
-        <a href="/#tools" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" id="nav-tools-count" class="px-3.5 py-2 rounded-xl hover:bg-brand-lime hover:text-black transition-all font-dotmatrix whitespace-nowrap">Tools (572)</a>
-        <a href="/#features" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}), 100); return false;}" class="px-3.5 py-2 rounded-xl hover:bg-brand-cyan hover:text-black transition-all whitespace-nowrap">Privacy</a>
+        <a href="/#tools" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}), 100); return false;}" id="nav-tools-count" class="px-3.5 py-2 rounded-xl hover:bg-brand-lime hover:text-black transition-all font-dotmatrix whitespace-nowrap">Tools (572)</a>
+        <a href="/#features" onclick="if(currentRoute!=='home'){router.navigate('home'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}), 100); return false;}" class="px-3.5 py-2 rounded-xl hover:bg-brand-cyan hover:text-black transition-all whitespace-nowrap">Privacy</a>
       </nav>
 
       <!-- Action cluster (Theme toggle & Quick Actions) -->
@@ -255,7 +252,7 @@
         </button>
 
         <!-- CTA Button -->
-        <a href="/#tools" onclick="router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100); return false;" class="hidden lg:inline-flex btn-boxy px-5 py-2.5 bg-brand-lime text-black text-sm font-extrabold items-center gap-2 whitespace-nowrap">
+        <a href="/#tools" onclick="router.navigate('home'); setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}), 100); return false;" class="hidden lg:inline-flex btn-boxy px-5 py-2.5 bg-brand-lime text-black text-sm font-extrabold items-center gap-2 whitespace-nowrap">
           <span>Explore Tools</span>
           <span class="kit-icon-slot text-sm font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-down" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
         </a>
@@ -1710,7 +1707,7 @@
       <span class="kit-icon-slot text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="infinity" aria-hidden="true"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"/></svg></span>
       <span class="text-[10px] font-black uppercase tracking-wider mt-0.5">Convert</span>
     </button>
-    <button id="dock-btn-tools" onclick="if(currentRoute!=='home'){router.navigate('home');} setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:'smooth'}), 100);" class="mobile-dock-btn flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-neutral-300 hover:text-brand-yellow active:scale-95 transition-transform" aria-label="All Tools">
+    <button id="dock-btn-tools" onclick="if(currentRoute!=='home'){router.navigate('home');} setTimeout(()=>document.getElementById('tools')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}), 100);" class="mobile-dock-btn flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-neutral-300 hover:text-brand-yellow active:scale-95 transition-transform" aria-label="All Tools">
       <span class="kit-icon-slot text-2xl font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="layout-grid" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>
       <span class="text-[10px] font-black uppercase tracking-wider mt-0.5">Tools</span>
     </button>
@@ -1725,7 +1722,7 @@
   </nav>
 
   <!-- FLOATING SCROLL-TO-TOP PILL -->
-  <button type="button" id="scroll-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Scroll to top"
+  <button type="button" id="scroll-top-btn" onclick="window.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})" aria-label="Scroll to top"
     class="scroll-top-pill btn-boxy btn-primary-nothing px-3.5 py-2 bg-brand-yellow text-black text-xs font-black flex items-center gap-1.5">
     <span class="nothing-dot-led"></span>
     <span class="kit-icon-slot text-base font-black" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="kit-svg w-[1em] h-[1em]" data-icon="arrow-up" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span>
@@ -1744,6 +1741,7 @@
   <script defer src="/js/utils/media-codecs.js"></script>
   <script defer src="/js/utils/barcode-qr.js"></script>
   <script defer src="/js/utils/parsers.js"></script>
+  <script defer src="/js/utils/pdf-text-layout.js"></script>
   <script defer src="/js/utils/workspace-ui.js"></script>
   <script defer src="/js/engines/engine-pdf-pro.js"></script>
   <script defer src="/js/engines/engine-images.js"></script>
